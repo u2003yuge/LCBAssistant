@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="logo.png" width="96" alt="老缠杯标志">
+  <img src="logo.png" width="360" alt="老缠杯标志">
 
   # LCBAssistant
 
@@ -12,6 +12,18 @@
 
 - [GitHub 发行版](https://github.com/u2003yuge/LCBAssistant/releases/latest)
 - [GitCode 发行版](https://gitcode.com/u2003yuge/LCBAssistant/releases)
+
+## 运行源码
+
+Windows 上使用 Node.js 22.12 或更新版本安装依赖后启动桌面版。
+
+```powershell
+npm ci
+npm run build:cv
+npm start
+```
+
+使用 `npm run preview` 可在 `http://127.0.0.1:4173/` 预览页面。重新打包 Windows 版可运行 `npm run dist`。
 
 ## Demo 追猎者
 

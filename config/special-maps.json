@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "blackflow-special-maps.v1",
+  "areas": [
+    {
+      "id": "wonderland-inner",
+      "context": "误入奇境内",
+      "name": "未萌生的摇篮",
+      "rows": 0,
+      "columns": 0,
+      "start": null,
+      "nodes": [],
+      "edges": [],
+      "twistedLinks": [],
+      "status": "awaiting-import"
+    }
+  ]
+}

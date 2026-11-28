@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 180" role="img" aria-labelledby="title desc">
+  <title id="title">老缠杯</title>
+  <desc id="desc">由交织枝蔓与杯形构成的黑流树海标志</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="88" cy="90" r="70" stroke="#8EAAA0" stroke-opacity=".62" stroke-width="1.5" stroke-dasharray="2 7"/>
+    <circle cx="88" cy="90" r="59" stroke="#D3C391" stroke-opacity=".48" stroke-width="1"/>
+    <path d="M51 58h67l-7 47c-3 20-14 30-27 30s-25-10-28-30z" stroke="#E5E4D8" stroke-width="3"/>
+    <path d="M117 68h8c15 0 15 22 0 22h-11" stroke="#E5E4D8" stroke-width="3"/>
+    <path d="M66 61c29 14 42 25 4 43 27-2 40 5 27 28" stroke="#9BBEB0" stroke-width="3"/>
+    <path d="M104 60c-28 16-42 27-5 43-18 1-28 9-29 24" stroke="#D5C18B" stroke-width="3"/>
+    <path d="M68 145h41" stroke="#E5E4D8" stroke-width="3"/>
+    <path d="M87 132v13" stroke="#E5E4D8" stroke-width="3"/>
+  </g>
+  <circle cx="48" cy="57" r="3" fill="#D5C18B"/>
+  <circle cx="126" cy="126" r="2.5" fill="#9BBEB0"/>
+</svg>

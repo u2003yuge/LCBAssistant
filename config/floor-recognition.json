@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "blackflow-floor-recognition.v1",
+  "titleRegion": { "x": 0.04, "y": 0.01, "width": 0.42, "height": 0.12 },
+  "templates": [
+    { "id": 1, "roman": "I", "name": "玻利瓦尔肤层", "aliases": ["玻利瓦尔肤层", "玻利瓦尔", "第一层", "1层", "I层"] },
+    { "id": 2, "roman": "II", "name": "甜美的伤口", "aliases": ["甜美的伤口", "第二层", "2层", "II层"] },
+    { "id": 3, "roman": "III", "name": "血色空脉", "aliases": ["血色空脉", "第三层", "3层", "III层"] },
+    { "id": 4, "roman": "IV", "name": "受害者腐殖", "aliases": ["受害者腐殖", "第四层", "4层", "IV层"] },
+    { "id": 5, "roman": "V", "name": "卡德霍之颅", "aliases": ["卡德霍之颅", "卡德霍", "第五层", "5层", "V层"] },
+    { "id": 6, "roman": "VI", "name": "源流交汇处", "aliases": ["源流交汇处", "第六层", "6层", "VI层"] },
+    { "id": 0, "roman": "0", "name": "未萌生的摇篮", "context": "误入奇境内", "aliases": ["未萌生的摇篮", "误入奇境内", "奇境内", "0层"] }
+  ]
+}

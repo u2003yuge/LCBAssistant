@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "node-marker-recognition.v1",
+  "algorithm": "fixed-grid upper-right ROI + HOG/luma/chroma linear SVM",
+  "roi": {
+    "centerOffsetPitch": [0.245, -0.245],
+    "sidePitch": 0.43,
+    "normalizedSize": 48
+  },
+  "presenceThreshold": 0.9,
+  "ambiguousBand": 0.12,
+  "markers": [
+    { "id": "rogue_6_bubble_01", "asset": "recognition/node_markers/rogue_6_bubble_01.png", "displayName": "流窜居民" },
+    { "id": "rogue_6_bubble_02", "asset": "recognition/node_markers/rogue_6_bubble_02.png", "displayName": "线人与线索" },
+    { "id": "rogue_6_bubble_03", "asset": "recognition/node_markers/rogue_6_bubble_03.png", "displayName": "谜题与谜底", "equivalenceGroup": "rogue_6_bubble_02_03" },
+    { "id": "rogue_6_bubble_04", "asset": "recognition/node_markers/rogue_6_bubble_04.png", "displayName": "光明之末" },
+    { "id": "rogue_6_bubble_05", "asset": "recognition/node_markers/rogue_6_bubble_05.png", "displayName": "神明之殇" },
+    { "id": "rogue_6_bubble_06", "asset": "recognition/node_markers/rogue_6_bubble_06.png", "displayName": "文明之烬" },
+    { "id": "rogue_6_bubble_07", "asset": "recognition/node_markers/rogue_6_bubble_07.png", "displayName": "藏果地" }
+  ],
+  "identityLimits": [
+    {
+      "ids": ["rogue_6_bubble_02", "rogue_6_bubble_03"],
+      "reason": "The two supplied PNG files are byte-identical; pixels cannot distinguish their semantic identities."
+    }
+  ],
+  "training": {
+    "presenceModel": "recognition/node_markers/presence_svm.xml",
+    "identityModel": "recognition/node_markers/identity_01_02_svm.xml",
+    "identityClasses": { "1": "rogue_6_bubble_01", "2": "rogue_6_bubble_02" },
+    "scope": "reviewed-931 proxy annotations; classes 01 and 02 only"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "blackflow-node-recognition.v1",
+  "templates": [
+    { "id": "incident", "displayName": "不期而遇", "assetKey": "incident", "semanticType": "event", "aliases": ["不期而遇", "事件"], "hue": [175, 230] },
+    { "id": "battle", "displayName": "作战", "assetKey": "battleNormal", "semanticType": "battle", "aliases": ["作战", "普通作战"], "hue": [255, 340] },
+    { "id": "emergency", "displayName": "紧急作战", "assetKey": "battleElite", "semanticType": "battle_elite", "aliases": ["紧急作战"], "hue": [[0, 24], [345, 360]] },
+    { "id": "boss", "displayName": "险路恶敌", "assetKey": null, "semanticType": "battle_boss", "aliases": ["险路恶敌"] },
+    { "id": "duel", "displayName": "狭路相逢", "assetKey": "duel", "semanticType": "duel", "aliases": ["狭路相逢"] },
+    { "id": "exit-path", "displayName": "险路小径", "assetKey": "evacuate", "semanticType": "exit_path", "aliases": ["险路小径"] },
+    { "id": "shop", "displayName": "诡意行商", "assetKey": "shop", "semanticType": "shop", "aliases": ["诡意行商", "商店"], "hue": [125, 175] },
+    { "id": "rest", "displayName": "安全的角落", "assetKey": "rest", "semanticType": "rest", "aliases": ["安全的角落", "休息", "休息区"], "hue": [35, 90] },
+    { "id": "light", "displayName": "羽瞰点", "assetKey": "light", "semanticType": "light", "aliases": ["羽瞰点", "瞭望点"] },
+    { "id": "wish", "displayName": "得偿所愿", "assetKey": "wish", "semanticType": "wish", "aliases": ["得偿所愿"] },
+    { "id": "loss-gain", "displayName": "失与得", "assetKey": "sacrifice", "semanticType": "loss_gain", "aliases": ["失与得"] },
+    { "id": "wonderland", "displayName": "误入奇境", "assetKey": "portal", "semanticType": "wonderland", "aliases": ["误入奇境"] },
+    { "id": "emergency-aid", "displayName": "应急助力", "assetKey": "employ", "semanticType": "emergency_aid", "aliases": ["应急助力"] },
+    { "id": "resident-camp", "displayName": "“居民”据点", "assetKey": "battleSavage", "semanticType": "resident", "aliases": ["“居民”据点", "居民据点", "居民"] },
+    { "id": "scout", "displayName": "先行一步", "assetKey": "expedition", "semanticType": "scout", "aliases": ["先行一步"] },
+    { "id": "fate", "displayName": "命运所指", "assetKey": "story", "semanticType": "fate", "aliases": ["命运所指"] },
+    { "id": "secret-shop", "displayName": "秘境行商", "assetKey": "scrapShop", "semanticType": "secret_shop", "aliases": ["秘境行商"] },
+    { "id": "twisted-passage", "displayName": "曲折密道", "assetKey": "door", "semanticType": "portal", "aliases": ["曲折密道"] },
+    { "id": "unknown-fierce", "displayName": "未知的凶戾", "assetKey": "hideBattle", "semanticType": "unknown_fierce", "aliases": ["未知的凶戾", "未知的凶庞", "凶戾", "凶庞"] },
+    { "id": "unknown-occult", "displayName": "未知的诡秘", "assetKey": "hideInvisible", "semanticType": "unknown_occult", "aliases": ["未知的诡秘", "诡秘"] },
+    { "id": "portal-short", "displayName": "曲折密道", "assetKey": "door", "semanticType": "portal", "aliases": ["密道"] },
+    { "id": "final", "displayName": "险路尽头", "assetKey": "final", "semanticType": "final", "aliases": ["险路尽头", "终点"] },
+    { "id": "empty", "displayName": "林间空地", "assetKey": "empty", "semanticType": "empty", "aliases": ["林间空地", "空地"] }
+  ]
+}

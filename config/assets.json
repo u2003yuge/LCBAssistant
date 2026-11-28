@@ -1,0 +1,5605 @@
+{
+  "schemaVersion": 1,
+  "basePath": "assets",
+  "assetRevision": "20261129-default-operator-actions-outline-12px",
+  "description": "游戏内图标替换清单。path 为空时使用界面内置占位；路径均相对于项目根目录。",
+  "gacha": {
+    "back": {
+      "path": "gacha/blackflow-card-back.png",
+      "mime": "image/png"
+    }
+  },
+  "backgrounds": {
+    "map": {
+      "path": null,
+      "mime": "image/png",
+      "fit": "cover",
+      "recommendedSize": "1800x1020"
+    },
+    "floor": {
+      "1": {
+        "path": "backgrounds/background/rogue_6_map_1.png",
+        "mime": "image/png",
+        "fit": "cover"
+      },
+      "2": {
+        "path": "backgrounds/background/rogue_6_map_2.png",
+        "mime": "image/png",
+        "fit": "cover"
+      },
+      "3": {
+        "path": "backgrounds/background/rogue_6_map_3.png",
+        "mime": "image/png",
+        "fit": "cover"
+      },
+      "4": {
+        "path": "backgrounds/background/rogue_6_map_4.png",
+        "mime": "image/png",
+        "fit": "cover"
+      },
+      "5": {
+        "path": "backgrounds/background/rogue_6_map_5.png",
+        "mime": "image/png",
+        "fit": "cover"
+      },
+      "6": {
+        "path": "backgrounds/background/rogue_6_map_6.png",
+        "mime": "image/png",
+        "fit": "cover"
+      }
+    },
+    "special": {
+      "wonderland-inner": {
+        "path": "backgrounds/background/rogue_6_map_0.png",
+        "mime": "image/png",
+        "fit": "cover",
+        "name": "未萌生的摇篮",
+        "context": "误入奇境内"
+      }
+    },
+    "treehole": {
+      "path": "backgrounds/background/rogue_6_map_0.png",
+      "mime": "image/png",
+      "fit": "cover",
+      "name": "树洞"
+    }
+  },
+  "nodes": {
+    "empty": {
+      "path": "nodes/node_color/icon_empty$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battle": {
+      "path": "nodes/node_color/icon_battle_boss_cadejo$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "final": {
+      "path": "nodes/node_color/icon_final.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "unknown": {
+      "path": "nodes/node_color/icon_empty$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "start": {
+      "path": "nodes/node_color/icon_empty$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battleNormal": {
+      "path": "nodes/node_color/icon_battle_normal$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battleElite": {
+      "path": "nodes/node_color/icon_battle_elite$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battleSavage": {
+      "path": "nodes/node_color/icon_battle_savage$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battleBossCadejo": {
+      "path": "nodes/node_color/icon_battle_boss_cadejo$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "battleBossShchmr": {
+      "path": "nodes/node_color/icon_battle_boss_shchmr$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "battleBossShorbb": {
+      "path": "nodes/node_color/icon_battle_boss_shorbb$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "battleMidBossShdbjg": {
+      "path": "nodes/node_color/icon_battle_mid_boss_shdbjg.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "battleMidBossShsgzd": {
+      "path": "nodes/node_color/icon_battle_mid_boss_shsgzd.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "battleMidBossShwksc": {
+      "path": "nodes/node_color/icon_battle_mid_boss_shwksc$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "evacuate": {
+      "path": "nodes/node_color/icon_evacuate.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "door": {
+      "path": "nodes/node_color/icon_door$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "duel": {
+      "path": "nodes/node_color/icon_duel$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "employ": {
+      "path": "nodes/node_color/icon_employ.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "expedition": {
+      "path": "nodes/node_color/icon_expedition$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "hideBattle": {
+      "path": "nodes/node_color/icon_hide_battle.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "hideInvisible": {
+      "path": "nodes/node_color/icon_hide_invisible$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "incident": {
+      "path": "nodes/node_color/icon_incident.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "light": {
+      "path": "nodes/node_color/icon_light.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "portal": {
+      "path": "nodes/node_color/icon_portal.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "rest": {
+      "path": "nodes/node_color/icon_rest.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "sacrifice": {
+      "path": "nodes/node_color/icon_sacrifice$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "scrapShop": {
+      "path": "nodes/node_color/icon_scrap_shop.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "shop": {
+      "path": "nodes/node_color/icon_shop$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "story": {
+      "path": "nodes/node_color/icon_story.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "wish": {
+      "path": "nodes/node_color/icon_wish.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "savageBuoy": {
+      "path": "nodes/node_color/icon_savage_buoy_focus_view_node.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "stepEmptyFocus": {
+      "path": "nodes/node_color/icon_step_empty_focus_view_node.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "playerFocus": {
+      "path": "nodes/node_color/icon_empty_node_focus_view$0.png",
+      "mime": "image/png",
+      "recommendedSize": "96x96",
+      "recognitionOnly": true
+    }
+  },
+  "markers": {
+    "event": {
+      "path": "nodes/node_color/icon_incident.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "battle": {
+      "path": "nodes/node_color/icon_battle_normal$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "emergency": {
+      "path": "nodes/node_color/icon_battle_elite$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "shop": {
+      "path": "nodes/node_color/icon_shop$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "secretShop": {
+      "path": "nodes/node_color/icon_scrap_shop.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "light": {
+      "path": "nodes/node_color/icon_light.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "portal": {
+      "path": "nodes/node_color/icon_door$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "resident": {
+      "path": "nodes/node_color/icon_battle_savage$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "scout": {
+      "path": "nodes/node_color/icon_expedition$0.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "fate": {
+      "path": "nodes/node_color/icon_wish.png",
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    }
+  },
+  "actors": {
+    "player": {
+      "path": null,
+      "mime": "image/png",
+      "recommendedSize": "96x96"
+    },
+    "hunterPreview": {
+      "path": null,
+      "mime": "image/png",
+      "recommendedSize": "72x72"
+    },
+    "hunter": {
+      "default": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      },
+      "proto": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      },
+      "charger": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      },
+      "knight": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      },
+      "dice": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      },
+      "jet": {
+        "path": null,
+        "mime": "image/png",
+        "recommendedSize": "72x72"
+      }
+    }
+  },
+  "recognition": {
+    "nodeMarkers": {
+      "rogue_6_bubble_01": {
+        "path": "recognition/node_markers/rogue_6_bubble_01.png",
+        "mime": "image/png",
+        "displayName": "流窜居民"
+      },
+      "rogue_6_bubble_02": {
+        "path": "recognition/node_markers/rogue_6_bubble_02.png",
+        "mime": "image/png",
+        "displayName": "线人与线索"
+      },
+      "rogue_6_bubble_03": {
+        "path": "recognition/node_markers/rogue_6_bubble_03.png",
+        "mime": "image/png",
+        "displayName": "谜题与谜底"
+      },
+      "rogue_6_bubble_04": {
+        "path": "recognition/node_markers/rogue_6_bubble_04.png",
+        "mime": "image/png",
+        "displayName": "光明之末"
+      },
+      "rogue_6_bubble_05": {
+        "path": "recognition/node_markers/rogue_6_bubble_05.png",
+        "mime": "image/png",
+        "displayName": "神明之殇"
+      },
+      "rogue_6_bubble_06": {
+        "path": "recognition/node_markers/rogue_6_bubble_06.png",
+        "mime": "image/png",
+        "displayName": "文明之烬"
+      },
+      "rogue_6_bubble_07": {
+        "path": "recognition/node_markers/rogue_6_bubble_07.png",
+        "mime": "image/png",
+        "displayName": "藏果地"
+      }
+    },
+    "player": {
+      "cursorTip": {
+        "path": "recognition/player/cursor_tip.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      },
+      "cursorBody": {
+        "path": "recognition/player/cursor_body_soft_shadow.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      },
+      "currentMarker": {
+        "path": "recognition/maa/blackflow/current_marker.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      },
+      "playerFocus": {
+        "path": "nodes/node_color/icon_empty_node_focus_view$0.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      },
+      "head": {
+        "path": "recognition/player/head.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      },
+      "heartStar": {
+        "path": "recognition/player/heart_star.png",
+        "mime": "image/png",
+        "recognitionOnly": true
+      }
+    }
+  },
+  "enemies": {
+    "jet": {
+      "displayName": "喷气人",
+      "avatar": {
+        "path": "enemies/jet/avatar.png",
+        "mime": "image/png"
+      },
+      "animations": {
+        "idle": {
+          "path": "enemies/jet/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 280,
+            "y": 359,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.420517,
+          "modelViewport": [
+            -83.60994,
+            228.67769,
+            497.80695
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            15,
+            8,
+            369,
+            377
+          ]
+        },
+        "move_01": {
+          "path": "enemies/jet/move_01_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_01",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Move_01-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 270.902,
+            "y": 356.536,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.448965,
+          "modelViewport": [
+            -78.73462,
+            239.91263,
+            531.48377
+          ]
+        },
+        "move_02": {
+          "path": "enemies/jet/move_02_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_02",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Move_02-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 239.172,
+            "y": 369.778,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.857818,
+          "modelViewport": [
+            -94.27569,
+            482.31493,
+            1015.48384
+          ]
+        },
+        "attack": {
+          "path": "enemies/jet/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 267.74,
+            "y": 324.661,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.535327,
+          "modelViewport": [
+            -94.52311,
+            231.1155,
+            633.71902
+          ]
+        },
+        "takeoff": {
+          "path": "enemies/jet/take_off_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "take_off",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Take off-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 232.991,
+            "y": 346.992,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "take_off",
+          "playToEnd": true,
+          "spriteScale": 0.984189,
+          "modelViewport": [
+            -93.89905,
+            482.43776,
+            1165.08079
+          ]
+        },
+        "land": {
+          "path": "enemies/jet/land_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "land",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Land-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 236.396,
+            "y": 340.315,
+            "width": 384,
+            "height": 384
+          },
+          "playToEnd": true,
+          "spriteScale": 0.927875,
+          "modelViewport": [
+            -96.52303,
+            436.43335,
+            1098.41732
+          ]
+        },
+        "start": {
+          "path": "enemies/jet/start_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Start",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 258.605,
+            "y": 343.569,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 1.043064,
+          "modelViewport": [
+            -183.70258,
+            499.56308,
+            1234.77753
+          ]
+        },
+        "die_01": {
+          "path": "enemies/jet/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_01",
+          "aliasOf": "die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.648,
+            "y": 294.008,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.627905,
+          "modelViewport": [
+            -11.43369,
+            209.64163,
+            743.31236
+          ]
+        },
+        "die_02": {
+          "path": "enemies/jet/die_02_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_02",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 206.472,
+            "y": 334.77,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 1.125769,
+          "modelViewport": [
+            -19.75419,
+            507.6705,
+            1332.68335
+          ]
+        },
+        "move": {
+          "path": "enemies/jet/move_01_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_01",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Move_01-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 270.902,
+            "y": 356.536,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move_01",
+          "spriteScale": 0.448965,
+          "modelViewport": [
+            -78.73462,
+            239.91263,
+            531.48377
+          ]
+        },
+        "die": {
+          "path": "enemies/jet/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_01",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.648,
+            "y": 294.008,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.627905,
+          "modelViewport": [
+            -11.43369,
+            209.64163,
+            743.31236
+          ]
+        },
+        "default": {
+          "path": "enemies/jet/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 280.158,
+            "y": 358.98,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.418982,
+          "modelViewport": [
+            -83.39829,
+            227.86126,
+            495.99032
+          ]
+        },
+        "take_off": {
+          "path": "enemies/jet/take_off_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "take_off",
+          "sourceAsset": "2/喷气人/喷气人-默认-战斗-Take off-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 232.991,
+            "y": 346.992,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.984189,
+          "modelViewport": [
+            -93.89905,
+            482.43776,
+            1165.08079
+          ]
+        }
+      },
+      "avatars": [
+        {
+          "path": "enemies/jet/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "b5": {
+      "displayName": "B-5 · 无垠回荡克雷松",
+      "animations": {
+        "idle": {
+          "path": "enemies/b5/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "论外/无垠回荡克雷松/无垠回荡克雷松-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 193,
+            "y": 323,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.657918,
+          "modelViewport": [
+            -26.99451,
+            362.23752,
+            761.84988
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            31,
+            7,
+            350,
+            375
+          ]
+        },
+        "move": {
+          "path": "enemies/b5/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "论外/无垠回荡克雷松/无垠回荡克雷松-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 193,
+            "y": 323,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "idle",
+          "spriteScale": 0.657918,
+          "modelViewport": [
+            -26.99451,
+            362.23752,
+            761.84988
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            31,
+            7,
+            350,
+            375
+          ]
+        },
+        "attack": {
+          "path": "enemies/b5/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "论外/无垠回荡克雷松/无垠回荡克雷松-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.857,
+            "y": 311.984,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.670666,
+          "modelViewport": [
+            -26.74418,
+            344.99417,
+            776.61225
+          ]
+        },
+        "die": {
+          "path": "enemies/b5/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 195.092,
+            "y": 314.898,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.980949,
+          "modelViewport": [
+            -34.15656,
+            465.87875,
+            1135.91045
+          ]
+        },
+        "default": {
+          "path": "enemies/b5/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.871,
+            "y": 338.097,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.571774,
+          "modelViewport": [
+            -26.51309,
+            354.23817,
+            662.09783
+          ]
+        },
+        "die_begin": {
+          "path": "enemies/b5/die_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.85,
+            "y": 292.91,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.774203,
+          "modelViewport": [
+            -26.99451,
+            337.92478,
+            896.50503
+          ]
+        },
+        "die_end": {
+          "path": "enemies/b5/die_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.913,
+            "y": 281.478,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.720825,
+          "modelViewport": [
+            -26.99451,
+            296.83306,
+            834.69402
+          ]
+        },
+        "die_loop": {
+          "path": "enemies/b5/die_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Die_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 149,
+            "y": 232,
+            "width": 320,
+            "height": 320
+          },
+          "spriteScale": 0.83832
+        },
+        "move_begin": {
+          "path": "enemies/b5/move_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Move_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 193.42,
+            "y": 312.418,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.65359,
+          "modelViewport": [
+            -27.80971,
+            339.67182,
+            756.83837
+          ]
+        },
+        "move_end": {
+          "path": "enemies/b5/move_end_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Move_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.996,
+            "y": 313.817,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.64331,
+          "modelViewport": [
+            -26.94216,
+            338.65291,
+            744.93371
+          ]
+        },
+        "move_loop": {
+          "path": "enemies/b5/move_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Move_Loop",
+          "aliasOf": "move",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 151,
+            "y": 241,
+            "width": 320,
+            "height": 320
+          },
+          "spriteScale": 0.81984
+        },
+        "begin": {
+          "path": "enemies/b5/begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "begin",
+          "sourceAsset": "论外/无垠回荡克雷松/无垠回荡克雷松-默认-战斗-Move_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 193.42,
+            "y": 312.418,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.65359,
+          "modelViewport": [
+            -27.80971,
+            339.67182,
+            756.83837
+          ]
+        },
+        "end": {
+          "path": "enemies/b5/end_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "end",
+          "sourceAsset": "论外/无垠回荡克雷松/无垠回荡克雷松-默认-战斗-Move_End-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.996,
+            "y": 313.817,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.64331,
+          "modelViewport": [
+            -26.94216,
+            338.65291,
+            744.93371
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/b5/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/b5/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "b1": {
+      "displayName": "b1",
+      "animations": {
+        "attack": {
+          "path": "enemies/b1/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "2/“邪魔的利刃”/“邪魔的利刃”-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 217.573,
+            "y": 291.617,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.688871,
+          "modelViewport": [
+            -19.53409,
+            216.40039,
+            797.86997
+          ]
+        },
+        "idle": {
+          "path": "enemies/b1/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "2/“邪魔的利刃”/“邪魔的利刃”-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 288,
+            "y": 349,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.457395,
+          "modelViewport": [
+            -98.84143,
+            226.01493,
+            529.768
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            15,
+            377,
+            368
+          ]
+        },
+        "move": {
+          "path": "enemies/b1/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "2/“邪魔的利刃”/“邪魔的利刃”-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 286.941,
+            "y": 344.996,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.46621,
+          "modelViewport": [
+            -99.9046,
+            224.55823,
+            539.97761
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/b1/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/b1/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "b10": {
+      "displayName": "三侠客",
+      "animations": {
+        "idle": {
+          "path": "enemies/b10/b_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "b_idle",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Idle-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 228.5,
+            "y": 317,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.494195,
+          "modelViewport": [
+            -22.56093,
+            199.80716,
+            591.83077
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            18,
+            377,
+            353
+          ]
+        },
+        "move": {
+          "path": "enemies/b10/b_move_outlined_343.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "b_move",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Move-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 235.703,
+            "y": 317.665,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.495029,
+          "modelViewport": [
+            -33.77652,
+            201.15903,
+            592.82876
+          ]
+        },
+        "attack": {
+          "path": "enemies/b10/b_attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "b_attack",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 203.986,
+            "y": 264.91,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.835643,
+          "modelViewport": [
+            2.45742,
+            197.16377,
+            1000.73653
+          ]
+        },
+        "die": {
+          "path": "enemies/b10/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 244.166,
+            "y": 312.171,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.528379,
+          "modelViewport": [
+            -52.26691,
+            205.17565,
+            632.76801
+          ]
+        },
+        "a_default": {
+          "path": "enemies/b10/a_default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 231.946,
+            "y": 319.022,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.481532,
+          "modelViewport": [
+            -26.29378,
+            197.9078,
+            576.66605
+          ]
+        },
+        "a_idle": {
+          "path": "enemies/b10/idle_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "A_Idle",
+          "aliasOf": "idle",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 231.946,
+            "y": 319.022,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.481532,
+          "modelViewport": [
+            -26.29378,
+            197.9078,
+            576.66605
+          ]
+        },
+        "a_start": {
+          "path": "enemies/b10/a_start_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Start",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 157.473,
+            "y": 254.373,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.920665,
+          "modelViewport": [
+            132.83033,
+            186.2424,
+            1102.55617
+          ]
+        },
+        "b_attack": {
+          "path": "enemies/b10/b_attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "b_attack",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 203.986,
+            "y": 264.91,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.835643,
+          "modelViewport": [
+            2.45742,
+            197.16377,
+            1000.73653
+          ]
+        },
+        "b_default": {
+          "path": "enemies/b10/b_default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 225.608,
+            "y": 326.14,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.463169,
+          "modelViewport": [
+            -14.85238,
+            200.91483,
+            554.67454
+          ]
+        },
+        "b_die": {
+          "path": "enemies/b10/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Die",
+          "aliasOf": "die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 244.166,
+            "y": 312.171,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.528379,
+          "modelViewport": [
+            -52.26691,
+            205.17565,
+            632.76801
+          ]
+        },
+        "b_idle": {
+          "path": "enemies/b10/b_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "b_idle",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 228.5,
+            "y": 317,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.494195,
+          "modelViewport": [
+            -22.56093,
+            199.80716,
+            591.83077
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            18,
+            377,
+            353
+          ]
+        },
+        "b_move": {
+          "path": "enemies/b10/b_move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "b_move",
+          "sourceAsset": "2/三侠客/炭长矛-默认-战斗-B_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 235.703,
+            "y": 317.665,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.495029,
+          "modelViewport": [
+            -33.77652,
+            201.15903,
+            592.82876
+          ]
+        },
+        "b_skill": {
+          "path": "enemies/b10/b_skill_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Skill",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 161,
+            "y": 260,
+            "width": 320,
+            "height": 320
+          },
+          "spriteScale": 0.84
+        }
+      },
+      "unitAnimations": {
+        "b10-guan": {
+          "idle": {
+            "path": "enemies/b10/guan/idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "A_Idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 224,
+              "y": 354,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.536416,
+            "modelViewport": [
+              -59.45391,
+              252.4149,
+              574.59837
+            ]
+          },
+          "move": {
+            "path": "enemies/b10/guan/move_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Move",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 214.875,
+              "y": 355.071,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.564636,
+            "modelViewport": [
+              -47.59966,
+              266.85456,
+              604.82683
+            ]
+          },
+          "attack": {
+            "path": "enemies/b10/guan/attack_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Attack",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 191.645,
+              "y": 272.259,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.957141,
+            "modelViewport": [
+              -10.62381,
+              224.29705,
+              1025.27109
+            ]
+          },
+          "die": {
+            "path": "enemies/b10/guan/die_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Die",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 223.44,
+              "y": 351.561,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.567645,
+            "modelViewport": [
+              -61.35523,
+              262.66517,
+              608.04982
+            ]
+          },
+          "a_default": {
+            "path": "enemies/b10/guan/a_default_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "A_Default",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 224,
+              "y": 354,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.536416,
+            "modelViewport": [
+              -59.45391,
+              252.4149,
+              574.59837
+            ]
+          },
+          "a_idle": {
+            "path": "enemies/b10/guan/idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "A_Idle",
+            "aliasOf": "idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 224,
+              "y": 354,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.536416,
+            "modelViewport": [
+              -59.45391,
+              252.4149,
+              574.59837
+            ]
+          },
+          "a_start": {
+            "path": "enemies/b10/guan/a_start_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "A_Start",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 143.545,
+              "y": 259.136,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 1.037651,
+            "modelViewport": [
+              128.68448,
+              204.33568,
+              1111.51122
+            ]
+          },
+          "b_attack": {
+            "path": "enemies/b10/guan/attack_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Attack",
+            "aliasOf": "attack",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 191.645,
+              "y": 272.259,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.957141,
+            "modelViewport": [
+              -10.62381,
+              224.29705,
+              1025.27109
+            ]
+          },
+          "b_default": {
+            "path": "enemies/b10/guan/b_default_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Default",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 224.699,
+              "y": 355.829,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.533159,
+            "modelViewport": [
+              -60.20235,
+              253.66315,
+              571.10907
+            ]
+          },
+          "b_die": {
+            "path": "enemies/b10/guan/die_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Die",
+            "aliasOf": "die",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 223.44,
+              "y": 351.561,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.567645,
+            "modelViewport": [
+              -61.35523,
+              262.66517,
+              608.04982
+            ]
+          },
+          "b_idle": {
+            "path": "enemies/b10/guan/b_idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 215.568,
+              "y": 356.455,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.559246,
+            "modelViewport": [
+              -48.33758,
+              266.56183,
+              599.05362
+            ]
+          },
+          "b_move": {
+            "path": "enemies/b10/guan/move_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Move",
+            "aliasOf": "move",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 214.875,
+              "y": 355.071,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.564636,
+            "modelViewport": [
+              -47.59966,
+              266.85456,
+              604.82683
+            ]
+          },
+          "b_run": {
+            "path": "enemies/b10/guan/b_run_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Run",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 222.625,
+              "y": 336.991,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.6248,
+            "modelViewport": [
+              -64.94636,
+              262.71174,
+              669.27364
+            ]
+          },
+          "b_skill_begin": {
+            "path": "enemies/b10/guan/b_skill_begin_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Skill_Begin",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 252.618,
+              "y": 295.521,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.772597,
+            "modelViewport": [
+              -142.21429,
+              233.11239,
+              827.59042
+            ]
+          }
+        },
+        "b10-zhang": {
+          "idle": {
+            "path": "enemies/b10/zhang/idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "A_Idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 231,
+              "y": 320,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.527975,
+            "modelViewport": [
+              -26.29378,
+              197.9078,
+              576.66605
+            ]
+          },
+          "move": {
+            "path": "enemies/b10/zhang/move_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Move",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 234.784,
+              "y": 318.616,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.542773,
+            "modelViewport": [
+              -33.77652,
+              201.15903,
+              592.82876
+            ]
+          },
+          "attack": {
+            "path": "enemies/b10/zhang/attack_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Attack",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 203.441,
+              "y": 265.473,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.91624,
+            "modelViewport": [
+              2.45742,
+              197.16377,
+              1000.73653
+            ]
+          },
+          "die": {
+            "path": "enemies/b10/zhang/die_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Die",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 243.304,
+              "y": 313.062,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.57934,
+            "modelViewport": [
+              -52.26691,
+              205.17565,
+              632.76801
+            ]
+          },
+          "a_default": {
+            "path": "enemies/b10/zhang/a_default_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "A_Default",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 231,
+              "y": 320,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.527975,
+            "modelViewport": [
+              -26.29378,
+              197.9078,
+              576.66605
+            ]
+          },
+          "a_idle": {
+            "path": "enemies/b10/zhang/idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "A_Idle",
+            "aliasOf": "idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 231,
+              "y": 320,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.527975,
+            "modelViewport": [
+              -26.29378,
+              197.9078,
+              576.66605
+            ]
+          },
+          "a_start": {
+            "path": "enemies/b10/zhang/a_start_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "A_Start",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 156.978,
+              "y": 254.885,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 1.009462,
+            "modelViewport": [
+              132.83033,
+              186.2424,
+              1102.55617
+            ]
+          },
+          "b_attack": {
+            "path": "enemies/b10/zhang/attack_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Attack",
+            "aliasOf": "attack",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 203.441,
+              "y": 265.473,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.91624,
+            "modelViewport": [
+              2.45742,
+              197.16377,
+              1000.73653
+            ]
+          },
+          "b_default": {
+            "path": "enemies/b10/zhang/b_default_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Default",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 224.625,
+              "y": 327.157,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.507841,
+            "modelViewport": [
+              -14.85238,
+              200.91483,
+              554.67454
+            ]
+          },
+          "b_die": {
+            "path": "enemies/b10/zhang/die_outlined_282.webm",
+            "mime": "video/webm",
+            "sourceName": "B_Die",
+            "aliasOf": "die",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 243.304,
+              "y": 313.062,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.57934,
+            "modelViewport": [
+              -52.26691,
+              205.17565,
+              632.76801
+            ]
+          },
+          "b_idle": {
+            "path": "enemies/b10/zhang/b_idle_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Idle",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 227.579,
+              "y": 317.953,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.54186,
+            "modelViewport": [
+              -22.56093,
+              199.80716,
+              591.83077
+            ]
+          },
+          "b_move": {
+            "path": "enemies/b10/zhang/move_outlined_282.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "B_Move",
+            "aliasOf": "move",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 234.784,
+              "y": 318.616,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.542773,
+            "modelViewport": [
+              -33.77652,
+              201.15903,
+              592.82876
+            ]
+          }
+        },
+        "b10-zao": {
+          "b_attack": {
+            "path": "enemies/b10/b10-zao/b_attack_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_attack",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Attack-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 191.313,
+              "y": 271.409,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.871053,
+            "modelViewport": [
+              -10.62381,
+              224.29705,
+              1025.27109
+            ]
+          },
+          "b_idle": {
+            "path": "enemies/b10/b10-zao/b_idle_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_idle",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Idle-x1.webm",
+            "outlineProcessed": true,
+            "loop": true,
+            "groundAnchor": {
+              "x": 215,
+              "y": 355,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.508946,
+            "modelViewport": [
+              -48.33758,
+              266.56183,
+              599.05362
+            ]
+          },
+          "b_move": {
+            "path": "enemies/b10/b10-zao/b_move_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_move",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Move-x1.webm",
+            "outlineProcessed": true,
+            "loop": true,
+            "groundAnchor": {
+              "x": 214.312,
+              "y": 353.63,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.513851,
+            "modelViewport": [
+              -47.59966,
+              266.85456,
+              604.82683
+            ]
+          },
+          "idle": {
+            "path": "enemies/b10/b10-zao/b_idle_outlined_343.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "b_idle",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Idle-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 215,
+              "y": 355,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.508946,
+            "modelViewport": [
+              -48.33758,
+              266.56183,
+              599.05362
+            ]
+          },
+          "move": {
+            "path": "enemies/b10/b10-zao/b_move_outlined_343.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "b_move",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Move-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 214.312,
+              "y": 353.63,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.513851,
+            "modelViewport": [
+              -47.59966,
+              266.85456,
+              604.82683
+            ]
+          },
+          "attack": {
+            "path": "enemies/b10/b10-zao/b_attack_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_attack",
+            "sourceAsset": "2/三侠客/枣大刀-默认-战斗-B_Attack-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 191.313,
+              "y": 271.409,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.871053,
+            "modelViewport": [
+              -10.62381,
+              224.29705,
+              1025.27109
+            ]
+          }
+        },
+        "b10-yu": {
+          "b_attack": {
+            "path": "enemies/b10/b10-yu/b_attack_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_attack",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Attack-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 144.537,
+              "y": 342.317,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.620212,
+            "modelViewport": [
+              64.70035,
+              299.81538,
+              740.89191
+            ]
+          },
+          "b_idle": {
+            "path": "enemies/b10/b10-yu/b_idle_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_idle",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Idle-x1.webm",
+            "outlineProcessed": true,
+            "loop": true,
+            "groundAnchor": {
+              "x": 164,
+              "y": 347,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.603755,
+            "modelViewport": [
+              25.71454,
+              300.91628,
+              721.23254
+            ]
+          },
+          "b_move": {
+            "path": "enemies/b10/b10-yu/b_move_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_move",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Move-x1.webm",
+            "outlineProcessed": true,
+            "loop": true,
+            "groundAnchor": {
+              "x": 161.89,
+              "y": 349.609,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.599059,
+            "modelViewport": [
+              29.23838,
+              303.51345,
+              715.62264
+            ]
+          },
+          "idle": {
+            "path": "enemies/b10/b10-yu/b_idle_outlined_343.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "b_idle",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Idle-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 164,
+              "y": 347,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.603755,
+            "modelViewport": [
+              25.71454,
+              300.91628,
+              721.23254
+            ]
+          },
+          "move": {
+            "path": "enemies/b10/b10-yu/b_move_outlined_343.webm",
+            "mime": "video/webm",
+            "loop": true,
+            "sourceName": "b_move",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Move-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 161.89,
+              "y": 349.609,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.599059,
+            "modelViewport": [
+              29.23838,
+              303.51345,
+              715.62264
+            ]
+          },
+          "attack": {
+            "path": "enemies/b10/b10-yu/b_attack_outlined_343.webm",
+            "mime": "video/webm",
+            "sourceName": "b_attack",
+            "sourceAsset": "2/三侠客/玉双剑-默认-战斗-B_Attack-x1.webm",
+            "outlineProcessed": true,
+            "groundAnchor": {
+              "x": 144.537,
+              "y": 342.317,
+              "width": 384,
+              "height": 384
+            },
+            "spriteScale": 0.620212,
+            "modelViewport": [
+              64.70035,
+              299.81538,
+              740.89191
+            ]
+          }
+        }
+      },
+      "avatar": {
+        "path": "enemies/b10/avatar-1.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/b10/avatar-2.png",
+          "mime": "image/png"
+        },
+        {
+          "path": "enemies/b10/avatar-3.png",
+          "mime": "image/png"
+        },
+        {
+          "path": "enemies/b10/avatar-1.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "c6": {
+      "displayName": "C-6 · 变形者集群",
+      "animations": {
+        "idle": {
+          "path": "enemies/c6/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 265,
+            "y": 340,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.411582,
+          "modelViewport": [
+            -19.98373,
+            183.11757,
+            463.09941
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            23,
+            7,
+            361,
+            360
+          ]
+        },
+        "move": {
+          "path": "enemies/c6/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 265.128,
+            "y": 339.895,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.410991,
+          "modelViewport": [
+            -20.01153,
+            182.73551,
+            462.43516
+          ]
+        },
+        "attack": {
+          "path": "enemies/c6/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 210.087,
+            "y": 282.625,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.668474,
+          "modelViewport": [
+            32.62561,
+            182.13996,
+            752.14728
+          ]
+        },
+        "die": {
+          "path": "enemies/c6/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "2_Die_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 270.013,
+            "y": 306.674,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.488898,
+          "modelViewport": [
+            -43.70219,
+            168.9053,
+            550.093
+          ]
+        },
+        "2_attack": {
+          "path": "enemies/c6/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 210.087,
+            "y": 282.625,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "attack",
+          "spriteScale": 0.668474,
+          "modelViewport": [
+            32.62561,
+            182.13996,
+            752.14728
+          ]
+        },
+        "2_default": {
+          "path": "enemies/c6/2_default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "2_Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 268.221,
+            "y": 343.582,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.405088,
+          "modelViewport": [
+            -22.41827,
+            184.5529,
+            455.79253
+          ]
+        },
+        "2_die_2": {
+          "path": "enemies/c6/2_die_2_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "2_Die_2",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 273.643,
+            "y": 295.996,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.475967,
+          "modelViewport": [
+            -45.80921,
+            149.66934,
+            535.54371
+          ]
+        },
+        "2_die_begin": {
+          "path": "enemies/c6/begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "begin",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Die_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 273.916,
+            "y": 298.778,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "begin",
+          "playToEnd": true,
+          "spriteScale": 0.468869,
+          "modelViewport": [
+            -44.48617,
+            151.32827,
+            527.55774
+          ]
+        },
+        "2_die_end": {
+          "path": "enemies/c6/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "2_Die_End",
+          "aliasOf": "die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 270.013,
+            "y": 306.674,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.488898,
+          "modelViewport": [
+            -43.70219,
+            168.9053,
+            550.093
+          ]
+        },
+        "2_die_loop": {
+          "path": "enemies/c6/2_die_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "2_Die_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 154.25,
+            "y": 260,
+            "width": 320,
+            "height": 320
+          },
+          "spriteScale": 0.84
+        },
+        "2_idle": {
+          "path": "enemies/c6/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 265,
+            "y": 340,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "idle",
+          "spriteScale": 0.411582,
+          "modelViewport": [
+            -19.98373,
+            183.11757,
+            463.09941
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            23,
+            7,
+            361,
+            360
+          ]
+        },
+        "2_move": {
+          "path": "enemies/c6/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 265.128,
+            "y": 339.895,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move",
+          "spriteScale": 0.410991,
+          "modelViewport": [
+            -20.01153,
+            182.73551,
+            462.43516
+          ]
+        },
+        "2_move_begin": {
+          "path": "enemies/c6/2_move_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "2_Move_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 268.221,
+            "y": 343.582,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.405088,
+          "modelViewport": [
+            -22.41826,
+            184.5529,
+            455.79253
+          ]
+        },
+        "2_move_end": {
+          "path": "enemies/c6/2_move_end_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "2_Move_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 268.221,
+            "y": 343.582,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.405088,
+          "modelViewport": [
+            -22.41826,
+            184.5529,
+            455.79252
+          ]
+        },
+        "begin": {
+          "path": "enemies/c6/begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "begin",
+          "sourceAsset": "2/“变形者集群”/“变形者集群”-默认-战斗-2_Die_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 273.916,
+            "y": 298.778,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.468869,
+          "modelViewport": [
+            -44.48617,
+            151.32827,
+            527.55774
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/c6/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/c6/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "proto": {
+      "displayName": "猎犬 proto",
+      "avatar": {
+        "path": "enemies/proto/avatar.png",
+        "mime": "image/png"
+      },
+      "animations": {
+        "idle": {
+          "path": "enemies/proto/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "论外/猎犬proto/猎犬proto-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 264,
+            "y": 280,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.6407,
+          "modelViewport": [
+            -63.08298,
+            173.84842,
+            731.14604
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            88,
+            376,
+            296
+          ]
+        },
+        "move": {
+          "path": "enemies/proto/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "论外/猎犬proto/猎犬proto-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 231.313,
+            "y": 281.441,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.77409,
+          "modelViewport": [
+            -16.43091,
+            212.04823,
+            883.36702
+          ]
+        },
+        "attack": {
+          "path": "enemies/proto/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "论外/猎犬proto/猎犬proto-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 229.056,
+            "y": 255.455,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.80699,
+          "modelViewport": [
+            -14.86009,
+            158.47332,
+            920.91143
+          ]
+        },
+        "die": {
+          "path": "enemies/proto/die_outlined_282.webm",
+          "mime": "video/webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 261.405,
+            "y": 268.639,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.642885,
+          "modelViewport": [
+            -58.59355,
+            152.71474,
+            733.63992
+          ]
+        }
+      },
+      "avatars": [
+        {
+          "path": "enemies/proto/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "charger": {
+      "displayName": "无阻冲锋官",
+      "avatar": {
+        "path": "enemies/charger/avatar.png",
+        "mime": "image/png"
+      },
+      "animations": {
+        "idle": {
+          "path": "enemies/charger/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 309.5,
+            "y": 325.625,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.527395,
+          "modelViewport": [
+            -85.03842,
+            202.5262,
+            612.22221
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            29,
+            7,
+            370,
+            379
+          ]
+        },
+        "move": {
+          "path": "enemies/charger/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 283.245,
+            "y": 327.914,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.524617,
+          "modelViewport": [
+            -42.41225,
+            205.03355,
+            608.99682
+          ]
+        },
+        "attack": {
+          "path": "enemies/charger/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 201.166,
+            "y": 263.435,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.977894,
+          "modelViewport": [
+            75.19918,
+            200.65907,
+            1135.18036
+          ]
+        },
+        "die": {
+          "path": "enemies/charger/die_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "die",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Die-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 287.022,
+            "y": 322.808,
+            "width": 384,
+            "height": 384
+          },
+          "playToEnd": true,
+          "spriteScale": 0.624457,
+          "modelViewport": [
+            -77.08245,
+            236.41657,
+            724.8958
+          ]
+        },
+        "die_loop": {
+          "path": "enemies/charger/loop_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "loop",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Die_Loop-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 293.528,
+            "y": 320.015,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "loop",
+          "spriteScale": 0.549115,
+          "modelViewport": [
+            -66.23985,
+            201.98748,
+            637.43554
+          ]
+        },
+        "die_end": {
+          "path": "enemies/charger/end_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "end",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Die_End-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 301.462,
+            "y": 299.749,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "end",
+          "playToEnd": true,
+          "spriteScale": 0.596571,
+          "modelViewport": [
+            -95.11326,
+            183.80394,
+            692.52405
+          ]
+        },
+        "idle_2": {
+          "path": "enemies/charger/idle_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle_2",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Idle_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 311.482,
+            "y": 318.378,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.5393,
+          "modelViewport": [
+            -92.4987,
+            195.52018,
+            626.04233
+          ]
+        },
+        "move_2": {
+          "path": "enemies/charger/move_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_2",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Move_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 275.284,
+            "y": 338.542,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.553913,
+          "modelViewport": [
+            -37.16373,
+            234.86701,
+            643.00482
+          ]
+        },
+        "attack_2": {
+          "path": "enemies/charger/attack_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack_2",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Attack_2-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 263.323,
+            "y": 300.787,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.871603,
+          "modelViewport": [
+            -85.63333,
+            276.12309,
+            1011.79257
+          ]
+        },
+        "die_2": {
+          "path": "enemies/charger/die_2_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die_2",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 248.247,
+            "y": 279.293,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.72993,
+          "modelViewport": [
+            -21.8191,
+            182.10448,
+            847.33317
+          ]
+        },
+        "default": {
+          "path": "enemies/charger/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 302.806,
+            "y": 325.938,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.521551,
+          "modelViewport": [
+            -72.40752,
+            200.65907,
+            605.43768
+          ]
+        },
+        "default_2": {
+          "path": "enemies/charger/default_2_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default_2",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 311.578,
+            "y": 320.117,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.537709,
+          "modelViewport": [
+            -92.08044,
+            197.73872,
+            624.19508
+          ]
+        },
+        "end": {
+          "path": "enemies/charger/end_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "end",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Die_End-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 301.462,
+            "y": 299.749,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.596571,
+          "modelViewport": [
+            -95.11326,
+            183.80394,
+            692.52405
+          ]
+        },
+        "loop": {
+          "path": "enemies/charger/loop_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "loop",
+          "sourceAsset": "3/无阻冲锋官/无阻冲锋官-默认-战斗-Die_Loop-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 293.528,
+            "y": 320.015,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.549115,
+          "modelViewport": [
+            -66.23985,
+            201.98748,
+            637.43554
+          ]
+        }
+      },
+      "avatars": [
+        {
+          "path": "enemies/charger/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "knight": {
+      "displayName": "B-8 · 最后的骑士",
+      "animations": {
+        "idle": {
+          "path": "enemies/knight/move_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_2",
+          "sourceAsset": "3/最后的骑士/最后的骑士-默认-战斗-Move_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 106,
+            "y": 313.5,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move_2",
+          "spriteScale": 0.847873,
+          "modelViewport": [
+            -3.61195,
+            376.56205,
+            977.30425
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            32,
+            377,
+            353
+          ]
+        },
+        "move": {
+          "path": "enemies/knight/move_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_2",
+          "sourceAsset": "3/最后的骑士/最后的骑士-默认-战斗-Move_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 106,
+            "y": 313.5,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move_2",
+          "spriteScale": 0.847873,
+          "modelViewport": [
+            -3.61195,
+            376.56205,
+            977.30425
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            32,
+            377,
+            353
+          ]
+        },
+        "attack": {
+          "path": "enemies/knight/move_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_2",
+          "sourceAsset": "3/最后的骑士/最后的骑士-默认-战斗-Move_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 106,
+            "y": 313.5,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move_2",
+          "spriteScale": 0.847873,
+          "modelViewport": [
+            -3.61195,
+            376.56205,
+            977.30425
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            32,
+            377,
+            353
+          ]
+        },
+        "die": {
+          "path": "enemies/knight/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 108.07,
+            "y": 292.258,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.908477,
+          "modelViewport": [
+            6.38834,
+            340.73856,
+            1047.15998
+          ]
+        },
+        "default": {
+          "path": "enemies/knight/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 66.511,
+            "y": 294.056,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.677996,
+          "modelViewport": [
+            32.90041,
+            275.0362,
+            781.49431
+          ]
+        },
+        "move_2": {
+          "path": "enemies/knight/move_2_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move_2",
+          "sourceAsset": "3/最后的骑士/最后的骑士-默认-战斗-Move_2-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 106,
+            "y": 313.5,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.847873,
+          "modelViewport": [
+            -3.61195,
+            376.56205,
+            977.30425
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            32,
+            377,
+            353
+          ]
+        },
+        "skill_1_begin": {
+          "path": "enemies/knight/skill_1_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_1_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 63.413,
+            "y": 286.183,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.72069,
+          "modelViewport": [
+            55.68351,
+            271.08168,
+            830.70582
+          ]
+        },
+        "skill_1_end": {
+          "path": "enemies/knight/skill_1_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_1_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 174.249,
+            "y": 308.186,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 1.63698,
+          "modelViewport": [
+            -135.26188,
+            638.24371,
+            1886.87115
+          ]
+        },
+        "skill_1_loop": {
+          "path": "enemies/knight/skill_1_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Skill_1_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 51.781,
+            "y": 293.209,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.677998,
+          "modelViewport": [
+            62.87988,
+            273.31295,
+            781.4975
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/knight/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/knight/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "dice": {
+      "displayName": "B-2 · 震风虫",
+      "animations": {
+        "idle": {
+          "path": "enemies/dice/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 195,
+            "y": 278,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_idle",
+          "spriteScale": 0.416019,
+          "modelViewport": [
+            11.90406,
+            124.45365,
+            466.08695
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            71,
+            377,
+            310
+          ]
+        },
+        "move": {
+          "path": "enemies/dice/a_move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_move",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 208.224,
+            "y": 281.686,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_move",
+          "spriteScale": 0.442693,
+          "modelViewport": [
+            -5.40939,
+            135.90709,
+            495.97042
+          ]
+        },
+        "attack": {
+          "path": "enemies/dice/a_attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_attack",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 182.531,
+            "y": 280.604,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_attack",
+          "spriteScale": 0.471061,
+          "modelViewport": [
+            28.55981,
+            141.84303,
+            527.75245
+          ]
+        },
+        "die": {
+          "path": "enemies/dice/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 212.491,
+            "y": 249.559,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.508917,
+          "modelViewport": [
+            -14.87922,
+            105.53267,
+            570.16447
+          ]
+        },
+        "a_attack": {
+          "path": "enemies/dice/a_attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_attack",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 182.531,
+            "y": 280.604,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.471061,
+          "modelViewport": [
+            28.55981,
+            141.84303,
+            527.75245
+          ]
+        },
+        "a_die": {
+          "path": "enemies/dice/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Die",
+          "aliasOf": "die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 212.491,
+            "y": 249.559,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.508917,
+          "modelViewport": [
+            -14.87922,
+            105.53267,
+            570.16447
+          ]
+        },
+        "a_idle": {
+          "path": "enemies/dice/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 195,
+            "y": 278,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.416019,
+          "modelViewport": [
+            11.90406,
+            124.45365,
+            466.08695
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            71,
+            377,
+            310
+          ]
+        },
+        "a_move": {
+          "path": "enemies/dice/a_move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_move",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 208.224,
+            "y": 281.686,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.442693,
+          "modelViewport": [
+            -5.40939,
+            135.90709,
+            495.97042
+          ]
+        },
+        "a_skill_begin": {
+          "path": "enemies/dice/a_skill_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Skill_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 141.744,
+            "y": 324.899,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.631275,
+          "modelViewport": [
+            108.10596,
+            264.84129,
+            707.24835
+          ]
+        },
+        "a_skill_end": {
+          "path": "enemies/dice/a_skill_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Skill_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 267.966,
+            "y": 281.33,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.834635,
+          "modelViewport": [
+            -169.43961,
+            237.59773,
+            935.08287
+          ]
+        },
+        "a_skill_loop": {
+          "path": "enemies/dice/a_skill_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "A_Skill_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 160,
+            "y": 320,
+            "width": 320,
+            "height": 320
+          },
+          "spriteScale": 0.84
+        },
+        "b_attack": {
+          "path": "enemies/dice/b_attack_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 232.523,
+            "y": 319.351,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.627199,
+          "modelViewport": [
+            -58.6069,
+            253.10953,
+            702.68161
+          ]
+        },
+        "b_die": {
+          "path": "enemies/dice/b_die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 208.043,
+            "y": 323.307,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.69153,
+          "modelViewport": [
+            -16.82283,
+            284.99394,
+            774.7551
+          ]
+        },
+        "b_idle": {
+          "path": "enemies/dice/b_idle_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "B_Idle",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.631,
+            "y": 328.155,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.563907,
+          "modelViewport": [
+            -20.04337,
+            244.07801,
+            631.77292
+          ]
+        },
+        "skill_begin": {
+          "path": "enemies/dice/skill_begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_begin",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Skill_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 141.744,
+            "y": 324.899,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.631275,
+          "modelViewport": [
+            108.10596,
+            264.84129,
+            707.24835
+          ]
+        },
+        "skill_end": {
+          "path": "enemies/dice/skill_end_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_end",
+          "sourceAsset": "3/震风虫/震风虫-默认-战斗-A_Skill_End-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 267.966,
+            "y": 281.33,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.834635,
+          "modelViewport": [
+            -169.43961,
+            237.59773,
+            935.08287
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/dice/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/dice/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "beast": {
+      "displayName": "beast",
+      "animations": {
+        "attack": {
+          "path": "enemies/beast/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "3/“异兽”熔火蜗/“异兽”熔火蜗-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192.037,
+            "y": 345.416,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.492578,
+          "modelViewport": [
+            -8.41152,
+            239.49528,
+            594.5575
+          ]
+        },
+        "idle": {
+          "path": "enemies/beast/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "3/“异兽”熔火蜗/“异兽”熔火蜗-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 193,
+            "y": 340,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.495293,
+          "modelViewport": [
+            -9.91183,
+            232.37186,
+            597.83459
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            23,
+            377,
+            361
+          ]
+        },
+        "move": {
+          "path": "enemies/beast/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "3/“异兽”熔火蜗/“异兽”熔火蜗-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 190.488,
+            "y": 333.877,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.502712,
+          "modelViewport": [
+            -5.96547,
+            226.14739,
+            606.78976
+          ]
+        },
+        "skill": {
+          "path": "enemies/beast/skill_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill",
+          "sourceAsset": "3/“异兽”熔火蜗/“异兽”熔火蜗-默认-战斗-Skill-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 190.272,
+            "y": 329.188,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.544543,
+          "modelViewport": [
+            -5.39742,
+            236.77639,
+            657.28091
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/beast/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/beast/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "c7": {
+      "displayName": "C-7 · 复仇者",
+      "animations": {
+        "idle": {
+          "path": "enemies/c7/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "4/“复仇者”/“复仇者”-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 213,
+            "y": 335,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.46427,
+          "modelViewport": [
+            -44.19492,
+            204.24829,
+            523.6813
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            47,
+            378,
+            350
+          ]
+        },
+        "move": {
+          "path": "enemies/c7/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "4/“复仇者”/“复仇者”-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 204.659,
+            "y": 330.417,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.472363,
+          "modelViewport": [
+            -33.1211,
+            201.28919,
+            532.80935
+          ]
+        },
+        "attack": {
+          "path": "enemies/c7/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "4/“复仇者”/“复仇者”-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 167.187,
+            "y": 240.822,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.871018,
+          "modelViewport": [
+            47.92989,
+            134.14507,
+            982.47892
+          ]
+        },
+        "die": {
+          "path": "enemies/c7/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 216.025,
+            "y": 311.805,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.551639,
+          "modelViewport": [
+            -54.48634,
+            203.36272,
+            622.23057
+          ]
+        },
+        "default": {
+          "path": "enemies/c7/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 208,
+            "y": 334.828,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.447487,
+          "modelViewport": [
+            -36.58763,
+            196.97264,
+            504.74995
+          ]
+        },
+        "revive_begin": {
+          "path": "enemies/c7/revive_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Revive_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 214.683,
+            "y": 318.749,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.532112,
+          "modelViewport": [
+            -51.00955,
+            207.34415,
+            600.20389
+          ]
+        },
+        "revive_end": {
+          "path": "enemies/c7/revive_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Revive_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 209.639,
+            "y": 337.164,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.494574,
+          "modelViewport": [
+            -41.18112,
+            220.12041,
+            557.86238
+          ]
+        },
+        "revive_loop": {
+          "path": "enemies/c7/revive_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Revive_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 211.109,
+            "y": 319.148,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.488179,
+          "modelViewport": [
+            -42.95829,
+            191.5604,
+            550.64993
+          ]
+        },
+        "skill_begin": {
+          "path": "enemies/c7/skill_begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_begin",
+          "sourceAsset": "4/“复仇者”/“复仇者”-默认-战斗-Skill_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 191.284,
+            "y": 327.494,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.555686,
+          "modelViewport": [
+            -14.38725,
+            230.3949,
+            626.79467
+          ]
+        },
+        "skill_loop": {
+          "path": "enemies/c7/skill_loop_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_loop",
+          "sourceAsset": "4/“复仇者”/“复仇者”-默认-战斗-Skill_Loop-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 182.174,
+            "y": 316.853,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.532297,
+          "modelViewport": [
+            -0.19228,
+            204.44895,
+            600.41303
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/c7/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/c7/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "a1": {
+      "displayName": "A-1 · 木裂埃克提尔尼尔",
+      "animations": {
+        "idle": {
+          "path": "enemies/a1/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "4/“木裂”埃克提尔尼尔/“木裂”埃克提尔尼尔-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 176,
+            "y": 350,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.533403,
+          "modelViewport": [
+            11.77852,
+            266.45573,
+            616.65437
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            47,
+            6,
+            312,
+            369
+          ]
+        },
+        "move": {
+          "path": "enemies/a1/move_a_outlined_20261121.webm",
+          "mime": "video/webm",
+          "sourceName": "Move_A",
+          "sourceAsset": "4/“木裂”埃克提尔尼尔/“木裂”埃克提尔尼尔-默认-战斗-Move_A-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 187.103,
+            "y": 348.636,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "move_a",
+          "spriteScale": 0.539814,
+          "modelViewport": [
+            -5.95755,
+            267.28897,
+            624.06571
+          ]
+        },
+        "attack": {
+          "path": "enemies/a1/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "4/“木裂”埃克提尔尼尔/“木裂”埃克提尔尼尔-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 148.73,
+            "y": 292.821,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.688569,
+          "modelViewport": [
+            75.78433,
+            221.73085,
+            796.03781
+          ]
+        },
+        "die": {
+          "path": "enemies/a1/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 197.125,
+            "y": 309.708,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.619013,
+          "modelViewport": [
+            -23.46631,
+            232.09041,
+            715.62602
+          ]
+        },
+        "default": {
+          "path": "enemies/a1/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 175.419,
+            "y": 350.941,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.531395,
+          "modelViewport": [
+            12.61185,
+            267.00651,
+            614.33289
+          ]
+        },
+        "move_a": {
+          "path": "enemies/a1/move_a_outlined_20261121.webm",
+          "mime": "video/webm",
+          "sourceName": "Move_A",
+          "sourceAsset": "4/“木裂”埃克提尔尼尔/“木裂”埃克提尔尼尔-默认-战斗-Move_A-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 187.103,
+            "y": 348.636,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.539814,
+          "modelViewport": [
+            -5.95755,
+            267.28897,
+            624.06571
+          ]
+        },
+        "move_b": {
+          "path": "enemies/a1/move_b_outlined_20261121.webm",
+          "mime": "video/webm",
+          "sourceName": "Move_B",
+          "sourceAsset": "4/“木裂”埃克提尔尼尔/“木裂”埃克提尔尼尔-默认-战斗-Move_B-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 207.69,
+            "y": 337.953,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.566123,
+          "modelViewport": [
+            -40.657,
+            261.48753,
+            654.48107
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/a1/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/a1/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "b3": {
+      "displayName": "B-3 · 皇帝的利刃，追猎者",
+      "animations": {
+        "idle": {
+          "path": "enemies/b3/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "4/“皇帝的利刃”，追猎者/“皇帝的利刃”，追猎者-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 276,
+            "y": 357,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.451014,
+          "modelViewport": [
+            -82.14979,
+            232.75853,
+            517.04078
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            31,
+            15,
+            353,
+            373
+          ]
+        },
+        "move": {
+          "path": "enemies/b3/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "4/“皇帝的利刃”，追猎者/“皇帝的利刃”，追猎者-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 269.871,
+            "y": 355.746,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.464129,
+          "modelViewport": [
+            -76.94671,
+            237.48168,
+            532.07548
+          ]
+        },
+        "attack": {
+          "path": "enemies/b3/attack02_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack02",
+          "sourceAsset": "4/“皇帝的利刃”，追猎者/“皇帝的利刃”，追猎者-默认-战斗-Attack02-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 160.169,
+            "y": 274.399,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "attack02",
+          "spriteScale": 0.897094,
+          "modelViewport": [
+            116.2014,
+            231.27193,
+            1028.42525
+          ]
+        },
+        "die": {
+          "path": "enemies/b3/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 218.181,
+            "y": 279.21,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.579857,
+          "modelViewport": [
+            -14.36882,
+            161.56308,
+            664.7467
+          ]
+        },
+        "attack01": {
+          "path": "enemies/b3/attack_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Attack01",
+          "aliasOf": "attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 231.097,
+            "y": 327.239,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.558204,
+          "modelViewport": [
+            -34.20087,
+            235.96378,
+            639.92382
+          ]
+        },
+        "attack02": {
+          "path": "enemies/b3/attack02_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack02",
+          "sourceAsset": "4/“皇帝的利刃”，追猎者/“皇帝的利刃”，追猎者-默认-战斗-Attack02-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 160.169,
+            "y": 274.399,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.897094,
+          "modelViewport": [
+            116.2014,
+            231.27193,
+            1028.42525
+          ]
+        },
+        "default": {
+          "path": "enemies/b3/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 272.909,
+            "y": 356.918,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.44837,
+          "modelViewport": [
+            -77.34865,
+            231.34589,
+            514.00986
+          ]
+        },
+        "skill_01": {
+          "path": "enemies/b3/skill_01_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_01",
+          "sourceAsset": "4/“皇帝的利刃”，追猎者/“皇帝的利刃”，追猎者-默认-战斗-Skill_01-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 248.653,
+            "y": 320.149,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.576049,
+          "modelViewport": [
+            -66.47477,
+            230.97652,
+            660.38068
+          ]
+        },
+        "skill_02_begin": {
+          "path": "enemies/b3/skill_02_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_02_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 230.032,
+            "y": 288.286,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.560655,
+          "modelViewport": [
+            -32.70433,
+            171.75471,
+            642.73276
+          ]
+        },
+        "skill_02_end": {
+          "path": "enemies/b3/skill_02_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_02_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 233.041,
+            "y": 308.355,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.743839,
+          "modelViewport": [
+            -60.18589,
+            268.97766,
+            852.73432
+          ]
+        },
+        "skill_02_loop": {
+          "path": "enemies/b3/skill_02_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Skill_02_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 273.38,
+            "y": 353.616,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.37419,
+          "modelViewport": [
+            -59.95779,
+            191.13587,
+            428.97027
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/b3/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/b3/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "a7": {
+      "displayName": "A-7 · 假想敌：铳",
+      "animations": {
+        "idle": {
+          "path": "enemies/a7/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "5/假想敌：铳/假想敌：铳-默认-战斗-Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 174,
+            "y": 330.057,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.715804,
+          "modelViewport": [
+            78.89642,
+            309.42546,
+            825.05207
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            7,
+            39,
+            369,
+            345
+          ]
+        },
+        "move": {
+          "path": "enemies/a7/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "5/假想敌：铳/假想敌：铳-默认-战斗-Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 172.327,
+            "y": 330.508,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.70914,
+          "modelViewport": [
+            82.09759,
+            307.62306,
+            817.37125
+          ]
+        },
+        "attack": {
+          "path": "enemies/a7/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "5/假想敌：铳/假想敌：铳-默认-战斗-Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 146.609,
+            "y": 310.446,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.886381,
+          "modelViewport": [
+            160.98871,
+            327.93411,
+            1021.66343
+          ]
+        },
+        "die": {
+          "path": "enemies/a7/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Die",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 167.128,
+            "y": 329.23,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.715247,
+          "modelViewport": [
+            93.61999,
+            307.41819,
+            824.41039
+          ]
+        },
+        "default": {
+          "path": "enemies/a7/default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 161.654,
+            "y": 335.074,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.670555,
+          "modelViewport": [
+            101.30054,
+            300.77158,
+            772.89767
+          ]
+        },
+        "skill_1": {
+          "path": "enemies/a7/skill_1_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "skill_1",
+          "sourceAsset": "5/假想敌：铳/假想敌：铳-默认-战斗-Skill_1-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 155.74,
+            "y": 308.574,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.813475,
+          "modelViewport": [
+            128.76067,
+            297.44388,
+            937.63089
+          ]
+        },
+        "skill_2_begin": {
+          "path": "enemies/a7/skill_2_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_2_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 149.569,
+            "y": 328.907,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.769879,
+          "modelViewport": [
+            138.27427,
+            329.17511,
+            887.38044
+          ]
+        },
+        "skill_2_end": {
+          "path": "enemies/a7/skill_2_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Skill_2_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 156.441,
+            "y": 333.693,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.80653,
+          "modelViewport": [
+            126.30666,
+            355.82299,
+            929.62535
+          ]
+        },
+        "skill_2_loop": {
+          "path": "enemies/a7/skill_2_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "Skill_2_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 181.798,
+            "y": 363.934,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.786949,
+          "modelViewport": [
+            64.31994,
+            418.9296,
+            907.05599
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/a7/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/a7/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "a6": {
+      "displayName": "A-6 · 阿米娅，炉芯终曲",
+      "animations": {
+        "idle": {
+          "path": "enemies/a6/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 233,
+            "y": 342,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_idle",
+          "spriteScale": 0.47796,
+          "modelViewport": [
+            -60.46309,
+            260.29554,
+            537.38106
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            24,
+            7,
+            361,
+            377
+          ]
+        },
+        "move": {
+          "path": "enemies/a6/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 233,
+            "y": 342,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_idle",
+          "spriteScale": 0.47796,
+          "modelViewport": [
+            -60.46309,
+            260.29554,
+            537.38106
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            24,
+            7,
+            361,
+            377
+          ]
+        },
+        "attack": {
+          "path": "enemies/a6/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 233,
+            "y": 342,
+            "width": 384,
+            "height": 384
+          },
+          "aliasOf": "a_idle",
+          "spriteScale": 0.47796,
+          "modelViewport": [
+            -60.46309,
+            260.29554,
+            537.38106
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            24,
+            7,
+            361,
+            377
+          ]
+        },
+        "die": {
+          "path": "enemies/a6/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Die",
+          "sourceAsset": "阿米娅/“阿米娅”，炉芯终曲-默认-战斗-B_Die-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 194.065,
+            "y": 340.668,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.907808,
+          "modelViewport": [
+            -8.57602,
+            445.53983,
+            1020.66872
+          ]
+        },
+        "a_attack": {
+          "path": "enemies/a6/attack_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Attack",
+          "aliasOf": "attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 224.316,
+            "y": 354.948,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.527039,
+          "modelViewport": [
+            -52.95451,
+            301.83168,
+            592.56241
+          ]
+        },
+        "a_blink_begin": {
+          "path": "enemies/a6/a_blink_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Blink_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 235.647,
+            "y": 350.958,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.595154,
+          "modelViewport": [
+            -79.1449,
+            327.37626,
+            669.14485
+          ]
+        },
+        "a_blink_end": {
+          "path": "enemies/a6/a_blink_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Blink_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 229.061,
+            "y": 354.194,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.583234,
+          "modelViewport": [
+            -66.37453,
+            327.3542,
+            655.74283
+          ]
+        },
+        "a_idle": {
+          "path": "enemies/a6/a_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "a_idle",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-A_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 233,
+            "y": 342,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.47796,
+          "modelViewport": [
+            -60.46309,
+            260.29554,
+            537.38106
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            24,
+            7,
+            361,
+            377
+          ]
+        },
+        "a_move": {
+          "path": "enemies/a6/move_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "A_Move",
+          "aliasOf": "move",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 228.144,
+            "y": 343.238,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.477563,
+          "modelViewport": [
+            -53.62492,
+            261.85271,
+            536.9346
+          ]
+        },
+        "a_skill_begin": {
+          "path": "enemies/a6/a_skill_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Skill_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 230.437,
+            "y": 328.286,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.523461,
+          "modelViewport": [
+            -61.99738,
+            259.26095,
+            588.53923
+          ]
+        },
+        "a_skill_end": {
+          "path": "enemies/a6/a_skill_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "A_Skill_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 219.738,
+            "y": 357.544,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.47948,
+          "modelViewport": [
+            -42.02683,
+            282.78536,
+            539.09074
+          ]
+        },
+        "a_skill_loop": {
+          "path": "enemies/a6/a_skill_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "A_Skill_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 227.984,
+            "y": 363.408,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.475469,
+          "modelViewport": [
+            -53.18049,
+            289.00385,
+            534.58069
+          ]
+        },
+        "b_attack": {
+          "path": "enemies/a6/b_attack_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 197.216,
+            "y": 336.532,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.744802,
+          "modelViewport": [
+            -14.46188,
+            365.56432,
+            837.39717
+          ]
+        },
+        "b_idle": {
+          "path": "enemies/a6/b_idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "b_idle",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-B_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 199.161,
+            "y": 331.351,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.708827,
+          "modelViewport": [
+            -17.94767,
+            339.58971,
+            796.94987
+          ]
+        },
+        "revive_begin": {
+          "path": "enemies/a6/revive_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Revive_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 222.38,
+            "y": 332.732,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.509479,
+          "modelViewport": [
+            -48.40554,
+            260.31274,
+            572.81894
+          ]
+        },
+        "revive_end": {
+          "path": "enemies/a6/revive_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "Revive_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 179.395,
+            "y": 301.996,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.80218,
+          "modelViewport": [
+            26.51821,
+            308.73019,
+            901.90895
+          ]
+        },
+        "b_skill_2": {
+          "path": "enemies/a6/b_skill_2_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "B_Skill_2",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 190.528,
+            "y": 291.094,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.894327,
+          "modelViewport": [
+            0.76682,
+            309.86054,
+            1005.51171
+          ]
+        },
+        "begin": {
+          "path": "enemies/a6/begin_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "begin",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-Revive_Begin-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 222.38,
+            "y": 332.732,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.509479,
+          "modelViewport": [
+            -48.40554,
+            260.31274,
+            572.81894
+          ]
+        },
+        "end": {
+          "path": "enemies/a6/end_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "end",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-Revive_End-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 179.395,
+            "y": 301.996,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.80218,
+          "modelViewport": [
+            26.51821,
+            308.73019,
+            901.90895
+          ]
+        },
+        "loop": {
+          "path": "enemies/a6/loop_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "loop",
+          "sourceAsset": "5/“阿米娅”，炉芯终曲/“阿米娅”，炉芯终曲-默认-战斗-Revive_Loop-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 207.943,
+            "y": 329.83,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.493749,
+          "modelViewport": [
+            -26.13524,
+            249.63659,
+            555.13295
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/a6/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/a6/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    },
+    "a5": {
+      "displayName": "A-5 · 特雷西斯，黑冠尊主",
+      "animations": {
+        "idle": {
+          "path": "enemies/a5/idle_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "idle",
+          "sourceAsset": "5/特雷西斯，黑冠尊主/特雷西斯，黑冠尊主-默认-战斗-C1_Idle-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 192,
+            "y": 318,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.608632,
+          "modelViewport": [
+            16.35577,
+            246.16512,
+            709.66308
+          ],
+          "stagingBounds": [
+            384,
+            384,
+            13,
+            32,
+            369,
+            332
+          ]
+        },
+        "move": {
+          "path": "enemies/a5/move_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "5/特雷西斯，黑冠尊主/特雷西斯，黑冠尊主-默认-战斗-C1_Move-x1.webm",
+          "outlineProcessed": true,
+          "loop": true,
+          "groundAnchor": {
+            "x": 172.994,
+            "y": 304.654,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.646982,
+          "modelViewport": [
+            53.69408,
+            234.61888,
+            754.37897
+          ]
+        },
+        "attack": {
+          "path": "enemies/a5/attack_outlined_343.webm",
+          "mime": "video/webm",
+          "sourceName": "attack",
+          "sourceAsset": "5/特雷西斯，黑冠尊主/特雷西斯，黑冠尊主-默认-战斗-C1_Attack-x1.webm",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.194,
+            "y": 275.025,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.974312,
+          "modelViewport": [
+            -46.34441,
+            258.93107,
+            1136.04483
+          ]
+        },
+        "die": {
+          "path": "enemies/a5/die_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.194,
+            "y": 275.025,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.974312,
+          "modelViewport": [
+            -46.34441,
+            258.93107,
+            1136.04483
+          ]
+        },
+        "c1_attack": {
+          "path": "enemies/a5/attack_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Attack",
+          "aliasOf": "attack",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 213.194,
+            "y": 275.025,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.974312,
+          "modelViewport": [
+            -46.34441,
+            258.93107,
+            1136.04483
+          ]
+        },
+        "c1_default": {
+          "path": "enemies/a5/c1_default_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Default",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 160.42,
+            "y": 339.263,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.517234,
+          "modelViewport": [
+            65.95456,
+            244.59135,
+            603.09286
+          ]
+        },
+        "c1_idle": {
+          "path": "enemies/a5/idle_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "C1_Idle",
+          "aliasOf": "idle",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 192,
+            "y": 318,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.608632,
+          "modelViewport": [
+            16.35577,
+            246.16512,
+            709.66308
+          ]
+        },
+        "c1_move": {
+          "path": "enemies/a5/move_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "C1_Move",
+          "aliasOf": "move",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 172.994,
+            "y": 304.654,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.646982,
+          "modelViewport": [
+            53.69408,
+            234.61888,
+            754.37897
+          ]
+        },
+        "c1_revive_begin": {
+          "path": "enemies/a5/c1_revive_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Revive_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 199.296,
+            "y": 285.741,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.6345,
+          "modelViewport": [
+            2.2996,
+            193.91059,
+            739.82501
+          ]
+        },
+        "c1_revive_end": {
+          "path": "enemies/a5/c1_revive_end_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Revive_End",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 239.237,
+            "y": 318.576,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.553909,
+          "modelViewport": [
+            -63.09253,
+            226.19687,
+            645.85678
+          ]
+        },
+        "c1_revive_loop": {
+          "path": "enemies/a5/c1_revive_loop_outlined_282.webm",
+          "mime": "video/webm",
+          "loop": true,
+          "sourceName": "C1_Revive_Loop",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 226.083,
+            "y": 307.091,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.452432,
+          "modelViewport": [
+            -30.46644,
+            171.41786,
+            527.53412
+          ]
+        },
+        "c1_skill_1_begin": {
+          "path": "enemies/a5/c1_skill_1_begin_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Skill_1_Begin",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 148.569,
+            "y": 279.026,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.748631,
+          "modelViewport": [
+            115.08204,
+            211.13368,
+            872.90151
+          ]
+        },
+        "c1_skill_1_begin_down": {
+          "path": "enemies/a5/c1_skill_1_begin_down_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Skill_1_Begin_Down",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 178.641,
+            "y": 259.212,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.686241,
+          "modelViewport": [
+            44.19226,
+            153.35881,
+            800.15514
+          ]
+        },
+        "c1_skill_1_begin_up": {
+          "path": "enemies/a5/c1_skill_1_begin_up_outlined_282.webm",
+          "mime": "video/webm",
+          "sourceName": "C1_Skill_1_Begin_Up",
+          "outlineProcessed": true,
+          "groundAnchor": {
+            "x": 147.86,
+            "y": 334.597,
+            "width": 384,
+            "height": 384
+          },
+          "spriteScale": 0.66826,
+          "modelViewport": [
+            105.92178,
+            302.65577,
+            779.18912
+          ]
+        }
+      },
+      "avatar": {
+        "path": "enemies/a5/avatar.png",
+        "mime": "image/png"
+      },
+      "avatars": [
+        {
+          "path": "enemies/a5/avatar.png",
+          "mime": "image/png"
+        }
+      ]
+    }
+  },
+  "operators": {
+    "丰川祥子_旋律的主人": {
+      "displayName": "丰川祥子 · 旋律的主人",
+      "characterName": "丰川祥子",
+      "skinName": "旋律的主人",
+      "animations": {
+        "move": {
+          "path": "operators/丰川祥子_旋律的主人/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "interact": {
+          "path": "operators/丰川祥子_旋律的主人/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/丰川祥子_旋律的主人/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/丰川祥子_旋律的主人/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/丰川祥子_旋律的主人/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/丰川祥子_旋律的主人/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "丰川祥子-旋律的主人-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "凛冬_整装待发": {
+      "displayName": "凛冬 · 整装待发",
+      "characterName": "凛冬",
+      "skinName": "整装待发",
+      "animations": {
+        "interact": {
+          "path": "operators/凛冬_整装待发/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "凛冬-整装待发-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/凛冬_整装待发/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "凛冬-整装待发-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/凛冬_整装待发/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "凛冬-整装待发-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/凛冬_整装待发/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "凛冬-整装待发-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/凛冬_整装待发/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "凛冬-整装待发-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/凛冬_整装待发/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "凛冬-整装待发-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "凛御银灰_雪覆伦城": {
+      "displayName": "凛御银灰 · 雪覆伦城",
+      "characterName": "凛御银灰",
+      "skinName": "雪覆伦城",
+      "animations": {
+        "interact": {
+          "path": "operators/凛御银灰_雪覆伦城/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/凛御银灰_雪覆伦城/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "sit": {
+          "path": "operators/凛御银灰_雪覆伦城/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "relax": {
+          "path": "operators/凛御银灰_雪覆伦城/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/凛御银灰_雪覆伦城/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/凛御银灰_雪覆伦城/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "凛御银灰-雪覆伦城-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "华法琳_悠然假日_hd31": {
+      "displayName": "华法琳 · 悠然假日 HD31",
+      "characterName": "华法琳",
+      "skinName": "悠然假日 HD31",
+      "animations": {
+        "interact": {
+          "path": "operators/华法琳_悠然假日_hd31/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/华法琳_悠然假日_hd31/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/华法琳_悠然假日_hd31/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/华法琳_悠然假日_hd31/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/华法琳_悠然假日_hd31/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/华法琳_悠然假日_hd31/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "华法琳-悠然假日 HD31-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      },
+      "avatar": {
+        "path": "operators/华法琳_悠然假日_hd31/avatar.png",
+        "mime": "image/png"
+      }
+    },
+    "史尔特尔_超然序曲": {
+      "displayName": "史尔特尔 · 超然序曲",
+      "characterName": "史尔特尔",
+      "skinName": "超然序曲",
+      "animations": {
+        "interact": {
+          "path": "operators/史尔特尔_超然序曲/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/史尔特尔_超然序曲/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/史尔特尔_超然序曲/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/史尔特尔_超然序曲/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/史尔特尔_超然序曲/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/史尔特尔_超然序曲/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "史尔特尔-超然序曲-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "棘刺_锋潮": {
+      "displayName": "棘刺 · 锋潮",
+      "characterName": "棘刺",
+      "skinName": "锋潮",
+      "animations": {
+        "interact": {
+          "path": "operators/棘刺_锋潮/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "棘刺-锋潮-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/棘刺_锋潮/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "棘刺-锋潮-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/棘刺_锋潮/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "棘刺-锋潮-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/棘刺_锋潮/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "棘刺-锋潮-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/棘刺_锋潮/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "棘刺-锋潮-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/棘刺_锋潮/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "棘刺-锋潮-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "维什戴尔_绝对主角": {
+      "displayName": "维什戴尔 · 绝对主角",
+      "characterName": "维什戴尔",
+      "skinName": "绝对主角",
+      "animations": {
+        "interact": {
+          "path": "operators/维什戴尔_绝对主角/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/维什戴尔_绝对主角/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/维什戴尔_绝对主角/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/维什戴尔_绝对主角/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/维什戴尔_绝对主角/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/维什戴尔_绝对主角/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "维什戴尔-绝对主角-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "缪尔赛思_漫步于黄金之梦": {
+      "displayName": "缪尔赛思 · 漫步于黄金之梦",
+      "characterName": "缪尔赛思",
+      "skinName": "漫步于黄金之梦",
+      "animations": {
+        "interact": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/缪尔赛思_漫步于黄金之梦/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "缪尔赛思-漫步于黄金之梦-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "羽毛笔_夏卉_fa210": {
+      "displayName": "羽毛笔 · 夏卉 FA210",
+      "characterName": "羽毛笔",
+      "skinName": "夏卉 FA210",
+      "animations": {
+        "interact": {
+          "path": "operators/羽毛笔_夏卉_fa210/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/羽毛笔_夏卉_fa210/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/羽毛笔_夏卉_fa210/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/羽毛笔_夏卉_fa210/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/羽毛笔_夏卉_fa210/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/羽毛笔_夏卉_fa210/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "羽毛笔-夏卉 FA210-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "贾维_一人车队": {
+      "displayName": "贾维 · 一人车队",
+      "characterName": "贾维",
+      "skinName": "一人车队",
+      "animations": {
+        "interact": {
+          "path": "operators/贾维_一人车队/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "贾维-一人车队-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/贾维_一人车队/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "贾维-一人车队-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "sit": {
+          "path": "operators/贾维_一人车队/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "贾维-一人车队-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "relax": {
+          "path": "operators/贾维_一人车队/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "贾维-一人车队-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/贾维_一人车队/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "贾维-一人车队-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/贾维_一人车队/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "贾维-一人车队-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    },
+    "阿米娅_寰宇独奏": {
+      "displayName": "阿米娅 · 寰宇独奏",
+      "characterName": "阿米娅",
+      "skinName": "寰宇独奏",
+      "animations": {
+        "interact": {
+          "path": "operators/阿米娅_寰宇独奏/interact_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "interact",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Interact-x1.webm",
+          "outlineProcessed": true
+        },
+        "move": {
+          "path": "operators/阿米娅_寰宇独奏/move_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "move",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Move-x1.webm",
+          "outlineProcessed": true
+        },
+        "relax": {
+          "path": "operators/阿米娅_寰宇独奏/relax_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "relax",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Relax-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sit": {
+          "path": "operators/阿米娅_寰宇独奏/sit_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sit",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Sit-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "sleep": {
+          "path": "operators/阿米娅_寰宇独奏/sleep_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "sleep",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Sleep-x1.webm",
+          "outlineProcessed": true,
+          "loop": true
+        },
+        "special": {
+          "path": "operators/阿米娅_寰宇独奏/special_outlined_20261129.webm",
+          "mime": "video/webm",
+          "sourceName": "special",
+          "sourceAsset": "阿米娅-寰宇独奏-基建-Special-x1.webm",
+          "outlineProcessed": true
+        }
+      }
+    }
+  },
+  "effects": {
+    "theresisSlash": {
+      "path": "effects/theresis-ground-slash.png",
+      "mime": "image/png",
+      "revision": "20261125-theresis-ground-slash"
+    },
+    "amiyaSeal": {
+      "idle": {
+        "path": "effects/amiya-seal/round-idle.webp",
+        "mime": "image/webp",
+        "revision": "20261124-round-seal"
+      },
+      "intro": {
+        "path": "effects/amiya-seal/round-intro.webp",
+        "mime": "image/webp",
+        "revision": "20261124-round-seal"
+      },
+      "emptyIdle": {
+        "path": "effects/amiya-seal/empty-idle.webp",
+        "mime": "image/webp",
+        "revision": "20261124-empty-seal"
+      },
+      "emptyIntro": {
+        "path": "effects/amiya-seal/empty-intro.webp",
+        "mime": "image/webp",
+        "revision": "20261124-empty-seal"
+      }
+    },
+    "cressonFlowerbed": {
+      "path": "effects/cresson-flowerbed.webp",
+      "mime": "image/webp",
+      "revision": "20261124-pale-specks"
+    },
+    "sealed": {
+      "path": null,
+      "mime": "image/png",
+      "recommendedSize": "64x64"
+    },
+    "weatherEyeMain": {
+      "path": "area_tiles_128/weather_eye_main.png",
+      "mime": "image/png",
+      "recommendedSize": "116x116"
+    },
+    "weatherEyeTiles": {
+      "0": {
+        "path": "area_tiles_128/area_tile_0.png",
+        "mime": "image/png"
+      },
+      "1": {
+        "path": "area_tiles_128/area_tile_1.png",
+        "mime": "image/png"
+      },
+      "2": {
+        "path": "area_tiles_128/area_tile_2.png",
+        "mime": "image/png"
+      },
+      "3": {
+        "path": "area_tiles_128/area_tile_3.png",
+        "mime": "image/png"
+      },
+      "4": {
+        "path": "area_tiles_128/area_tile_4.png",
+        "mime": "image/png"
+      },
+      "5": {
+        "path": "area_tiles_128/area_tile_5.png",
+        "mime": "image/png"
+      },
+      "6": {
+        "path": "area_tiles_128/area_tile_6.png",
+        "mime": "image/png"
+      },
+      "7": {
+        "path": "area_tiles_128/area_tile_7.png",
+        "mime": "image/png"
+      },
+      "8": {
+        "path": "area_tiles_128/area_tile_8.png",
+        "mime": "image/png"
+      },
+      "9": {
+        "path": "area_tiles_128/area_tile_9.png",
+        "mime": "image/png"
+      },
+      "10": {
+        "path": "area_tiles_128/area_tile_10.png",
+        "mime": "image/png"
+      },
+      "11": {
+        "path": "area_tiles_128/area_tile_11.png",
+        "mime": "image/png"
+      },
+      "12": {
+        "path": "area_tiles_128/area_tile_12.png",
+        "mime": "image/png"
+      },
+      "13": {
+        "path": "area_tiles_128/area_tile_13.png",
+        "mime": "image/png"
+      },
+      "14": {
+        "path": "area_tiles_128/area_tile_14.png",
+        "mime": "image/png"
+      },
+      "15": {
+        "path": "area_tiles_128/area_tile_15.png",
+        "mime": "image/png"
+      }
+    }
+  }
+}

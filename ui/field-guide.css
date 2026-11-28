@@ -1,0 +1,145 @@
+/* Shared surfaces and action hierarchy for the map, menus and modal windows. */
+:root {
+  --bg: #0c131b;
+  --panel: #131e28;
+  --panel-soft: #1b2a36;
+  --line: #324450;
+  --line-strong: #53717c;
+  --muted: #b3c3cd;
+  --text: #f0f1ed;
+  --yellow: #e8d0a0;
+  --teal: #a2d6df;
+  --brass: #bc9d6c;
+  --brass-line: #796448;
+  --selection: #203947;
+  --selection-gold: #352d26;
+}
+.topbar {
+  background: linear-gradient(90deg, #101c28 8%, #101a25ab 45%, #101821ed 83%),
+    url("../assets/ui/kv-iridescence.webp") center 43% / clamp(440px, 68%, 1030px) auto no-repeat,
+    #101821;
+  padding-block: 13px;
+  border-bottom-color: var(--brass-line);
+}
+.brand-lockup h1, dialog h2, .guide-page h3 {
+  font-family: "STIX Two Text","Noto Serif SC","Songti SC","SimSun",serif;
+  letter-spacing: .07em;
+}
+.map-toolbar, .window-capture-dock { background: var(--panel); }
+.map-side-rail { background: linear-gradient(175deg, #16232f, #111a23 68%); }
+.preparation-rail, .hunter-info-dock { border-color: var(--line); background: #111a23a6; }
+.map-right-content > .hunter-interaction-card { border-color: var(--line); background: var(--panel); }
+.map-right-content > .hunter-interaction-card h2 { color: var(--text); }
+.construction-picker select:hover { border-color: var(--teal); }
+.app-menu > summary { padding-inline: 11px; }
+.app-menu > summary::after { color: var(--muted); }
+.app-menu[open] > summary, .app-menu > summary:hover { background: var(--selection); color: var(--teal); }
+.app-menu-popover, .node-context-menu { background: var(--panel); border-color: var(--line-strong); border-radius: 6px; }
+.map-turn-counter output { font-family: "STIX Two Text", Georgia, serif; }
+dialog:is(.control-dialog,.picker-dialog,.quick-guide,.recognition-dialog,.command-console,.hunter-gacha-dialog) {
+  color: var(--text); border: 1px solid var(--line-strong); border-top: 2px solid var(--brass);
+  border-radius: 9px; background: linear-gradient(135deg, var(--panel-soft), var(--panel) 62%); box-shadow: 0 22px 80px #040910b3;
+}
+dialog::backdrop { background: #060c15bf; backdrop-filter: blur(3px); }
+dialog .dialog-close { width: 34px; height: 34px; border: 1px solid var(--line-strong); border-radius: 50%; line-height: 1; background: var(--panel-soft); color: var(--text); }
+dialog .dialog-close:hover { background: var(--selection); color: white; }
+dialog .panel-heading, .recognition-dialog-head, .gacha-header, .command-console-head, dialog .control-group { border-color: var(--line); }
+dialog .group-label > span:first-child, dialog .picker-field, .monitor-field { color: var(--muted); }
+dialog :is(select,input[type=text],input[type=search],input[type=number]) { border: 1px solid var(--line-strong); border-radius: 5px; background: var(--bg); }
+dialog :is(.primary-button,.secondary-button,.quiet-button), .top-actions button { border-radius: 5px; }
+dialog .primary-button, .top-actions > .primary-button, .recognition-footer .primary-button { background: var(--yellow); color: #241e17; border: 1px solid #f0dbb4; font-weight: 700; }
+dialog .primary-button:hover:not(:disabled), .top-actions > .primary-button:hover, .recognition-footer .primary-button:hover:not(:disabled) { background: #fae5b9; color: #241e17; }
+dialog button:disabled { opacity: .54; }
+dialog .secondary-button, .top-actions > .secondary-button, .window-capture-dock .primary-button { border-color: var(--line-strong); background: var(--panel-soft); color: var(--teal); }
+dialog .secondary-button:hover:not(:disabled), .top-actions > .secondary-button:hover, .window-capture-dock .primary-button:hover:not(:disabled) { border-color: var(--teal); background: var(--selection); color: var(--text); }
+.recognition-controls, .recognition-footer, .command-console-form, .command-console-output, .recognition-results { background: var(--panel); }
+.recognition-dialog:not(.debug-permitted) :is(.recognition-workbench-meta,.recognition-diagnostic-tools,.recognition-analysis,.debug-result),
+.recognition-dialog:not(.diagnostics-enabled) .debug-result { display: none; }
+.recognition-layout { gap: 16px; }
+.recognition-preview { position: relative; border-radius: 5px; overflow: hidden; }
+.recognition-preview:has(canvas[data-empty])::before {
+  content: "选择截图或预览窗口后，在这里框选游戏区域"; position:absolute; inset:0 12px auto;
+  top: clamp(35px,12vw,170px); text-align:center; color:var(--muted); font-size:14px; pointer-events:none;
+}
+.hunter-roster-groups button:focus-visible, dialog button:focus-visible { outline-offset: -3px; }
+.quick-guide { width: min(850px,calc(100vw - 24px)); max-height: min(84dvh,760px); padding: 22px; overflow: auto; }
+.shortcut-dialog > h2 { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.guide-layout { display: grid; grid-template-columns: minmax(128px,.32fr) 1fr; gap: 24px; margin-top: 14px; }
+.guide-nav { display: flex; flex-direction: column; gap: 4px; }
+.guide-nav button, #shortcutRows button {
+  border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted);
+  padding: 9px 12px; text-align: start; cursor: pointer;
+}
+.guide-nav button:hover, #shortcutRows button:hover { background: var(--selection); color: var(--text); }
+.guide-nav button[aria-pressed=true] { border-inline-start: 3px solid var(--yellow); background: var(--selection-gold); color: var(--yellow); }
+.guide-page h3 { font-size: 23px; margin: 4px 0 6px; }
+.guide-page > p { margin: 0; }
+.guide-feedback-link { color: var(--teal); text-underline-offset: .18em; }
+.guide-feedback-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.quick-guide-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 0 42px 12px 0; border-bottom: 1px solid var(--line); }
+.quick-guide-heading h2 { margin: 0; }
+#reopenOnboarding { width: auto; min-height: 40px; padding: 6px 12px; white-space: nowrap; }
+.onboarding-overlay { position: fixed; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; overflow: clip; border: 0; background: transparent; pointer-events: none; }
+.onboarding-highlight { position: absolute; border: 2px solid #ffe4a7; border-radius: 6px; box-shadow: 0 0 12px #ffe4a766, 0 0 0 100vmax #07101950; }
+.onboarding-arrow { position: absolute; width: 19px; height: 16px; translate: -100% -50%; transform-origin: right center; background: #ffe4a7; clip-path: polygon(0 36%, 54% 36%, 54% 0, 100% 50%, 54% 100%, 54% 64%, 0 64%); }
+.onboarding-card { position: absolute; inset: 0 auto auto 0; width: min(320px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 14px 16px 12px; border: 1px solid var(--line-strong); border-top: 2px solid var(--brass); border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 12px 34px #050a11a8; pointer-events: auto; }
+.onboarding-progress { margin: 0 30px 0 0; font-size: 12px; color: var(--teal); }
+.onboarding-card h2 { margin: 4px 30px 6px 0; font-size: 19px; line-height: 1.25; }
+.onboarding-instruction { margin: 0; font-size: 14px; line-height: 1.55; }
+.onboarding-exit { position: absolute; top: 6px; right: 7px; min-width: 30px; min-height: 30px; font-size: 19px; }
+.onboarding-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.onboarding-actions button { width: auto; min-height: 34px; padding: 4px 10px; border-radius: 5px; }
+.onboarding-actions button[hidden] { display: none; }
+.guide-feedback-block { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 7px; background: rgba(27,42,54,.48); }
+.guide-feedback-block h4 { margin: 0 0 8px; color: var(--yellow); font-size: 17px; }
+.guide-feedback-block p { margin: 0; line-height: 1.7; }
+.credits-intro { color: var(--muted); line-height: 1.6; }
+.credits-sheet { display: grid; gap: 14px; margin-top: 15px; }
+.credits-section { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(145deg,rgba(27,42,54,.76),rgba(12,19,27,.7)); }
+.credits-section > h4 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--brass-line); color: var(--yellow); font-size: 18px; letter-spacing: .04em; }
+.credits-subsection + .credits-subsection { margin-top: 14px; }
+.credits-subsection > h5 { margin: 0 0 8px; color: var(--teal); font-size: 14px; }
+.credits-people { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.credit-person { display: grid; grid-template-columns: 58px minmax(0,1fr); align-items: center; gap: 11px; min-width: 0; min-height: 78px; padding: 9px; border: 1px solid rgba(83,113,124,.52); border-radius: 7px; background: rgba(7,13,20,.42); }
+.credit-person > img, .credit-avatar-fallback { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; background: #1c2b36; }
+.credit-person > img.credit-avatar-white { background: #fff; }
+.credit-person > img.credit-logo { padding: 5px; object-fit: contain; border-radius: 8px; }
+.credit-person > div { min-width: 0; }
+.credit-person h5 { margin: 0 0 3px; color: var(--text); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.credit-person p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.credit-person .credit-role { color: var(--teal); font-size: 11px; }
+.credit-avatar-fallback { display: grid; place-items: center; color: var(--yellow); font: 700 24px Georgia,serif; }
+.credits-people-compact { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.credits-testers .credit-person { align-items: start; }
+.credits-testers .credit-person > img, .credits-testers .credit-avatar-fallback { margin-top: 1px; }
+.credit-person-long { grid-column: 1 / -1; }
+.credit-name summary { color: var(--teal); cursor: pointer; }
+.credit-name summary h5 { display: inline; }
+.credit-name p { margin-top: 10px; color: var(--text); font-size: 14px; line-height: 1.7; }
+.guide-page ol { margin: 16px 0; padding-inline-start: 1.6rem; }
+.guide-page li { padding-inline-start: 4px; margin-block: 12px; }
+.guide-page li::marker, .guide-page li strong { color: var(--teal); font-weight: 700; }
+.guide-page li p, .guide-page aside p { margin: 3px 0 0; }
+.guide-page aside { border-inline-start: 3px solid var(--brass); background: var(--selection-gold); padding: 10px 13px; }
+.guide-page aside strong { color: var(--yellow); }
+.shortcut-dialog { width: min(540px,calc(100vw - 24px)); }
+#shortcutRows > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(110px,auto) auto; gap: 6px; align-items: center; padding-block: 5px; border-bottom: 1px solid var(--line); }
+#shortcutRows button[data-key-action] { text-align:center; color: var(--text); border-color: var(--line-strong); background: var(--bg); font-family: Consolas,"Microsoft YaHei",monospace; }
+#shortcutStatus { min-height: 1.6em; color: var(--yellow); }
+@media(max-width:650px) {
+  .guide-layout { grid-template-columns: 1fr; gap: 10px; }
+  .guide-nav { flex-flow: row wrap; }
+  .guide-nav button { padding: 7px 8px; }
+  .quick-guide { padding: 14px; }
+  .credits-people, .credits-people-compact { grid-template-columns: 1fr; }
+  .credit-person { grid-template-columns: 52px minmax(0,1fr); }
+  .credit-person > img, .credit-avatar-fallback { width: 52px; height: 52px; }
+}
+
+
+.recognition-dialog:not(.debug-permitted) { width: min(1120px,calc(100vw - 28px)); }
+.recognition-preview:has(canvas[data-empty]) {
+  background: linear-gradient(#132030c4,#0c131be8), url("../assets/ui/kv-transition-backdrop.webp") center / cover;
+}
+.recognition-preview canvas[data-empty] { background: transparent; }
+.recognition-preview:has(canvas[data-empty])::before { inset-block-start: 46%; }

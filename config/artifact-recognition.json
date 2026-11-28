@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "blackflow-artifact-recognition.v1",
+  "activeRegion": { "x": 0.914, "y": 0.165, "width": 0.070, "height": 0.150 },
+  "minimumScore": 0.57,
+  "default": {
+    "id": "walk",
+    "number": 0,
+    "displayName": "徒步跋涉",
+    "movement": "默认移动方式",
+    "uses": null,
+    "requiresActionPoints": true
+  },
+  "templates": [
+    { "id": "m01", "number": 1, "displayName": "报废轮子", "path": "recognition/parts/rogue_6_scrap_M_01.png", "movement": "沿同行或同列直线移动至 2 格内任意节点", "uses": 1, "requiresActionPoints": true },
+    { "id": "m02", "number": 2, "displayName": "报废假肢", "path": "recognition/parts/rogue_6_scrap_M_02.png", "movement": "相邻八方向任意节点", "uses": 1, "requiresActionPoints": true },
+    { "id": "m03", "number": 3, "displayName": "标准引擎", "path": "recognition/parts/rogue_6_scrap_M_03.png", "movement": "相邻八方向任意节点", "uses": 3, "requiresActionPoints": true },
+    { "id": "m04", "number": 4, "displayName": "重弹簧", "path": "recognition/parts/rogue_6_scrap_M_04.png", "movement": "周围十二个节点", "uses": 1, "requiresActionPoints": false, "carryToNextArea": false },
+    { "id": "m05", "number": 5, "displayName": "气垫底座", "path": "recognition/parts/rogue_6_scrap_M_05.png", "movement": "周围十二个节点", "uses": 2, "requiresActionPoints": true },
+    { "id": "m06", "number": 6, "displayName": "试作外骨骼", "path": "recognition/parts/rogue_6_scrap_M_06.png", "movement": "沿同行或同列直线移动至 3 格内任意节点", "uses": 2, "requiresActionPoints": true },
+    { "id": "m07", "number": 7, "displayName": "小八界", "path": "recognition/parts/rogue_6_scrap_M_07.png", "movement": "随机传送至任意非作战节点", "uses": 1, "requiresActionPoints": false, "carryToNextArea": false },
+    { "id": "m08", "number": 8, "displayName": "一次性喷气背包", "path": "recognition/parts/rogue_6_scrap_M_08.png", "movement": "传送至任意节点", "uses": 1, "requiresActionPoints": false },
+    { "id": "m09", "number": 9, "displayName": "老妈妈的融雪", "path": "recognition/parts/rogue_6_scrap_M_09.png", "movement": "传送至任意非作战节点；移动后希望 +2", "uses": 1, "requiresActionPoints": true, "bonus": { "hope": 2 } },
+    { "id": "m10", "number": 10, "displayName": "坎诺特的触须", "path": "recognition/parts/rogue_6_scrap_M_10.png", "movement": "传送至已观测的诡意/秘境行商节点；每次移动后源石锭 +4", "uses": 2, "requiresActionPoints": true, "bonus": { "ingots": 4 } },
+    { "id": "m11", "number": 11, "displayName": "结构性原理", "path": "recognition/parts/rogue_6_scrap_M_11.png", "movement": "传送至任意节点", "uses": 3, "requiresActionPoints": true },
+    { "id": "m12", "number": 12, "displayName": "“简易遥控器”", "path": "recognition/parts/rogue_6_scrap_M_12.png", "movement": "相邻八方向任意节点；移动后行动力 +3", "uses": 1, "requiresActionPoints": false, "bonus": { "actionPoints": 3 } },
+    { "id": "m13", "number": 13, "displayName": "紧急逃生座椅", "path": "recognition/parts/rogue_6_scrap_M_13.svg", "movement": "传送至已观测的险路尽头、险路小径或险路恶敌", "uses": 1, "requiresActionPoints": true, "requiresObservedTarget": true },
+    { "id": "m14", "number": 14, "displayName": "力反馈方向盘", "path": "recognition/parts/rogue_6_scrap_M_14.svg", "movement": "传送至同行或同列任意节点", "uses": 2, "requiresActionPoints": true },
+    { "id": "m15", "number": 15, "displayName": "鸣笛", "path": "recognition/parts/rogue_6_scrap_M_15.svg", "movement": "周围十二个节点中的任意作战节点", "uses": 1, "requiresActionPoints": true },
+    { "id": "m16", "number": 16, "displayName": "坎诺特特快", "path": "recognition/parts/rogue_6_scrap_M_16.svg", "movement": "传送至任意不期而遇节点并转换为诡意行商", "uses": 1, "requiresActionPoints": true, "convertsNodeTo": "shop" }
+  ]
+}

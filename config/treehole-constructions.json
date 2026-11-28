@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "treehole-constructions.v1",
+  "source": "https://www.lubiao.wiki/tools/blackstream-route",
+  "coordinateSystem": "source gridShape=[columns,rows], zero-based [x,y]",
+  "templates": [
+    {
+      "id": "treehole-01",
+      "sourceId": "utopia-red-construction-1",
+      "gridShape": [7, 1],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0]],
+      "startSlot": [3,0]
+    },
+    {
+      "id": "treehole-02",
+      "sourceId": "utopia-red-construction-2",
+      "gridShape": [4, 4],
+      "occupiedSlots": [[3,0],[2,1],[3,1],[1,2],[2,2],[3,2],[0,3],[1,3],[2,3],[3,3]],
+      "startSlot": [3,3]
+    },
+    {
+      "id": "treehole-03",
+      "sourceId": "utopia-red-construction-3",
+      "gridShape": [3, 3],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],
+      "startSlot": [1,1]
+    },
+    {
+      "id": "treehole-04",
+      "sourceId": "utopia-red-construction-4",
+      "gridShape": [5, 3],
+      "occupiedSlots": [[1,0],[2,0],[0,1],[1,1],[2,1],[3,1],[4,1],[1,2],[2,2]],
+      "startSlot": [0,1]
+    },
+    {
+      "id": "treehole-05",
+      "sourceId": "utopia-omniscient-blind-spot",
+      "name": "全知者盲区",
+      "gridShape": [5, 4],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2],[2,3]],
+      "startSlot": [2,3]
+    },
+    {
+      "id": "treehole-06",
+      "sourceId": "utopia-undead-grudge",
+      "name": "末亡者遗恨",
+      "gridShape": [5, 5],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2],[0,3],[1,3],[2,3],[3,3],[4,3],[1,4],[2,4],[3,4],[4,4]],
+      "startSlot": [0,0],
+      "fixedNodes": [{ "slot": [2,2], "type": "settlement", "displayName": "聚落" }]
+    },
+    {
+      "id": "treehole-07",
+      "sourceId": "utopia-originium-city",
+      "name": "源石之城",
+      "gridShape": [5, 2],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]],
+      "startSlot": [0,1],
+      "excludedEdges": [[[2,1],[3,1]]]
+    },
+    {
+      "id": "treehole-08",
+      "sourceId": "utopia-consumption-spiral",
+      "name": "消耗螺旋",
+      "gridShape": [6, 1],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]],
+      "startSlot": [0,0]
+    },
+    {
+      "id": "treehole-09",
+      "sourceId": "utopia-heart-link",
+      "name": "换心联结",
+      "gridShape": [3, 3],
+      "occupiedSlots": [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],
+      "startSlot": [0,1],
+      "excludedEdges": [[[1,0],[1,1]],[[1,1],[1,2]]]
+    }
+  ],
+  "variants": [
+    { "id": "P1.1", "templateId": "treehole-01", "floor": 3 },
+    { "id": "P2.1", "templateId": "treehole-02", "floor": 4 },
+    { "id": "P2.2", "templateId": "treehole-02", "floor": 5 },
+    { "id": "P3.1", "templateId": "treehole-04", "floor": 3 },
+    { "id": "P3.2", "templateId": "treehole-04", "floor": 4 },
+    { "id": "P4.1", "templateId": "treehole-03", "floor": 5 },
+    { "id": "P5.1", "templateId": "treehole-05", "floor": 3 },
+    { "id": "P5.2", "templateId": "treehole-05", "floor": 4 },
+    { "id": "P5.3", "templateId": "treehole-05", "floor": 5 },
+    { "id": "P6.1", "templateId": "treehole-06", "floor": 3 },
+    { "id": "P6.2", "templateId": "treehole-06", "floor": 4 },
+    { "id": "P6.3", "templateId": "treehole-06", "floor": 5 },
+    { "id": "P7.1", "templateId": "treehole-07", "floor": 4 },
+    { "id": "P7.2", "templateId": "treehole-07", "floor": 5 },
+    { "id": "P8.1", "templateId": "treehole-08", "floor": 4 },
+    { "id": "P8.2", "templateId": "treehole-08", "floor": 5 },
+    { "id": "P9", "templateId": "treehole-09", "floor": 3 }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "name": "lcbassistant-demo",
+  "version": "0.11.9",
+  "description": "老缠杯 #4 黑流树海追猎模拟小程序 Demo",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "author": "LCB Assistant contributors",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build:cv": "powershell -ExecutionPolicy Bypass -File tools/build_cv_sidecar.ps1",
+    "dist": "npm run build:cv && electron-builder --config electron-builder.config.cjs --win portable nsis",
+    "assets:outline": "node tools/process-asset-outline.mjs",
+    "preview": "python tools/preview_server.py"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "24.13.3",
+    "ffmpeg-static": "^5.3.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^25.10.0"
+  },
+  "build": {
+    "appId": "wiki.lubiao.lcbassistant.demo",
+    "productName": "LCB Assistant Demo",
+    "files": [
+      "app.js",
+      "operator-asset-store.mjs",
+      "index.html",
+      "styles.css",
+      "assets/**/*",
+      "!assets/**/*_outlined_240*.webm",
+      "!assets/**/*_outlined_255.webm",
+      "!assets/**/*_outlined_256.webm",
+      "!assets/**/*_outlined_259.webm",
+      "!assets/**/*_outlined_270.webm",
+      "!assets/**/*_outlined_280.webm",
+      "!assets/**/*_outlined_281.webm",
+      "!assets/**/*_outlined_crisp.webm",
+      "!assets/**/*_outlined_smooth.webm",
+      "!assets/**/*_outlined_stable.webm",
+      "!assets/**/*.processing-*.webm",
+      "!assets/enemies/proto/*_outlined.webm",
+      "!assets/operators/warfarin_holiday/*_outlined.webm",
+      "hunters/**/*",
+      "commands/**/*",
+      "ui/**/*",
+      "effects/**/*",
+      "recognition/**/*",
+      "config/**/*",
+      "desktop/**/*",
+      "tools/process-asset-outline.mjs",
+      "tools/outline-distance.mjs",
+      "!desktop/bin/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      },
+      {
+        "from": "desktop/bin",
+        "to": "cv",
+        "filter": [
+          "lcb-orb-matcher.exe"
+        ]
+      },
+      {
+        "from": "desktop/bin/lcb-paddleocr-recognizer",
+        "to": "cv/lcb-paddleocr-recognizer"
+      },
+      {
+        "from": "assets/nodes/node_color",
+        "to": "cv/assets/nodes/node_color"
+      },
+      {
+        "from": "assets/recognition/player",
+        "to": "cv/assets/recognition/player"
+      },
+      {
+        "from": "assets/recognition/ocr/maa",
+        "to": "cv/assets/recognition/ocr/maa"
+      },
+      {
+        "from": "assets/recognition/maa/blackflow",
+        "to": "cv/assets/recognition/maa/blackflow"
+      },
+      {
+        "from": "assets/recognition/node_markers",
+        "to": "cv/assets/recognition/node_markers"
+      },
+      {
+        "from": "config/node-marker-recognition.json",
+        "to": "cv/assets/recognition/node_markers/config.json"
+      },
+      {
+        "from": "assets/area_tiles_128",
+        "to": "cv/assets/area_tiles_128"
+      },
+      {
+        "from": "config/hunter.json",
+        "to": "config/hunter.json"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "LCBAssistant-${version}-demo-win-${arch}.${ext}",
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
+    },
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-setup.${ext}"
+    }
+  },
+  "dependencies": {
+    "isomorphic-danmaku": "^0.0.8",
+    "webm-writer": "1.0.0"
+  }
+}

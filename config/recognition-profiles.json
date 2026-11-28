@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "blackflow-recognition-profile.v1",
+  "logicalCanvas": { "width": 1280, "height": 720, "targetAspectRatio": 1.7777778 },
+  "profiles": {
+    "blackflow-map": {
+      "regions": {
+        "actionPoints": [1106, 102, 78, 75],
+        "map": [102, 86, 972, 540],
+        "artifacts": [166, 634, 742, 86]
+      },
+      "stability": { "frames": 3, "activeIntervalMs": 250, "idleIntervalMs": 1000 },
+      "notes": "行动力 ROI 与 MAA BlackFlow 任务配置一致；其余区域为 LCB 浏览器原型的可调候选。"
+    }
+  }
+}

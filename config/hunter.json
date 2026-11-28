@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 5,
+  "description": "老缠杯#4黑流树海追猎赛季追猎者配置。grade 可填 S/A/B/C；名称不带等级编号。数字楼层候选池按敌人动作素材父文件夹生成；第一层安全，第六层固定三只猎犬。",
+  "ui": {
+    "railLabel": "本层追猎者",
+    "positionLabel": "当前位置",
+    "stepsLabel": "已行动",
+    "floorLabel": "当前楼层",
+    "mapLabel": "地图构造",
+    "safeName": "本层没有追猎者",
+    "safeDescription": "第一层为安全层",
+    "offMap": "场外单位",
+    "noPosition": "未部署",
+    "activeState": "行动中",
+    "specialState": "特殊形态",
+    "fullscreenTitle": "全屏地图",
+    "fullscreenExit": "退出全屏"
+  },
+  "hunters": {
+    "a1": {
+      "grade": "A",
+      "name": "“木裂”埃克提尔尼尔",
+      "displayName": "“木裂”埃克提尔尼尔",
+      "description": "每回合可沿路线直线移动无限格"
+    },
+    "a5": {
+      "grade": "A",
+      "name": "特雷西斯，黑冠尊主",
+      "displayName": "特雷西斯，黑冠尊主",
+      "description": "每回合沿路线移动1格；玩家任意时刻与特雷西斯处于同行或同列时视为被追猎"
+    },
+    "a6": {
+      "grade": "A",
+      "name": "“阿米娅”，炉芯终曲",
+      "displayName": "“阿米娅”，炉芯终曲",
+      "description": "不移动；第5回合开始后，每回合从左至右依次封印一列地块；玩家进入被封印的地块时视为被追猎"
+    },
+    "a7": {
+      "grade": "A",
+      "name": "假想敌：铳",
+      "displayName": "假想敌：铳",
+      "description": "每回合可使用加工品“试作外骨骼”进行移动"
+    },
+    "charger": {
+      "grade": "B",
+      "name": "无阻冲锋官",
+      "displayName": "无阻冲锋官",
+      "description": "每回合沿路线移动0格；每经过一回合移动格数+1"
+    },
+    "dice": {
+      "grade": "B",
+      "name": "震风虫",
+      "displayName": "震风虫",
+      "description": "每回合沿路线随机移动0-4格"
+    },
+    "b3": {
+      "grade": "B",
+      "name": "“皇帝的利刃”，追猎者",
+      "displayName": "“皇帝的利刃”，追猎者",
+      "description": "每回合沿路线移动1格<br />每第3回合随机选择一个地块并在其周围12格覆盖“国度”，玩家处于国度地块内时无法使用加工品进行移动，且皇帝的利刃改为移动6格。"
+    },
+    "b5": {
+      "grade": "B",
+      "name": "无垠回荡克雷松",
+      "displayName": "无垠回荡克雷松",
+      "description": "每回合移动到场上随机一格；在高层级出现时获得额外能力：每次移动后在落点留下十字范围5格“花圃”地块，玩家进入花圃地块时，克雷松立即连续移动3次"
+    },
+    "knight": {
+      "grade": "B",
+      "name": "最后的骑士",
+      "displayName": "最后的骑士",
+      "description": "每回合可跳至周围距离1x2的8个位置"
+    },
+    "b10": {
+      "grade": "B",
+      "name": "三侠客",
+      "displayName": "三侠客",
+      "description": "首回合只有炭长矛；经过2回合后在场上随机位置召唤枣大刀，经过4回合后在场上随机位置召唤玉双剑；每回合已出场的追猎者各沿路线移动1格"
+    },
+    "jet": {
+      "grade": "C",
+      "name": "喷气人",
+      "displayName": "喷气人",
+      "description": "每回合沿路线移动1格；每第3回合使用一次喷气背包移动到场上随机一格"
+    },
+    "c6": {
+      "grade": "C",
+      "name": "“变形者集群”",
+      "displayName": "“变形者集群”",
+      "description": "每回合沿路线移动1格；第4回合开始时变为一个随机的其他追猎者"
+    },
+    "c7": {
+      "grade": "C",
+      "name": "“复仇者”",
+      "displayName": "“复仇者”",
+      "description": "每回合可使用加工品“报废轮子”进行移动；第5回合开始后每回合可以移动2次"
+    },
+    "proto": {
+      "grade": "C",
+      "name": "猎犬proto",
+      "displayName": "猎犬proto",
+      "description": "每回合沿路线移动1格"
+    },
+    "b1": {
+      "grade": "B",
+      "name": "“邪魔的利刃”",
+      "displayName": "“邪魔的利刃”",
+      "description": "每回合沿路线移动1格；以自身为中心封印周围8格。光环内禁用加工品，徒步可沿道路经过连续空地"
+    },
+    "beast": {
+      "grade": "C",
+      "name": "“异兽”熔火蜗",
+      "displayName": "“异兽”熔火蜗",
+      "description": "每回合可使用随机加工品进行移动"
+    }
+  },
+  "excludedHunterIds": []
+}
