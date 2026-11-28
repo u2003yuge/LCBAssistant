@@ -1781,5 +1781,3 @@ body:has(.map-panel.window-fullscreen) { overflow: hidden; }
 .treehole-map-layer .side-map-title { fill: #d5f4ff; font-size: 17px; font-weight: 700; text-anchor: middle; }
 .treehole-construction-picker, .auxiliary-mode-picker { display: inline-flex; }
 .construction-picker[hidden] { display: none; }
-
-.demo-notice { padding: 10px 16px; text-align: center; color: #fff1ba; background: #442911; border-block: 1px solid #bf8944; font-size: clamp(16px, 2vw, 23px); font-weight: 800; letter-spacing: .04em; }
