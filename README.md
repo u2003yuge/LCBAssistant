@@ -11,7 +11,7 @@
 下载 Windows x64 导出版（ZIP），完整解压后运行 `LCB Assistant Demo.exe`。在「使用指引」中点「点击进行新手指引」，可跟着箭头操作地图、追猎者和反制道具。
 
 - [GitHub 下载 Demo.zip](https://github.com/u2003yuge/LCBAssistant/releases/latest/download/Demo.zip)
-- [GitCode 下载 Demo.7z](https://gitcode.com/u2003yuge/LCBAssistant/releases/download/v0.11.9-demo.2/Demo.7z)
+- [GitCode 下载 Demo.zip](https://is.gd/LCBGZ)
 
 发行版页面自动列出的 `Source code` 压缩包供开发者查看源码。
 
