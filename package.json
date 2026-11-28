@@ -111,11 +111,12 @@
       "mirror": "https://npmmirror.com/mirrors/electron/"
     },
     "win": {
+      "icon": "assets/ui/lcb-icon.ico",
       "target": [
         "portable",
         "nsis"
       ],
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "portable": {
       "artifactName": "LCBAssistant-${version}-demo-win-${arch}-portable.${ext}"

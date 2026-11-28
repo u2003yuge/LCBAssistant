@@ -332,7 +332,7 @@ export function confirmedTreeholeConstructionId(treehole, catalog, floor) {
   return treeholeConstructionsForFloor(catalog, floorNumber).some((item) => item.id === id) ? id : null;
 }
 
-export function applyTreeholeNodeObservations(construction, candidate, { minConfidence = 0.7, canUpdate = () => true } = {}) {
+export function applyTreeholeNodeObservations(construction, candidate, { minConfidence = 0.7 } = {}) {
   if (!construction?.nodes?.length || !Array.isArray(candidate?.mapping)) return 0;
   const byId = new Map(construction.nodes.map((node) => [node.id, node]));
   let updated = 0;
@@ -342,9 +342,7 @@ export function applyTreeholeNodeObservations(construction, candidate, { minConf
     if (!target || !observed) continue;
     const semanticType = observed.semanticType || observed.type;
     const confidence = Number(observed.confidence?.value ?? 0);
-    if (!semanticType || semanticType === "unknown" || confidence < minConfidence || !canUpdate(target, observed)) continue;
-    const existingConfidence = Number(target.recognitionConfidence?.value ?? target.confidence?.value ?? 0);
-    if (existingConfidence > confidence) continue;
+    if (!semanticType || semanticType === "unknown" || observed.semanticRejected || observed.recognitionConflict || confidence < minConfidence) continue;
     applyNodeSemantics(target, observed);
     target.recognitionConfidence = observed.confidence;
     target.recognitionEvidence = observed.nativeSemantic || observed.evidence || null;

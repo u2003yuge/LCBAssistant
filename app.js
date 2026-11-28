@@ -1,6 +1,6 @@
 import { encodeOutlinedWebm } from "./ui/operator-encoder.mjs";
 import { bindShortcuts } from "./ui/shortcuts.mjs";
-import { bindOnboarding } from "./ui/onboarding.mjs?v=20261129-live-guide";
+import { bindOnboarding } from "./ui/onboarding.mjs?v=20261129-screenshot-auto-sync";
 import { a4FootBlockers } from "./hunters/AdvancedHunters.mjs";
 import { createHunter, hunterDefinition, HUNTER_DEFINITIONS, configureHunterCatalog, cleanHunterDisplayName } from "./hunters/index.mjs";
 import { hunterAllowedForFloor, rollHunterForFloor } from "./hunters/floor-selection.mjs";
@@ -76,6 +76,7 @@ const HUNTER_SPEED_STORAGE_KEY = "lcb-assistant.hunter-move-durations.v1";
 const MANUAL_HUNTER_PLACEMENT_KEY = "lcb-assistant.manual-hunter-placement.v1";
 const HUNTER_SPEED_MIN_MS = 100;
 const HUNTER_SPEED_MAX_MS = 3000;
+const SCREENSHOT_AUTO_SYNC_KEY = "lcb-assistant.screenshot-auto-sync.v1";
 const HUNTER_PATH_VIEW_STORAGE_KEY = "lcb-assistant.hunter-path-view.v1";
 const A3_MODEL_SCALE = 5;
 // The map viewBox is 900 units wide. These slots keep the 260px source icons
@@ -5273,7 +5274,6 @@ function removeDebugMarkers(matches) {
         else delete node[key];
       }
       delete node.manualMarkerId;
-      state.recognition.windowNodeCorrections?.delete(node);
       state.recognition.windowNodeEditRevision += 1;
       state.hoverPreviewCache = null;
     }
@@ -7150,11 +7150,12 @@ function showFloorTransition(map) {
     }, FLOOR_TRANSITION_FADE_MS);
   }, FLOOR_TRANSITION_HOLD_MS);
 }
-function selectConstruction(id, announce = true, { forceAutoSpawn = false } = {}) {
+function selectConstruction(id, announce = true, { forceAutoSpawn = false, preservePlayerSlot = false } = {}) {
   const map = state.catalog.constructions.find((item) => item.id === id); if (!map) return;
   if ($("#hunterGachaDialog")?.open) $("#hunterGachaDialog").close();
   const firstSessionLoad = !state.sessionInitialized;
   const changingFloor = Number(state.floor) !== Number(map.floor);
+  const playerSlot = preservePlayerSlot && !changingFloor && nodeMap(map).has(state.player) ? state.player : map.start;
   if (!firstSessionLoad && changingFloor) {
     const leaving = currentConstruction();
     const snapshot = Number(leaving?.floor) === Number(state.floor) ? cloneFloorSession(leaving) : null;
@@ -7199,7 +7200,7 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false } = {}
   state.sideVisible = false;
   state.treeholeVisible = false;
   document.querySelectorAll(".floor-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.floor === ROMAN[state.floor - 1]));
-  state.player = map.start; state.hunter = floorHunter?.noHunter ? null : (state.hunterPreparation ? (state.activeHunterId === "c5" ? map.start : null) : (manualSpawn ? null : hunterSpawnPosition(state.activeHunterId, map)));
+  state.player = playerSlot; state.hunter = floorHunter?.noHunter ? null : (state.hunterPreparation ? (state.activeHunterId === "c5" ? playerSlot : null) : (manualSpawn ? null : hunterSpawnPosition(state.activeHunterId, map)));
   state.hunterUnits = []; state.hunterMemory = freshHunterMemory(state.hunter); state.playerMoved = false; state.lastPlayerPath = []; state.playerItemUse = null; state.hunterSleepUntil = 0; state.c2PlayerSteps = 0; state.pendingHunterAdvances = 0; state.manualHunterTurn = "player"; state.hunterMoveMode = false; state.hunterMoveUnitId = "primary"; state.hunterSteps = 0; state.hoverPreviewNode = null; state.hoverPreviewPath = []; state.hoverPreviewUnits = []; state.hoverPreviewCache = null; resetHunterVisualState(); state.mapEffects = []; state.areaEffect.centerNodeId = null; state.areaSelectMode = false; state.ap = state.apMax || 8; populateConstructionPicker(); populateHunterPicker(); populateOperatorPicker(); setOperatorAnimation("relax");
   // Twisted links are session-only. Resetting the map removes both the
   // relationship and its endpoint icons; ordinary debug markers may remain.
@@ -8293,7 +8294,7 @@ async function refreshCvRuntimeStatus() {
 }
 const RECOGNITION_MODE_COPY = Object.freeze({
   manual: { label: "手动控制", hint: "在地图上点击节点移动玩家。要识别画面，请选择本地截图或窗口画面。" },
-  screenshot: { label: "本地截图", hint: "选择截图，核对构造后，点右下角「同步到地图」更新节点。" },
+  screenshot: { label: "本地截图", hint: "截图识别默认自动同步高置信度节点。也可取消勾选，核对构造后手动同步。" },
   auto: { label: "窗口画面", hint: "连接来源后，点「立即同步」或按 Ctrl+Shift+F8，每次截取一张当前画面。" }
 });
 function setRecognitionMode(mode) {
@@ -8313,7 +8314,7 @@ function setRecognitionMode(mode) {
   $(".recognition-auto-apply").hidden = !imageMode;
   updateWindowCaptureControls();
   if (next === "manual") recognitionStatus("手动控制已启用，请在地图上确认移动。", "good");
-  else if (next === "screenshot") recognitionStatus("请选择一张截图；分析结果只作为候选。", "good");
+  else if (next === "screenshot") recognitionStatus("请选择一张游戏地图截图。", "good");
   else refreshWindowSources();
 }
 function loadRecognitionImageUncached(url) {
@@ -9033,9 +9034,9 @@ function mergeRecognitionNodes(observation, candidate) {
 }
 
 function hasRecognizedSemantic(node) {
-  return Boolean(node.nativeSemantic || node.assetKeySource || node.evidence
-    || node.semanticRejected || node.recognitionConflict
-    || ["confirmed", "candidate", "unknown"].includes(node.confidence?.level));
+  const semantic = node.semanticType || node.type;
+  return Boolean(semantic && semantic !== "unknown" && !node.semanticRejected && !node.recognitionConflict
+    && (node.nativeSemantic || node.assetKeySource || node.evidence || ["confirmed", "candidate"].includes(node.confidence?.level)));
 }
 
 function selectedRecognitionCandidate(observation) {
@@ -9096,22 +9097,14 @@ function treeholeRecognitionTarget(observation) {
   return map && candidate ? { floor, id, map, candidate } : null;
 }
 
-function canSyncNodeSemantics(target, observed, windowSnapshot) {
-  if (!windowSnapshot || !state.recognition.windowNodeCorrections?.has(target)) return true;
-  const semantic = observed.semanticType || observed.type;
-  return observed.observed !== false && !observed.semanticRejected
-    && semantic && !["unknown", "empty"].includes(semantic)
-    && observed.confidence?.level === "confirmed" && Number(observed.confidence.value) > .96;
-}
-
-function syncObservedNode(target, observed, { applySemantic, blocked = false }) {
+function syncObservedNode(target, observed, { applySemantic }) {
   if (applySemantic) {
     applyNodeSemantics(target, observed);
-    state.recognition.windowNodeCorrections?.delete(target);
     delete target.manualMarkerId;
-    target.semanticRejected = Boolean(observed.semanticRejected);
-    target.recognitionConflict = observed.recognitionConflict || null;
+    target.semanticRejected = false;
+    target.recognitionConflict = null;
     target.recognitionEvidence = observed.nativeSemantic || observed.evidence || null;
+    target.recognitionConfidence = observed.confidence || null;
   }
   if (observed.nodeMarker) {
     target.nodeMarker = observed.nodeMarker;
@@ -9120,17 +9113,15 @@ function syncObservedNode(target, observed, { applySemantic, blocked = false }) 
     target.markerStatus = observed.markerStatus || observed.nodeMarker.status || "unknown";
   }
   target.screenPoint = observed.point || target.screenPoint || null;
-  if (!blocked) target.recognitionConfidence = observed.confidence || null;
 }
 
-function storeRecognizedEmberObservation(side, map, windowSnapshot) {
+function storeRecognizedEmberObservation(side, map) {
   const byId = nodeMap(map);
   let count = 0;
   for (const observed of side.nodes || []) {
     const target = byId.get(observed.id);
-    if (!target || observed.confidence?.level !== "confirmed") continue;
-    const applySemantic = canSyncNodeSemantics(target, observed, windowSnapshot);
-    syncObservedNode(target, observed, { applySemantic, blocked: !applySemantic });
+    if (!target || observed.confidence?.level !== "confirmed" || !hasRecognizedSemantic(observed)) continue;
+    syncObservedNode(target, observed, { applySemantic: true });
     count += 1;
   }
   if (Number.isFinite(side.verticalOffset)) sideRuntime(map).verticalOffset = side.verticalOffset;
@@ -9146,8 +9137,7 @@ function syncRecognizedMainNodes(construction, observation, candidate, windowSna
     const slot = recognitionSlotKey(observed);
     const target = byId.get(mappingBySlot.get(slot) || observed.id) || bySlot.get(slot);
     if (!target) return [];
-    const blocked = !canSyncNodeSemantics(target, observed, windowSnapshot);
-    return [{ observed, target, blocked, applySemantic: !blocked && hasRecognizedSemantic(observed) }];
+    return [{ observed, target, applySemantic: hasRecognizedSemantic(observed) }];
   });
   const observedMarkerOwners = new Map();
   for (const { observed, target } of syncNodes) {
@@ -9165,11 +9155,30 @@ function syncRecognizedMainNodes(construction, observation, candidate, windowSna
     target.markerCandidates = [];
     target.markerStatus = null;
   }
-  for (const { observed, target, applySemantic, blocked } of syncNodes) {
-    syncObservedNode(target, observed, { applySemantic, blocked });
+  for (const { observed, target, applySemantic } of syncNodes) {
+    syncObservedNode(target, observed, { applySemantic });
   }
   refreshNodePortals(construction, previousPair);
-  return syncNodes.length;
+  return syncNodes.filter(({ applySemantic }) => applySemantic).length;
+}
+
+function showRecognizedConstruction(snapshot) {
+  const { floor, mapLayer, constructionId, sideConstructionId } = snapshot;
+  if (mapLayer === "main" && state.constructionId !== constructionId) {
+    selectConstruction(constructionId, false, { preservePlayerSlot: true });
+  } else if (mapLayer !== "main" && state.floor !== floor) selectFloor(floor);
+
+  if (mapLayer === "ember" || sideConstructionId) {
+    state.sideConstructionIdByFloor[floor] = mapLayer === "ember" ? constructionId : sideConstructionId;
+    state.sideVisible = true;
+  }
+  if (mapLayer === "treehole") state.treeholeConstructionIdByFloor[floor] = constructionId;
+  if (state.activeMapLayer !== mapLayer) setMapLayer(mapLayer, { transition: false });
+  else {
+    populateConstructionPicker();
+    svg.dataset.lcbStaticRenderKey = "";
+    drawMap();
+  }
 }
 
 function applyRecognitionObservation({ windowSnapshot = false } = {}) {
@@ -9189,9 +9198,7 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
   if (treehole) {
     mapLayer = "treehole";
     construction = treehole.map;
-    count = applyTreeholeNodeObservations(construction, treehole.candidate, {
-      canUpdate: (target, observed) => canSyncNodeSemantics(target, observed, windowSnapshot),
-    });
+    count = applyTreeholeNodeObservations(construction, treehole.candidate);
     if (observation.player?.point) {
       recognizedPlayer = nearestTreeholeNode(construction, treehole.candidate, observation.treehole.region || observation.regions?.map, observation.player.point)?.nodeId || recognizedPlayer;
     }
@@ -9207,7 +9214,7 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
       recognitionStatus("余径构造证据不足，节点未同步。", "warning");
       return false;
     }
-    count = storeRecognizedEmberObservation(side, construction, windowSnapshot);
+    count = storeRecognizedEmberObservation(side, construction);
     recognizedPlayer = side.player?.nearestNode?.id || recognizedPlayer;
   } else {
     if (mainRecognitionUnavailable(observation)) {
@@ -9223,7 +9230,7 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
     count = syncRecognizedMainNodes(construction, observation, candidate, windowSnapshot);
     sideConstructionId = confirmedSideConstructionId(observation.sideMap, state.sideCatalog, construction.floor);
     const side = state.sideCatalog?.constructions?.find((item) => item.id === sideConstructionId);
-    if (side) storeRecognizedEmberObservation(observation.sideMap, side, windowSnapshot);
+    if (side) storeRecognizedEmberObservation(observation.sideMap, side);
   }
 
   const nodes = construction.nodes.map((node) => ({
@@ -9232,23 +9239,18 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
     confidence: node.recognitionConfidence || null,
     markerId: node.markerId || null, markerCandidates: node.markerCandidates || [], markerStatus: node.markerStatus || null,
   }));
-  state.recognitionSnapshot = {
+  const snapshot = state.recognitionSnapshot = {
     capturedAt: observation.createdAt, floor: construction.floor, constructionId: construction.id,
-    mapLayer, actionPoints: observation.actionPoints, player: recognizedPlayer,
+    mapLayer, sideConstructionId, actionPoints: observation.actionPoints, player: recognizedPlayer,
     artifact: observation.artifacts?.active || null, nodes,
   };
   state.hoverPreviewCache = null;
-  svg.dataset.lcbStaticRenderKey = "";
-  drawMap();
+  showRecognizedConstruction(snapshot);
   window.dispatchEvent(new CustomEvent("lcb:recognition-updated", {
-    detail: { snapshot: state.recognitionSnapshot, observation, mapLayer, sideConstructionId,
+    detail: { snapshot, observation, mapLayer, sideConstructionId,
       ...(treehole ? { treeholeConstructionId: construction.id, treeholePlayerNodeId: recognizedPlayer } : {}) },
   }));
-  const currentMap = mapLayer === "treehole" ? currentTreeholeConstruction()
-    : mapLayer === "ember" ? currentSideConstruction() : currentConstruction();
-  const visible = construction === currentMap && (mapLayer === state.activeMapLayer
-    || (state.activeMapLayer !== "treehole" && (mapLayer === "main" || state.sideVisible)));
-  const message = `已同步构造 ${construction.id} 的 ${count} 个节点${visible ? "。" : "，切换到该构造后可查看。"}`;
+  const message = `已同步构造 ${construction.id} 的 ${count} 个节点。`;
   addLog(message, "good");
   recognitionStatus(message, "good");
   return true;
@@ -9662,7 +9664,6 @@ function stopMonitoring(message = "已断开窗口来源。") {
   recognition.requestId += 1;
   recognition.monitorCropPreview = false;
   recognition.monitorGlobalShortcut = false;
-  recognition.windowNodeCorrections = null;
   recognition.selectingCrop = false;
   recognition.cropStart = null;
   recognition.cropDraft = null;
@@ -9734,8 +9735,7 @@ async function captureSelectedWindow() {
     });
     if (token !== recognition.monitorToken) return;
     if (applied) {
-      const constructionId = state.recognitionSnapshot?.constructionId;
-      windowCaptureStatus("已同步 " + constructionId + " 的节点", "good");
+      windowCaptureStatus($("#recognitionStatus").textContent, "good");
     }
     else {
       windowCaptureStatus("本次画面未同步 · " + $("#recognitionStatus").textContent, "warning");
@@ -9771,7 +9771,6 @@ async function toggleMonitoring({ keepDialogOpen = false } = {}) {
     }
     if (token !== recognition.monitorToken) return;
     recognition.selectedWindow = { id: source.value, title: source.textContent };
-    recognition.windowNodeCorrections = new WeakSet();
     recognition.windowNodeEditRevision = 0;
     recognition.monitoring = true;
     windowCaptureStatus("窗口已连接 · 等待同步", "good");
@@ -10290,7 +10289,6 @@ function writeManualNodeType(node, type, bossOption) {
   applyNodeSemantics(node, { type, displayName: bossOption?.label || typeLabel(type),
     assetKey: bossOption?.assetKey, assetKeySource: "manual-boss-option" });
   delete node.manualMarkerId;
-  state.recognition.windowNodeCorrections?.add(node);
   state.recognition.windowNodeEditRevision += 1;
   node.recognitionConfidence = { level: "confirmed", value: .95, reason: "手动修正" };
   node.recognitionEvidence = null;
@@ -10994,6 +10992,13 @@ function bindControls() {
     else setDebugStatus("请将标记放到地图空地。 ");
   });
   $("#recognitionMode").addEventListener("change", (event) => setRecognitionMode(event.target.value));
+  const autoSyncScreenshot = $("#autoApplyRecognition");
+  try { autoSyncScreenshot.checked = localStorage.getItem(SCREENSHOT_AUTO_SYNC_KEY) !== "off"; }
+  catch { /* use the HTML default if preferences are unavailable */ }
+  autoSyncScreenshot.addEventListener("change", () => {
+    try { localStorage.setItem(SCREENSHOT_AUTO_SYNC_KEY, autoSyncScreenshot.checked ? "on" : "off"); }
+    catch { /* the current choice still applies until reload */ }
+  });
   const screenshotInput = $("#screenshotInput");
   for (const button of [$("#quickScreenshotButton"), $("#screenshotPicker")]) {
     button.addEventListener("click", () => {

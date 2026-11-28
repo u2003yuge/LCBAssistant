@@ -502,7 +502,7 @@ async function createWindow() {
   const port = await startLocalServer();
   const window = new BrowserWindow({
     width: 1440, height: 900, minWidth: 960, minHeight: 640, backgroundColor: "#05070b",
-    icon: path.join(PROJECT_ROOT, "assets", "ui", "old-tangled-cup-icon.png"),
+    icon: path.join(PROJECT_ROOT, "assets", "ui", "lcb-icon.png"),
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.cjs") },
   });
   const contents = window.webContents;

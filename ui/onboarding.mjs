@@ -127,7 +127,7 @@ function guideSteps({ read, mapNode }) {
     },
     {
       title: "核对识别并同步", target: "#applyRecognitionButton",
-      text: "等工作台识别完成，核对楼层与构造后点击「同步到地图」。置信度不足时可先框选游戏区域。地图只更新节点，玩家棋子由你操作。",
+      text: "高置信度结果会自动同步。也可核对楼层与构造后点「同步到地图」，或先框选游戏区域。地图只更新节点，玩家棋子由你操作。",
       available: () => opened("recognitionDialog"),
       done: (before) => read().recognitionSnapshot !== before.recognitionSnapshot,
     },
