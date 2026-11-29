@@ -116,10 +116,12 @@
         "portable",
         "nsis"
       ],
-      "signAndEditExecutable": true
+      "signAndEditExecutable": true,
+      "requestedExecutionLevel": "requireAdministrator"
     },
     "portable": {
-      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-portable.${ext}"
+      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-portable.${ext}",
+      "requestExecutionLevel": "admin"
     },
     "nsis": {
       "artifactName": "LCBAssistant-${version}-demo-win-${arch}-setup.${ext}"
