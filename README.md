@@ -10,7 +10,7 @@
 | 平台 | 下载 Windows x64 ZIP |
 | --- | --- |
 | GitHub | [下载 Demo.zip](https://github.com/u2003yuge/LCBAssistant/releases/download/v0.11.9-demo.4/Demo.zip) |
-| GitCode | [https://is.gd/LCB114](https://is.gd/LCB114) |
+| GitCode | [https://gitcode.com/u2003yuge/LCBAssistant/releases/download/latest/Demo.zip](https://gitcode.com/u2003yuge/LCBAssistant/releases/download/latest/Demo.zip) |
 
 完整解压后，双击文件夹里的 `LCB Assistant Demo.exe`，并在 Windows 弹出的用户账户控制窗口中选择「是」。程序需要管理员权限才能识别以管理员权限运行的游戏窗口。发行页的 `Source code` 压缩包用于查看项目代码。
 
