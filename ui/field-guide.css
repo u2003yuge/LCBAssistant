@@ -113,9 +113,7 @@ dialog .secondary-button:hover:not(:disabled), .top-actions > .secondary-button:
 .credits-testers .credit-person { align-items: start; }
 .credits-testers .credit-person > img, .credits-testers .credit-avatar-fallback { margin-top: 1px; }
 .credit-person-long { grid-column: 1 / -1; }
-.credit-name summary { color: var(--teal); cursor: pointer; }
-.credit-name summary h5 { display: inline; }
-.credit-name p { margin-top: 10px; color: var(--text); font-size: 14px; line-height: 1.7; }
+.credit-copy p { margin-top: 10px; color: var(--text); font-size: 14px; line-height: 1.7; }
 .guide-page ol { margin: 16px 0; padding-inline-start: 1.6rem; }
 .guide-page li { padding-inline-start: 4px; margin-block: 12px; }
 .guide-page li::marker, .guide-page li strong { color: var(--teal); font-weight: 700; }

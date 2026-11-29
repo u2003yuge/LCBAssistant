@@ -25,7 +25,7 @@ class BladeHunter extends HunterBase {
     const routeMoves = moveAlongRoute(context, this.position, context.player, 1);
     const move = routeMoves.at(-1);
     const centerNodeId = move && move.mode !== "portal" ? this.twistedDestination(context, move.to) || move.to : move?.to || this.position;
-    const nodeIds = gridRangeNodes(nodesOf(context), centerNodeId, 8, { includeCenter: false }).map((node) => node.id);
+    const nodeIds = gridRangeNodes(nodesOf(context), centerNodeId, 8).map((node) => node.id);
     memory.kingdomCenter = centerNodeId;
     memory.kingdomNodes = nodeIds;
     return [...routeMoves, { type: "effect", effect: "kingdom", nodeIds, centerNodeId, itemMovement: "forbidden" }];
@@ -52,7 +52,7 @@ class BeastHunter extends HunterBase {
 }
 
 export const ROSTER_HUNTER_PROFILES = Object.freeze([
-  { id: "b1", code: "B-1", name: "“邪魔的利刃”", description: "每回合沿路线移动1格；以自身为中心封印周围8格。光环内禁用加工品，徒步可沿道路经过连续空地" },
+  { id: "b1", code: "B-1", name: "“邪魔的利刃”", description: "每回合沿路线移动1格。国度持续覆盖自身所在格及周围8格。国度内禁用加工品，徒步可沿道路经过连续空地" },
   { id: "beast", code: "B-12", name: "“异兽”熔火蜗", description: "每回合可使用随机加工品进行移动" },
 ]);
 export const ROSTER_HUNTER_CLASSES = Object.freeze([BladeHunter, BeastHunter]);

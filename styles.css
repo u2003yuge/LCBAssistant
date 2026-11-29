@@ -779,12 +779,16 @@ h2 { margin: 0; font-size: 21px; letter-spacing: .02em; }
 .c2-top-triangles { fill: rgba(246, 252, 253, .86); stroke: rgba(36, 48, 52, .58); stroke-width: 1.25; stroke-linejoin: bevel; animation: c2-top-triangle-flicker 3.2s ease-in-out infinite; }
 .c2-frost-specks { fill: rgba(241, 250, 252, .72); stroke: rgba(19, 28, 32, .45); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: c2-speck-rise 2.9s ease-in-out infinite; }
 .kingdom-layer { pointer-events: none; }
+.kingdom-layer[data-kingdom="b1"] {
+  opacity: .78;
+  --kingdom-motion: kingdom-swirling 11s ease-in-out 1.45s infinite;
+}
 .kingdom-smoke { animation: kingdom-condense 1.45s ease-out both; }
 .kingdom-smoke-current {
   transform-box: fill-box;
   transform-origin: center;
   animation: kingdom-contract 1.45s cubic-bezier(.14, .76, .25, 1) both,
-    kingdom-drift 36s ease-in-out 1.45s infinite alternate;
+    var(--kingdom-motion, kingdom-drift 36s ease-in-out 1.45s infinite alternate);
 }
 @keyframes kingdom-condense {
   0% { opacity: 0; }
@@ -798,6 +802,11 @@ h2 { margin: 0; font-size: 21px; letter-spacing: .02em; }
 @keyframes kingdom-drift {
   from { transform: translate(0, 0) scale(1); }
   to { transform: translate(4px, -3px) scale(1.013, 1.008); }
+}
+@keyframes kingdom-swirling {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  30% { transform: translate(16px, -8px) scale(1.08, .98) skewX(-3deg); }
+  65% { transform: translate(-10px, 8px) scale(.98, 1.07) skewX(3deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kingdom-smoke, .kingdom-smoke-current { animation: none; }
