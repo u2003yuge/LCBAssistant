@@ -15,6 +15,11 @@ export function directionDelta(direction) {
   return ({ up: [-1, 0], right: [0, 1], down: [1, 0], left: [0, -1] })[direction] || null;
 }
 
+export function requiredThreadDirection(nodes, path) {
+  const index = THREAD_DIRECTIONS.indexOf(routeDirection(nodes, path));
+  return index < 0 ? null : THREAD_DIRECTIONS[(index + 2) % THREAD_DIRECTIONS.length];
+}
+
 export function movementHasDirectionComponent(nodes, fromId, toId, direction) {
   const delta = directionDelta(direction);
   const from = nodes.find((node) => node.id === fromId);

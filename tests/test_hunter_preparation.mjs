@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync("app.js", "utf8");
+const page = readFileSync("index.html", "utf8");
+const styles = readFileSync("styles.css", "utf8");
+
+test("hunter preparation exposes a draggable piece, auto placement, and explicit start", () => {
+  assert.match(page, /id="hunterPrepActions"/);
+  assert.doesNotMatch(page, /hunterPrepPiece|hunterPrepVideo|hunterPrepName|hunterPrepPosition|hunterPrepStatus/);
+  assert.match(page, /id="autoDistributeHunter"/);
+  assert.match(page, /id="preparationHunterDrawButton"/);
+  assert.match(page, /id="startHunterSession"[^>]*disabled/);
+  assert.match(app, /function hunterPreparationOriginPoint\(/);
+  assert.match(app, /a3ColossalBox\(point\) : `\$\{hunterViewport\(definition\)\} transform="scale\(\$\{MAP_HUNTER_SCALE\}\)"/);
+  assert.match(app, /const actions = \$\("#hunterPrepActions"\)/);
+  assert.match(app, /const revealed = state\.floor !== 1 && \(!preparing \|\| hunterPreparationRevealed\(\)\)/);
+  assert.match(app, /actions\.hidden = !preparing/);
+  assert.match(app, /function hunterPreparationRevealed\(\)[\s\S]*revealedFloors\.has/);
+  assert.match(app, /function openHunterGacha\([\s\S]*?dialog\.showModal\(\)[\s\S]*?drawHunterGacha\(\)/);
+  assert.match(app, /if \(state\.hunterPreparation && !forceAutoSpawn\) \{\s*state\.gacha\.revealedFloors\.add/);
+  assert.match(page, /id="hunterStagingTray"/);
+  assert.match(app, /function updateHunterStagingTray\(/);
+  assert.match(page, /class="hunter-info-dock"/);
+  assert.doesNotMatch(page, /hunterInfoToggle|hunter-info-toggle/);
+  assert.doesNotMatch(page, /id="run-strip|id="mapHunterState|id="mapHunterPosition|id="mapHunterSteps/);
+  assert.match(page, /id="hunterRound"/);
+  assert.match(app, /button\.draggable = true/);
+  assert.match(app, /token\.style\.setProperty\("--staging-height", `\$\{height\}px`\)/);
+  assert.match(app, /state\.hunterPreparation && !state\.hunter \? \(state\.hunterMemory\.sPlacementPoint \|\| preparationOrigin/);
+  assert.match(app, /delete state\.hunterUnitRenderPoints\[unitId\]/);
+  assert.match(app, /state\.hunterRenderPoint = null/);
+  assert.match(app, /event\.dataTransfer\.setData\("application\/x-lcb-hunter", unit\.unitId\)/);
+  assert.match(app, /if \(state\.hunterPreparation && unitId\)/);
+  assert.match(app, /video\.loop = true/);
+  assert.match(app, /showPreparationToken = Boolean\(preparationOrigin\)/);
+  assert.match(app, /hunterAnimationMarkup\(hunterPoint, "primary"\)/);
+  assert.match(app, /function autoDistributeHunter\(/);
+  assert.match(app, /state\.activeHunterId === "c5" \? state\.player : null/);
+  assert.match(app, /function beginHunterSession\(/);
+  assert.match(app, /function hunterCanStartWithoutPrimary\(/);
+  assert.match(app, /\["s", "lorentz", "a3", "a4", "summoner", "black-snake", "terminal", "b6", "death-will"\]/);
+});
+
+test("new non-safe floors wait for hunter placement and do not initialize units", () => {
+  assert.match(app, /state\.hunterPreparation = Number\(map\.floor\) !== 1/);
+  assert.match(app, /const firstSessionLoad = !state\.sessionInitialized/);
+  assert.match(app, /else if \(savedFloor\?\.constructionId === map\.id\) restoreFloorSession\(savedFloor, map\)/);
+  assert.match(app, /state\.hunter = floorHunter\?\.noHunter \? null : \(state\.hunterPreparation \? \(state\.activeHunterId === "c5" \? playerSlot : null\)/);
+  assert.match(app, /else if \(state\.hunterPreparation && !floorHunter\?\.noHunter\) initializeHunterPreparationUnits\(map\)/);
+  assert.match(app, /if \(state\.hunterPreparation \|\| !state\.hunterStarted\).*正式开始/s);
+  assert.match(app, /if \(state\.hunterPreparation \|\| \(state\.floor !== 1 && !state\.hunterStarted\)\).*正式开始/s);
+  assert.match(app, /const hasPreparationState = typeof snapshot\.hunterPreparation === "boolean"/);
+  assert.match(app, /if \(state\.hunterPreparation && !\(sameConstruction && validHunter && hasPreparationState\)\) \{\s*state\.hunter = null/);
+  assert.match(app, /function initializeHunterPreparationUnits\(/);
+  assert.match(app, /else if \(state\.hunterPreparation && !floorHunter\?\.noHunter\) initializeHunterPreparationUnits\(map\)/);
+  assert.match(app, /if \(state\.hunterPreparation && !hasPreparationState\) initializeHunterPreparationUnits\(map\)/);
+  assert.match(app, /position: null,[\s\S]*role: command\.role/);
+  assert.match(app, /state\.hunterUnits\.some\(\(unit\) => unit\?\.alive !== false && !unit\.position\)/);
+  assert.match(app, /if \(!firstSessionLoad && rememberedFloor\?\.constructionId === map\.id\) restoreFloorSession/);
+});
+
+test("preparation placement can be moved again and becomes fixed only on start", () => {
+  assert.match(app, /\.actor-layer \[data-hunter-unit\], \.s-pursuit-layer \[data-hunter-unit\]/);
+  assert.match(app, /state\.hunterPreparation = false;\s*state\.hunterStarted = true/);
+  assert.match(app, /if \(automatic \|\| !state\.hunterUnits\.length\) \{[\s\S]*?initializeHunterUnits\(map\);/);
+  assert.match(styles, /\.hunter-prep-actions/);
+  assert.match(styles, /\.staging-token svg \{[^}]*width: var\(--staging-width/);
+  assert.match(app, /function syncHunterStagingScale\(\)[\s\S]*?svg\.getScreenCTM\(\)/);
+  assert.match(app, /token\.style\.setProperty\("--staging-width", `\$\{box\.width \* scale\}px`\)/);
+  assert.doesNotMatch(styles, /hunter-info-gutter/);
+  assert.match(styles, /\.map-stage \{ position: relative/);
+  assert.match(styles, /\.hunter-info-dock \{ position: relative/);
+  assert.match(styles, /\.hunter-token\.is-preparation-origin/);
+  assert.match(styles, /\.hunter-foreign-padded > \.hunter-video \{[^}]*top: calc\(50% - 124px\)[^}]*object-position: center bottom/);
+  assert.match(styles, /\.hunter-video-outlined \{[^}]*transform-origin: center bottom/);
+  assert.match(app, /const units = \(state\.hunterUnits \|\| \[\]\)\.filter\(\(unit\) => unit\?\.alive !== false\)/);
+  assert.match(app, /hunterPreparationOriginPoint\(unit\.unitId\)/);
+  assert.match(app, /svg\.addEventListener\("pointerdown"/);
+  assert.match(app, /svg\.addEventListener\("pointermove"/);
+  assert.match(app, /svg\.addEventListener\("pointerup", finishPreparationDrag\)/);
+  assert.match(app, /state\.hunterPreparationDragOffset = pointerPoint && transform/);
+  assert.match(app, /const point = pointerPoint && \{ x: pointerPoint\.x - offset\.x, y: pointerPoint\.y - offset\.y \}/);
+  assert.match(app, /nearestMapNodeAtPoint\(finalPoint\)/);
+  assert.match(app, /state\.preparationSelectedUnitId = unit\.unitId/);
+  assert.match(app, /const hunterHitY = animatedHunter \? MAP_HUNTER_HIT_Y : -17; const isPrimaryPrep = Boolean\(state\.hunterPreparation && preparationOrigin\)/);
+  assert.match(app, /cy="\$\{isPrimaryPrep \? 0/);
+  assert.match(app, /r="\$\{isPrimaryPrep \? 60 : 16\}"/);
+  assert.match(styles, /\.hunter-token\[data-prep-hunter="true"\] \.actor-context-hit \{ cursor: grab/);
+  assert.doesNotMatch(styles, /\.map-node\.hunter-prep-target/);
+  assert.match(app, /unitAnimations\[unitId\]/);
+  assert.match(app, /\.actor-layer \[data-hunter-unit\]/);
+  assert.match(styles, /\.hunter-token\[data-prep-hunter="true"\].*> circle:not\(\.actor-context-hit\)/);
+});
+
+test("preparation guidance follows drawing, deployment, and session start", () => {
+  assert.match(app, /const canPrompt = preparing && !inTreehole && !state\.gacha\.busy && !\$\("#hunterGachaDialog"\)\.open/);
+  assert.match(app, /draw\.toggleAttribute\("data-hunter-input", canPrompt && !revealed && !draw\.hidden\)/);
+  assert.match(app, /start\.toggleAttribute\("data-hunter-input", canPrompt && !start\.disabled\)/);
+  assert.match(app, /auto\.toggleAttribute\("data-hunter-input", needsPlacement && !auto\.disabled\)/);
+  assert.match(app, /tray\.toggleAttribute\("data-hunter-input", needsPlacement && tray\.childElementCount > 0\)/);
+  assert.match(styles, /conic-gradient\(from var\(--hunter-input-angle\), var\(--action-outline-bright\), var\(--action-outline-mid\)/);
+  assert.match(styles, /:root\s*\{[^}]*--action-outline-bright: #ffeb9c;/);
+  assert.match(styles, /:root:is\(\[data-ui-style="light"\], \[data-ui-style="dark"\]\)\s*\{[^}]*--action-outline-bright: #ff8177;/);
+  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[\s\S]*?hunter-input-pulse 1\.6s/);
+});

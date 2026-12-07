@@ -1,13 +1,20 @@
 {
-  "name": "lcbassistant-demo",
-  "version": "0.11.9",
-  "description": "老缠杯 #4 黑流树海追猎模拟小程序 Demo",
+  "name": "lcb-assistant",
+  "version": "1.0.0",
+  "description": "黑流树海独立追猎辅助",
   "type": "module",
   "main": "desktop/main.cjs",
   "author": "LCB Assistant contributors",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
+    "test": "node tools/run-tests.mjs",
+    "blind:inventory": "node tools/build-blind-dataset.mjs ../示例",
+    "blind:eval": "node tools/run-blind-eval-node.mjs ../示例",
+    "blind:eval:electron": "electron tools/run-blind-eval.mjs ../示例",
+    "blind:eval:node": "node tools/run-blind-eval-node.mjs ../示例",
+    "bench:live": "node tools/benchmark-live-sidecar.mjs ../示例 --runs 2",
+    "bench:web": "node tools/benchmark-web-recognition.mjs ../示例 --runs 2",
     "build:cv": "powershell -ExecutionPolicy Bypass -File tools/build_cv_sidecar.ps1",
     "dist": "npm run build:cv && electron-builder --config electron-builder.config.cjs --win portable nsis",
     "assets:outline": "node tools/process-asset-outline.mjs",
@@ -21,8 +28,8 @@
     "puppeteer-core": "^25.10.0"
   },
   "build": {
-    "appId": "wiki.lubiao.lcbassistant.demo",
-    "productName": "LCB Assistant Demo",
+    "appId": "wiki.lubiao.lcbassistant",
+    "productName": "LCB Assistant",
     "files": [
       "app.js",
       "operator-asset-store.mjs",
@@ -104,9 +111,9 @@
       }
     ],
     "directories": {
-      "output": "release"
+      "output": "release-v1.0.0"
     },
-    "artifactName": "LCBAssistant-${version}-demo-win-${arch}.${ext}",
+    "artifactName": "LCB-Assistant-${version}-win-${arch}.${ext}",
     "electronDownload": {
       "mirror": "https://npmmirror.com/mirrors/electron/"
     },
@@ -120,11 +127,11 @@
       "requestedExecutionLevel": "requireAdministrator"
     },
     "portable": {
-      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-portable.${ext}",
+      "artifactName": "LCB-Assistant-${version}-win-${arch}-portable.${ext}",
       "requestExecutionLevel": "admin"
     },
     "nsis": {
-      "artifactName": "LCBAssistant-${version}-demo-win-${arch}-setup.${ext}"
+      "artifactName": "LCB-Assistant-${version}-win-${arch}-setup.${ext}"
     }
   },
   "dependencies": {

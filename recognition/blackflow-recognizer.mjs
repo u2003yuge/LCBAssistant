@@ -5,7 +5,7 @@ import { classifyHue, matchNodeName, fuseNodeEvidence } from "./node-matcher.mjs
 import { matchFloorTitle } from "./floor-matcher.mjs";
 import { expandFixedGridObservation } from "./fixed-grid-recognizer.mjs";
 import { sideMapRecognitionRegion } from "./side-construction-state.mjs";
-import { normalizeTreeholeCatalog, recognizeTreeholeConstruction } from "./treehole-construction-state.mjs";
+import { normalizeTreeholeCatalog, recognizeTreeholeConstruction, treeholeObservationNodes } from "./treehole-construction-state.mjs";
 import { resolveObservationFloor } from "./map-layer-observation.mjs";
 import { emberIconSemantic, isEmberEmptyAnchor, rankEmberGrid } from "./ember-grid-recognition.mjs";
 import { recognizeFloorTitle, recognizeActionPointsText, recognizeNodeLabel } from "./ocr-adapter.mjs";
@@ -478,6 +478,7 @@ export function analyzeBlackFlowImage(source, { catalog, sideCatalog = null, tre
     };
     observation.diagnostics.partialMap = true;
   }
+  if (focusedTreehole) observation.regions.map = { ...normalized.contentRoi };
   const mapRegion = observation.regions.map;
   // Dark teal/purple node art is common in BlackFlow screenshots.  Requiring
   // a bright pixel here dropped event/rest/shop icons entirely, so luminance
@@ -753,8 +754,11 @@ export function analyzeBlackFlowImage(source, { catalog, sideCatalog = null, tre
     cropMode, partialMap, sourcePartialMap: source?.partialMap === true,
   });
   const sideOnlyCapture = focusedSideMap && (partialMap || source?.partialMap === true);
+  // In a combined screenshot, locate Ember only from a registered main-grid
+  // boundary. The fixed right-side fallback also covers the outer columns of
+  // wide main maps, which can then be mis-ranked as a compact Ember layout.
   const sideRegion = focusedTreehole ? null : sideOnlyCapture ? content
-    : registeredSide || fullFrameSideRegion || (focusedSideMap ? content : null);
+    : registeredSide || (focusedSideMap ? fullFrameSideRegion || content : null);
   observation.regions.sideMap = sideRegion;
   const emberFloor = focusedSideMap ? layerFloor : sideFloor;
   const emptySideMap = { floor: emberFloor, constructionId: null, candidates: [], nodeCount: 0, confidence: confidence("unknown", 0, "余径构造证据不足") };
@@ -782,21 +786,27 @@ export function analyzeBlackFlowImage(source, { catalog, sideCatalog = null, tre
     observation.player = { point: null, nearestNode: null, confidence: confidence("unknown", 0, "余径玩家位置待专用模板确认") };
   }
   observation.treehole = treeholeScene
-    ? recognizeTreeholeConstruction(image, content, normalizedTreeholeCatalog, focusedTreehole ? layerFloor : null, detectedNodes)
+    ? recognizeTreeholeConstruction(image, content, normalizedTreeholeCatalog, layerFloor, detectedNodes)
     : { floor: sideFloor, constructionId: null, candidates: [], nodeCount: 0, active: false, confidence: confidence("unknown", 0, "树洞构造目录尚未加载") };
-  if (treeholeScene) observation.regions.treehole = { ...content };
-  if (treeholeScene && !focusedTreehole) {
+  if (treeholeScene) {
+    observation.regions.treehole = { ...content };
+    const tree = normalizedTreeholeCatalog.constructions.find((item) => item.id === observation.treehole.constructionId);
+    observation.nodes = treeholeObservationNodes(tree, observation.treehole.candidates[0], content, detectedNodes);
+    observation.edges = (tree?.edges || []).filter(([from, to]) =>
+      observation.nodes.some((node) => node.id === from) && observation.nodes.some((node) => node.id === to));
+    observation.treehole.nodeCount = observation.nodes.length || observation.treehole.nodeCount;
     ranked = [];
     observation.constructionCandidates = [];
     observation.map = emptyObservation(frame).map;
-    observation.edges = [];
+    observation.map = { ...observation.map, floor: observation.treehole.floor, constructionId: tree?.id || null,
+      nodes: observation.nodes, edges: observation.edges, confidence: observation.treehole.confidence };
   }
   if (!observation.edges.length && observation.constructionCandidates[0]) {
     const top = catalog?.constructions?.find((item) => item.id === observation.constructionCandidates[0].id);
     if (top) observation.edges = top.edges.map(([from, to]) => [from, to]);
   }
   observation.currentNode = observation.player?.nearestNode?.id || null;
-  observation.mapLayer = focusedMapLayer;
+  observation.mapLayer = treeholeScene ? "treehole" : focusedMapLayer;
   if (!observation.map.constructionId) {
     const top = observation.constructionCandidates[0];
     observation.map = { floor: observation.floor.value, constructionId: top?.id || null, nodes: observation.nodes, edges: observation.edges, transform: top?.transform || null, confidence: top?.confidence || confidence("unknown", 0, "地图构造尚未确定") };

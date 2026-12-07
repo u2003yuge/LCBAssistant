@@ -30,7 +30,9 @@ export function createWebRecognitionApi({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   mediaDevices = globalThis.navigator?.mediaDevices,
   documentRef = globalThis.document,
-  desktopSourceSelector = null
+  desktopSourceSelector = null,
+  desktopSourceCapture = null,
+  desktopApi = null
 } = {}) {
   let stream = null;
   let video = null;
@@ -71,24 +73,13 @@ export function createWebRecognitionApi({
       if (generation !== captureGeneration) throw new Error("窗口连接已取消。");
       const desktopId = typeof selected === "string" ? selected : selected?.sourceId;
       if (!desktopId) throw new Error(selected?.reason || "无法打开已选桌面捕获来源。");
-      if (!mediaDevices?.getUserMedia) throw new Error("当前桌面运行环境不支持持续视频捕获。");
-      // Chromium's Electron desktop source produces one stream for the whole
-      // monitoring session. This avoids re-enumerating every window and
-      // allocating a fresh NativeImage thumbnail for every sampled frame.
-      incoming = await mediaDevices.getUserMedia({
-        audio: false,
-        video: { mandatory: {
-          chromeMediaSource: "desktop",
-          chromeMediaSourceId: desktopId,
-          maxWidth: 1280,
-          maxHeight: 720,
-          maxFrameRate: 15
-        } }
-      });
+      if (typeof desktopSourceCapture !== "function") throw new Error("当前桌面运行环境不支持按需截图。");
+      activeSourceId = sourceId;
+      return;
     } else {
       if (sourceId !== WEB_SOURCE_ID) throw new Error("无效的浏览器捕获来源。");
       if (!mediaDevices?.getDisplayMedia) throw new Error("该浏览器不支持屏幕或窗口共享。");
-      incoming = await mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 15 } }, audio: false });
+      incoming = await mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 5, max: 5 } }, audio: false });
     }
     if (generation !== captureGeneration) {
       for (const track of incoming.getTracks()) track.stop();
@@ -118,6 +109,13 @@ export function createWebRecognitionApi({
 
   async function captureWindow(sourceId, { requireConnected = false } = {}) {
     if (!requireConnected) await startCapture(sourceId);
+    if (desktopSourceSelector) {
+      if (activeSourceId !== sourceId) throw new Error("窗口画面暂不可用。");
+      const generation = captureGeneration;
+      const capture = await desktopSourceCapture(sourceId);
+      if (generation !== captureGeneration || activeSourceId !== sourceId) throw new Error("窗口截图已取消。");
+      return capture;
+    }
     if (!stream?.active || !(video?.readyState >= 2) || activeSourceId !== sourceId) {
       throw new Error("窗口画面暂不可用。");
     }
@@ -142,13 +140,16 @@ export function createWebRecognitionApi({
   }
 
   return Object.freeze({
-    cvRuntimeStatus: () => serverRequest("/api/recognition/status"),
-    recognizeText: (request) => serverRequest("/api/recognition/ocr", request, 65000),
-    matchNodeTemplates: (request) => serverRequest("/api/recognition/templates", request),
-    releaseRecognitionWorkers: () => serverRequest("/api/recognition/release", {}),
-    listWindows: async () => mediaDevices?.getDisplayMedia
-      ? [{ id: WEB_SOURCE_ID, title: "选择屏幕或程序窗口（浏览器授权）", thumbnail: "" }]
-      : [],
+    cvRuntimeStatus: () => desktopApi?.cvRuntimeStatus?.() || serverRequest("/api/recognition/status"),
+    recognizeText: (request) => desktopApi?.recognizeText?.(request) || serverRequest("/api/recognition/ocr", request, 65000),
+    matchNodeTemplates: (request) => desktopApi?.matchNodeTemplates?.(request) || serverRequest("/api/recognition/templates", request),
+    releaseRecognitionWorkers: () => desktopApi?.releaseRecognitionWorkers?.() || serverRequest("/api/recognition/release", {}),
+    prepareRecognition: () => desktopApi?.prepareRecognition?.(),
+    listWindows: async () => desktopApi?.listWindows
+      ? desktopApi.listWindows()
+      : mediaDevices?.getDisplayMedia
+        ? [{ id: WEB_SOURCE_ID, title: "选择屏幕或程序窗口（浏览器授权）", thumbnail: "" }]
+        : [],
     startCapture, captureWindow,
     captureAndRecognizeWindow: async (sourceId, recognitionRequest) => {
       const started = performance.now();

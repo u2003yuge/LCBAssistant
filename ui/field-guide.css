@@ -14,10 +14,12 @@
   --selection: #203947;
   --selection-gold: #352d26;
 }
-.topbar {
-  background: linear-gradient(90deg, #101c28 8%, #101a25ab 45%, #101821ed 83%),
+.topbar, [data-ui-style="blue"] .topbar {
+  background: var(--topbar-scrim, linear-gradient(90deg, #101c28 8%, #101a25ab 45%, #101821ed 83%)),
     url("../assets/ui/kv-iridescence.webp") center 43% / clamp(440px, 68%, 1030px) auto no-repeat,
-    #101821;
+    var(--topbar-base, #101821);
+}
+.topbar {
   padding-block: 13px;
   border-bottom-color: var(--brass-line);
 }

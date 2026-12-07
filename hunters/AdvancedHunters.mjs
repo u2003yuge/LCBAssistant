@@ -1,9 +1,10 @@
 import { HunterBase } from "./HunterBase.mjs";
-import { floorLockColumn, floorLockCovers, gridRangeNodes } from "./grid-ranges.mjs";
+import { floorLockColumn, gridRangeNodes } from "./grid-ranges.mjs";
 import { artifactMoveCandidates, artifactMovePlan, MOVEMENT_ARTIFACTS } from "./artifact-movement.mjs";
 import { extendFirewallTrail } from "./firewall.mjs";
-import { directionStep, diagonalArtilleryNodes, THREAD_DIRECTIONS } from "./thread-control.mjs";
+import { diagonalArtilleryNodes } from "./thread-control.mjs";
 import { cressonFlowerbedCommand } from "../effects/flowerbed.mjs";
+import { mapGridCells } from "../map-layer-layout.mjs";
 
 /*
  * The original prototype only needed one shortest-path hunter.  The real
@@ -107,7 +108,7 @@ function distanceToPlayer(context, id) {
   if (!(context.twistedLinks || []).length
     && context.lineDistances
     && Number.isFinite(Number(context.lineDistances[id]))) return Number(context.lineDistances[id]);
-  const path = pathBetween(context, id, context.player);
+  const path = weightedPath(context, id, context.player);
   if (path.length) return pathCost(context, path);
   return context.lineDistances && Number.isFinite(Number(context.lineDistances[id]))
     ? Number(context.lineDistances[id])
@@ -143,6 +144,7 @@ function chooseClosest(context, candidates) {
 }
 
 function pathCommands(context, position, target, budget = 1, unitId = "primary") {
+  if (context.skipMovement) return [];
   const path = pathBetween(context, position, target);
   const commands = [];
   const remainingBudget = Math.max(0, Math.floor(Number(budget) || 0)
@@ -377,6 +379,123 @@ class AdvancedHunter extends HunterBase {
   targetPath(context, position = this.position, target = context.player) { return pathBetween(context, position, target); }
 }
 
+export class C2Hunter extends AdvancedHunter {
+  get id() { return "c2"; }
+  get code() { return "C-2"; }
+  get name() { return "“寒灾”"; }
+  get description() { return "每回合沿路线移动1格；封印经过的地块，玩家进入被封印的地块时视为被追猎"; }
+  move(context = {}) {
+    // The trail is evaluated when the player arrives. The hunter can still
+    // use previous trail nodes while pursuing the player.
+    return pathCommands(context, this.position, context.player, 1);
+  }
+}
+
+export class C3Hunter extends AdvancedHunter {
+  get id() { return "c3"; }
+  get code() { return "C-3"; }
+  get name() { return "腐败骑士、凋零骑士 双子骑士"; }
+  get description() { return "每回合沿路线移动1格；第5回合开始后凋零骑士/腐败骑士中随机一人退场，另一人改为移动4格"; }
+  movesThisTurn() { return this.steps >= 5 ? 4 : 1; }
+  spawnUnits(context = {}) {
+    // Keep the primary knight at the normal farthest spawn and place its
+    // partner in another distant, preferably non-adjacent corner. This uses
+    // the same spread policy as A-2 and B-10.
+    const positions = spreadSpawnPositions(context, 2, this.position);
+    const partnerPosition = positions.find((position) => position !== this.position)
+      || nodesOf(context).find((node) => node.id !== context.player && node.id !== this.position)?.id
+      || this.position;
+    return [spawnCommand("c3-second", "c3", partnerPosition, { role: "partner" })];
+  }
+  move(context = {}) {
+    const memory = this.memory(context); const commands = [];
+    const partner = (context.units || []).find((unit) => unit.unitId === "c3-second" && unit.alive !== false);
+    let partnerPosition = partner?.position;
+    if (!memory.spawned) {
+      const [spawn] = this.spawnUnits(context);
+      commands.push(spawn);
+      partnerPosition ??= spawn.position;
+      memory.spawned = true;
+    }
+    const turn = Number(context.turn || this.steps || 0);
+    if (!memory.enraged && memory.enragedUnit) memory.enraged = true;
+    if (turn >= 5 && !memory.enraged && !context.stunnedUnits?.size) {
+      const primaryEnraged = randomOf(context)() < .5;
+      memory.enraged = true; memory.enragedUnit = primaryEnraged ? "primary" : "c3-second";
+      commands.push({ type: "effect", effect: "c3-enrage", unitId: memory.enragedUnit, moveBudget: 4 });
+      const disappearingUnit = primaryEnraged ? "c3-second" : "primary";
+      commands.push({
+        type: "despawn",
+        unitId: disappearingUnit,
+        animation: "die",
+        // The two knight models expose different-length Die clips. Keep the
+        // unit visible until its complete clip has played, then remove it.
+        animationDuration: disappearingUnit === "primary" ? 2000 : 2700,
+        reason: "C-3 狂暴后另一名追猎者消失"
+      });
+    }
+    if (memory.enraged) {
+      const survivor = memory.enragedUnit;
+      const position = survivor === "primary" ? this.position : partnerPosition;
+      return [...commands, ...pathCommands(context, position, context.player, 4, survivor)];
+    }
+    commands.push(...pathCommands(context, this.position, context.player, 1));
+    if (partner) commands.push(...pathCommands(context, partner.position, context.player, 1, "c3-second"));
+    return commands;
+  }
+}
+
+export class C4Hunter extends AdvancedHunter {
+  get id() { return "c4"; }
+  get code() { return "C-4"; }
+  get name() { return "“三头犬”"; }
+  get description() { return "每回合沿路线移动3格；追上玩家后若玩家选择丢弃一件背包物品则不进入追猎并原地沉睡3回合"; }
+  movesThisTurn() { return 3; }
+  move(context = {}) {
+    const memory = this.memory(context); const position = Object.prototype.hasOwnProperty.call(context, "hunter") ? context.hunter : this.position;
+    if (position !== context.player && memory.itemDemandPending) memory.itemDemandPending = false;
+    if (position === context.player || Number(memory.sleepUntil || 0) >= Number(context.turn || 0)) return [];
+    return super.move(context);
+  }
+  attack(context = {}) {
+    const memory = this.memory(context);
+    if ((context.hunter ?? this.position) !== context.player || Number(memory.sleepUntil || 0) >= Number(context.turn || 0)) return [];
+    if (memory.itemDemandPending) return [];
+    memory.itemDemandPending = true;
+    return [{ type: "effect", effect: "c4-item-demand", nodeId: context.player, reason: "C-4 追上玩家并索要一个加工品" }];
+  }
+}
+
+export class C5Hunter extends AdvancedHunter {
+  get id() { return "c5"; }
+  get code() { return "C-5"; }
+  get name() { return "杰斯顿·威廉姆斯 杰斯顿"; }
+  get description() { return "杰斯顿不追猎玩家，与玩家从同一格出发；若杰斯顿比玩家先到达“险路尽头”或“险路小径”，视为玩家被追猎"; }
+  spawnPosition(context = {}) { return context.player || this.position; }
+  attack(context = {}) {
+    const memory = memoryOf(context);
+    return memory.c5JestonReachedTerminal && !memory.c5PlayerReachedTerminal
+      ? [{ type: "attack", target: context.player, trigger: "final-node" }]
+      : [];
+  }
+  move(context = {}) {
+    const memory = memoryOf(context);
+    if (isC5Terminal(context, nodeById(context, context.player))) memory.c5PlayerReachedTerminal = true;
+    if (isC5Terminal(context, nodeById(context, this.position))) memory.c5JestonReachedTerminal = true;
+    if (memory.c5PlayerReachedTerminal || memory.c5JestonReachedTerminal) return [];
+    const final = nearestC5Terminal(context, this.position);
+    const commands = final ? pathCommands(context, this.position, final.id, 1) : [];
+    for (const command of commands) {
+      if (command.type === "move" && isC5Terminal(context, nodeById(context, command.to))) {
+        memory.c5JestonReachedTerminal = true;
+        memory.c5JestonTerminal = command.to;
+        break;
+      }
+    }
+    return commands;
+  }
+}
+
 export class C6Hunter extends AdvancedHunter {
   get id() { return "c6"; }
   get code() { return "C-6"; }
@@ -443,12 +562,47 @@ export class C7Hunter extends AdvancedHunter {
   }
 }
 
+export class C8Hunter extends AdvancedHunter {
+  get id() { return "c8"; }
+  get code() { return "C-8"; }
+  get name() { return "火龙"; }
+  get description() { return "交替移动 · 地面追逐 / 八方向飞行"; }
+  animationFor(action, { mode = "01", flight = false } = {}) {
+    if (action === "move") return mode === "02" ? "b_move" : "move";
+    if (action === "idle") return mode === "02" ? "b_idle" : "idle";
+    if (action === "attack" && mode === "02") return "b_attack";
+    return action;
+  }
+  visualStateForTurn({ phase = 1 } = {}) {
+    const flight = this.steps > 0 && this.steps % 2 === 0;
+    const landing = flight;
+    const takeoff = !flight ? [{ animation: "takeoff", duration: 1450 }] : [];
+    const fall = landing ? [
+      { animation: "fall_start", duration: 650 },
+      { animation: "fall_loop", duration: 950, repeat: 2 },
+      { animation: "fall_end", duration: 1000 },
+    ] : [];
+    return {
+      phase, mode: flight ? "01" : "02", flight,
+      landing,
+      prelude: flight ? fall : takeoff,
+      preludeBefore: [],
+      preludeAfter: flight ? fall : takeoff,
+      transitionTiming: "after-move",
+    };
+  }
+  move(context = {}) {
+    if (this.steps % 2 === 1) return super.move({ ...context, moveBudget: 1 });
+    return flightMove(context, this.position);
+  }
+}
+
 export class B3Hunter extends AdvancedHunter {
   get id() { return "b3"; }
   get code() { return "B-3"; }
   get name() { return "“皇帝的利刃”，追猎者"; }
   get description() { return "每回合沿路线移动1格<br />每第3回合随机选择一个地块并在其周围12格覆盖“国度”，玩家处于国度地块内时无法使用加工品进行移动，且皇帝的利刃改为移动6格。"; }
-  move(context = {}) {
+  move(context = {}, { player } = context) {
     const memory = this.memory(context); const kingdom = new Set(memory.kingdomNodes || []);
     const turn = Number(context.turn || this.steps || 0);
     const commands = [];
@@ -466,7 +620,7 @@ export class B3Hunter extends AdvancedHunter {
     }
     // The player's current cell controls the bonus, regardless of where the
     // hunter starts or which cells it crosses during its movement.
-    const movementBudget = kingdom.has(context.player) ? 6 : 1;
+    const movementBudget = kingdom.has(player) ? 6 : 1;
     const suppliedBudget = Number(context.moveBudget);
     const configuredBudget = Number.isFinite(suppliedBudget) && suppliedBudget !== 1
       ? Math.min(movementBudget, Math.floor(suppliedBudget))
@@ -498,11 +652,39 @@ export class B3Hunter extends AdvancedHunter {
   }
 }
 
+export class B4Hunter extends AdvancedHunter {
+  get id() { return "b4"; }
+  get code() { return "B-4"; }
+  get name() { return "狂躁异质裂兽"; }
+  get description() { return "每回合沿路线移动4格；追上玩家后若玩家选择以当前编队阵容挑战16-12深埋地底常规模式则不进入追猎，挑战成功后狂躁异质裂兽从地图上消失"; }
+  movesThisTurn() { return 4; }
+  attack(context = {}) {
+    const rawPosition = Object.prototype.hasOwnProperty.call(context, "hunter") ? context.hunter : this.position;
+    const position = twistedDestination(context, rawPosition) || rawPosition;
+    const playerId = twistedDestination(context, context.player) || context.player;
+    if (!position || !playerId) return [];
+    const hunterNode = nodeById(context, position);
+    const playerNode = nodeById(context, playerId);
+    const facing = hunterNode && playerNode && Number(playerNode.column) !== Number(hunterNode.column)
+      ? (Number(playerNode.column) < Number(hunterNode.column) ? -1 : 1)
+      : null;
+    if (position !== playerId) return [];
+    const memory = memoryOf(context);
+    if (memory.b4ChallengePending) return [];
+    memory.b4ChallengePending = true;
+    return [{ type: "effect", effect: "b4-challenge-demand", target: context.player, ...(facing === null ? {} : { facing }) }];
+  }
+  move(context = {}) {
+    if ((context.hunter || this.position) === context.player || memoryOf(context).b4ChallengePending) return [];
+    return super.move(context);
+  }
+}
+
 export class B5Hunter extends AdvancedHunter {
   get id() { return "b5"; }
   get code() { return "B-5"; }
   get name() { return "无垠回荡克雷松"; }
-  get description() { return "每回合移动到场上随机一格；在高层级出现时获得额外能力：每次移动后在落点留下十字范围5格“花圃”地块，玩家进入花圃地块时，克雷松立即连续移动3次"; }
+  get description() { return "每回合随机移动到所在区域的一格。第4、5层每次移动后，会在落点留下十字形的5格花圃。玩家移动后的最终落点只要在已有花圃内，克雷松就立即连续随机移动3次。"; }
   attack(context = {}) {
     const position = context.hunter === undefined ? this.position : context.hunter;
     return position && position === context.player
@@ -510,13 +692,122 @@ export class B5Hunter extends AdvancedHunter {
       : [];
   }
   move(context = {}) {
-    const candidates = nodesOf(context).filter((node) => node.id !== this.position && !node.disabled && !node.blocked);
+    if (context.skipMovement) return [];
+    const layer = nodeById(context, this.position)?.mapLayer;
+    const candidates = nodesOf(context).filter((node) => node.mapLayer === layer
+      && node.id !== this.position && !node.disabled && !node.blocked);
     if (!candidates.length) return [];
     const target = candidates[Math.floor(randomOf(context)() * candidates.length)];
     const commands = [{ type: "move", from: this.position, to: target.id, mode: "random-global", random: true, ignorePath: true, consumeMove: true }];
     const flowerbed = cressonFlowerbedCommand(nodesOf(context), target.id, context.floor);
     if (flowerbed) commands.push(flowerbed);
     return commands;
+  }
+}
+
+export class B6Hunter extends AdvancedHunter {
+  get id() { return "b6"; }
+  get code() { return "B-6"; }
+  get name() { return "伊莎玛拉，腐化之心"; }
+  get description() { return "变身前不移动。伊莎玛拉之泪有80%概率出现在距玩家曼哈顿距离3以内的节点，20%概率出现在更远处。3回合内未抵达泪滴则变身，及时抵达可阻止变身，并在2回合后重新标记。变身后每回合沿路线移动1格，玩家处于周围20格范围内会被追猎。"; }
+  spawnPosition() { return null; }
+  initialCommands(context = {}, turn = 0) {
+    const memory = this.memory(context);
+    if (memory.enraged || memory.summonNode) return [];
+    const candidates = nodesOf(context).filter((node) => node.id !== context.player && !node.disabled && !node.blocked);
+    const player = nodeById(context, context.player);
+    const nearby = [];
+    const distant = [];
+    for (const node of candidates) {
+      const distance = player ? Math.abs(node.row - player.row) + Math.abs(node.column - player.column) : Infinity;
+      (distance <= 3 ? nearby : distant).push(node);
+    }
+    const random = randomOf(context);
+    const pool = nearby.length && distant.length ? (random() < .8 ? nearby : distant) : candidates;
+    const target = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+    memory.b6Initialized = true;
+    if (!target) return [];
+    memory.summonNode = target.id; memory.summonUntil = Number(turn) + 3;
+    return [{ type: "effect", effect: "summon", summonId: "b6-summon", nodeId: target.id, expiresTurn: memory.summonUntil }];
+  }
+  visualStateForTurn({ phase = 1, mode = "01", plannedMoveCount = 0, transformed = false } = {}) {
+    return { phase, mode, plannedMoveCount, transformed, prelude: [] };
+  }
+  animationFor(action, { transformed = false } = {}) {
+    if (!transformed) return action;
+    return ({ idle: "idle_02", attack: "attack_02", move: "move_02" })[action] || action;
+  }
+  resolveArrival(context = {}) {
+    const memory = this.memory(context);
+    if (memory.enraged || !memory.summonNode) return [];
+    const start = context.playerPath?.[0] || context.playerPrevious;
+    if (context.player !== memory.summonNode && !(context.playerMoved && start === memory.summonNode)) return [];
+    const nodeId = memory.summonNode;
+    const turn = Number(context.turn ?? this.steps);
+    memory.b6Initialized = true; memory.summonNode = null; memory.peaceUntil = turn + 2;
+    return [
+      { type: "effect", effect: "summon-clear", summonId: "b6-summon", nodeId, reason: "伊莎玛拉之泪已被玩家抵达，变身被阻止" },
+      { type: "effect", effect: "b6-peace", turns: 2, until: memory.peaceUntil },
+    ];
+  }
+  move(context = {}) {
+    const memory = this.memory(context); const commands = [];
+    const turn = Number(context.turn ?? this.steps);
+    if (memory.enraged) return pathCommands(context, this.position, context.player, 1);
+    if (memory.summonNode || memory.peaceUntil != null) memory.b6Initialized = true;
+    if (!memory.b6Initialized && !memory.summonNode) commands.push(...this.initialCommands(context, Math.max(0, turn - 1)));
+    const peaceActive = memory.peaceUntil != null && Number(memory.peaceUntil) >= turn;
+    if (!memory.summonNode && !peaceActive) commands.push(...this.initialCommands(context, turn));
+    // A player action only checks its two endpoints. Passing through a summon
+    // on an intermediate node does not count as stepping on it; the current
+    // player position is the post-action endpoint (including a tunnel exit).
+    const arrived = this.resolveArrival(context);
+    if (arrived.length) commands.push(...arrived);
+    else if (memory.summonNode && turn >= Number(memory.summonUntil || 0)) {
+      const summonNode = memory.summonNode;
+      memory.summonNode = null; memory.enraged = true; memory.b6MonsterNode = summonNode;
+      commands.push({ type: "effect", effect: "b6-transform", nodeId: summonNode, attackRange: 20 });
+      commands.unshift({ type: "effect", effect: "summon-clear", summonId: "b6-summon", nodeId: summonNode, reason: "B-6 召唤物倒计时结束" });
+    }
+    return commands;
+  }
+  attack(context = {}) {
+    const memory = this.memory(context);
+    if (Number(memory.peaceUntil || 0) >= Number(context.turn || 0)) return [];
+    if (!memory.enraged) return [];
+    const position = context.hunter ?? this.position;
+    const nodeIds = fixedTwentyNodeRange(context, position).map((node) => node.id);
+    return nodeIds.includes(context.player)
+      ? [{ type: "attack", target: context.player, trigger: "b6-wide-range", range: 20, rangeType: "node-set", rangeNodeIds: nodeIds }]
+      : [];
+  }
+}
+
+export class B7Hunter extends AdvancedHunter {
+  get id() { return "b7"; }
+  get code() { return "B-7"; }
+  get name() { return "安纳斯塔西奥，赎罪者"; }
+  get description() { return "每回合可使用加工品“气垫底座”进行移动"; }
+  move(context = {}) {
+    const moves = mimicArtifactMoveCommands(context, this.position, "m05", "primary", "B-7", {
+      consumeArtifact: false, targetPreference: "geometry"
+    });
+    return moves.some((command) => command.type === "move")
+      ? [{ type: "use-item", itemId: "m05", automatic: true, consume: false, reason: "B-7 使用气垫底座" }, ...moves]
+      : moves;
+  }
+}
+
+export class B9Hunter extends AdvancedHunter {
+  get id() { return "b9"; }
+  get code() { return "B-9"; }
+  get name() { return "“剧团喉舌”"; }
+  get description() { return "每回合沿路线移动1格。玩家位移须包含与喉舌预告的下一步相反的分量，斜向也可，否则触发追猎。原地行动时喉舌多走1步。本能的召唤生效时，喉舌改追诱饵，丝线限制暂停。"; }
+  move(context = {}) {
+    if (context.skipMovement) return [];
+    const path = context.threadPath ?? pathBetween(context, this.position, context.player);
+    const moveBudget = !context.skipPlayerTurn && context.playerMoved === false ? 2 : 1;
+    return super.move({ ...context, path, moveBudget });
   }
 }
 
@@ -541,11 +832,11 @@ export class B10Hunter extends AdvancedHunter {
     const liveUnitIds = new Set((context.units || []).filter((unit) => unit?.alive !== false).map((unit) => unit.unitId));
     // `turn` is the number of completed hunter actions.  The season wording
     // says "after two/four rounds", so companions appear on actions 3 and 5.
-    if (turn >= 3 && !memory.b10ZaoSpawned && !liveUnitIds.has("b10-zao")) {
+    if (!context.primaryStunned && turn >= 3 && !memory.b10ZaoSpawned && !liveUnitIds.has("b10-zao")) {
       const spawn = this.spawnCompanion(context, "b10-zao", "枣大刀");
       if (spawn) { commands.push(spawn); memory.b10ZaoSpawned = true; }
     }
-    if (turn >= 5 && !memory.b10YuSpawned && !liveUnitIds.has("b10-yu")) {
+    if (!context.primaryStunned && turn >= 5 && !memory.b10YuSpawned && !liveUnitIds.has("b10-yu")) {
       const spawn = this.spawnCompanion(context, "b10-yu", "玉双剑");
       if (spawn) { commands.push(spawn); memory.b10YuSpawned = true; }
     }
@@ -578,21 +869,288 @@ export class A1Hunter extends AdvancedHunter {
   move(context = {}) { return straightReachableCommands(context, this.position, "primary"); }
 }
 
-export function a4FootBlockers({ nodes = [], mapEffects = [] }, stonePositions) {
-  const locks = mapEffects.filter((effect) => effect.effect === "floor-lock");
-  return new Set([...stonePositions, ...nodes.filter((node) => node.disabled || node.blocked
-    || locks.some((effect) => floorLockCovers(effect, node)))
-    .map((node) => node.id)]);
+export class A2Hunter extends AdvancedHunter {
+  get id() { return "a2"; }
+  get code() { return "A-2"; }
+  get name() { return "哈兰杜汗，大地之鞭、路加萨尔古斯，历法之王 双王"; }
+  get displayName() { return "双王"; }
+  get description() { return "哈拉杜汗，大地之鞭/路加萨尔古斯，历法之王：每回合沿路线移动1格；第2回合开始，偶数回合红王炮击黄王周围20格地块，奇数回合黄王炮击红王周围20格地块；被炮击命中视为被追猎"; }
+  spawnUnits(context = {}) {
+    const memory = this.memory(context);
+    // The red king always opens on the first player action.  The initial
+    // spawn is deliberately quiet; its first skill release is scheduled by
+    // the first hunter turn, then the two kings alternate thereafter.
+    if (!memory.activeUnit) memory.activeUnit = "primary";
+    memory.a2Initialized = true;
+    memory.a2OpeningPending = false;
+    // Keep the primary unit at its normal farthest spawn and place the
+    // second king in another distant corner whenever the map provides one.
+    // This mirrors B-10's initial multi-unit setup, so A-2 is never shown as
+    // a single hunter for the first turn.
+    const positions = spreadSpawnPositions(context, 2, this.position);
+    const extraPosition = positions.find((position) => position !== this.position)
+      || nodesOf(context).find((node) => node.id !== context.player && node.id !== this.position)?.id
+      || this.position;
+    return [spawnCommand("a2-second", "a2", extraPosition, { role: "second-king" })];
+  }
+
+  a2TurnUnits(context = {}) {
+    const memory = this.memory(context);
+    const second = (context.units || []).find((unit) => unit.unitId === "a2-second" && unit.alive !== false);
+    if (!memory.activeUnit) {
+      memory.activeUnit = "primary";
+      memory.a2Initialized = true;
+    }
+    let activeUnit = memory.activeUnit === "a2-second" && second ? "a2-second" : "primary";
+    const primaryAlive = (context.units || []).some((unit) => unit.unitId === "primary" && unit.alive !== false)
+      || Boolean(context.hunter || this.position);
+    if (activeUnit === "primary" && !primaryAlive && second) activeUnit = "a2-second";
+    const oppositeUnit = activeUnit === "primary" ? (second ? "a2-second" : "primary") : (primaryAlive ? "primary" : "a2-second");
+    return { activeUnit, actingUnit: memory.a2Started ? oppositeUnit : activeUnit };
+  }
+
+  unitPosition(context, unitId) {
+    if (unitId === "primary") return context.hunter || this.position;
+    return (context.units || []).find((unit) => unit.unitId === unitId && unit.alive !== false)?.position || null;
+  }
+
+  skillAnimation(unitId, phase) {
+    if (unitId === "a2-second") return `skill_2_${phase}`;
+    return phase === "begin" ? "skill_begin" : phase === "end" ? "skill_end" : "skill_loop";
+  }
+
+  planTurn(context = {}, movementContext = context) {
+    const memory = this.memory(context);
+    const { activeUnit, actingUnit } = this.a2TurnUnits(context);
+    const commands = [];
+    if (memory.a2RangeVisible && context.stunnedUnits?.has(activeUnit)) {
+      const actingPosition = this.unitPosition(context, actingUnit);
+      return [
+        ...pathCommands(movementContext, actingPosition, movementContext.player, context.moveBudget ?? 1, actingUnit),
+        { type: "animation", unitId: actingUnit, phase: "hold" },
+      ];
+    }
+    if (memory.a2Started) {
+      commands.push(
+        { type: "animation", unitId: activeUnit, phase: "end", animation: this.skillAnimation(activeUnit, "end") },
+        ...this.attack(context),
+        { type: "animation", unitId: activeUnit, phase: "idle", animation: "idle" },
+      );
+    }
+    const actingPosition = this.unitPosition(context, actingUnit);
+    commands.push(...pathCommands(movementContext, actingPosition, movementContext.player, context.moveBudget ?? 1, actingUnit));
+    const rangeCenter = this.unitPosition(context, actingUnit === "primary" ? "a2-second" : "primary");
+    const rangeNodeIds = actingPosition && rangeCenter
+      ? fixedTwentyNodeRange(context, rangeCenter).map((node) => node.id) : [];
+    if (rangeNodeIds.length) commands.push({ type: "warning", unitId: actingUnit, rangeCenter, rangeNodeIds });
+    commands.push(
+      { type: "animation", unitId: actingUnit, phase: "begin", animation: this.skillAnimation(actingUnit, "begin") },
+      { type: "animation", unitId: actingUnit, phase: "loop", animation: this.skillAnimation(actingUnit, "loop"), loop: true },
+    );
+    memory.lastActiveUnit = memory.a2Started ? activeUnit : null;
+    memory.lastActingUnit = actingUnit;
+    memory.a2Started = true;
+    memory.activeUnit = actingUnit;
+    memory.a2OpeningPending = false;
+    return commands;
+  }
+
+  move(context = {}) {
+    const memory = this.memory(context); const commands = [];
+    if (!memory.spawned) { memory.spawned = true; commands.push(...this.spawnUnits(context)); }
+    const sequence = this.a2TurnUnits(context);
+    const position = this.unitPosition(context, sequence.actingUnit);
+    if (!position) return commands;
+    return [...commands, ...pathCommands(context, position, context.player, 1, sequence.actingUnit)];
+  }
+  attack(context = {}) {
+    const memory = this.memory(context);
+    const unitId = memory.activeUnit;
+    if (!memory.a2Started || !memory.a2RangeVisible || !this.unitPosition(context, unitId)
+      || !memory.a2RangeNodeIds?.includes(context.player)) return [];
+    return [{ type: "attack", unitId, target: context.player, trigger: "twin-king-cannon-hit" }];
+  }
 }
 
-export function a4PlayerTrapped(context, blocked) {
-  if (!nodeById(context, context.player)) return false;
-  return !(context.edges || []).some(([from, to]) => {
-    const next = from === context.player ? to : to === context.player ? from : null;
-    if (!next || next === context.player || !nodeById(context, next) || blocked.has(next)) return false;
-    const portalLanding = twistedDestination(context, next);
-    return !portalLanding || !blocked.has(portalLanding);
-  });
+export class A3Hunter extends AdvancedHunter {
+  get id() { return "a3"; }
+  get code() { return "A-3"; }
+  get name() { return "“岁”"; }
+  get description() { return "岁躯：不移动，不在场；标记玩家所在格后，等待1、2或3回合踩下，概率分别为20%、60%、20%；玩家处于周围20格内视为被追猎"; }
+  spawnPosition() { return null; }
+  visualStateForTurn({ phase = 1, turn = this.steps + 1, memory = {} } = {}) {
+    const ending = Boolean(memory.artilleryEnding);
+    const beginning = Boolean(!ending && memory.artilleryFired && Number(memory.artilleryFiredTurn) === Number(turn));
+    return {
+      phase,
+      mode: "01",
+      artilleryFiring: beginning,
+      artilleryEnding: ending,
+      preludeBefore: beginning
+        ? [{ animation: "skill_begin_a", duration: 1020 }]
+        : ending ? [{ animation: "skill_end_a", duration: 1020 }] : [],
+    };
+  }
+  animationFor(action, visual = {}) {
+    if (visual.artilleryEnding) return "idle";
+    if (visual.artilleryFiring) return "skill_idle_a";
+    if (action === "attack") return "idle";
+    return action;
+  }
+  move(context = {}) {
+    const memory = this.memory(context); const commands = [];
+    const turn = Number(context.turn || 0);
+    if (memory.artilleryFired && turn > Number(memory.artilleryFiredTurn || 0)) {
+      commands.push({ type: "effect", effect: "a3-lift" });
+      memory.artilleryFiredTurn = turn;
+      memory.artilleryTarget = null;
+      memory.artilleryDue = 0;
+      memory.artilleryEnding = true;
+    }
+    if (!memory.artilleryTarget) {
+      memory.artilleryTarget = context.player;
+      const roll = randomOf(context)();
+      memory.artilleryDelay = roll < .2 ? 1 : roll < .8 ? 2 : 3;
+      memory.artilleryDue = turn + memory.artilleryDelay;
+      commands.push({ type: "effect", effect: "artillery-lock", nodeId: context.player, nodeIds: fixedTwentyNodeRange(context, context.player).map((node) => node.id), dueTurn: memory.artilleryDue, expiresTurn: memory.artilleryDue - 1 });
+    }
+    if (memory.artilleryTarget && !memory.artilleryFired && turn >= Number(memory.artilleryDue || 0)) {
+      memory.artilleryFired = true;
+      memory.artilleryFiredTurn = turn;
+      const center = nodeById(context, memory.artilleryTarget);
+      const rangeNodes = center ? fixedTwentyNodeRange(context, memory.artilleryTarget) : [];
+      const nodeIds = rangeNodes.map((node) => node.id);
+      commands.push({ type: "effect", effect: "artillery-impact", nodeId: memory.artilleryTarget, nodeIds, anchor: "node-set", expiresTurn: turn });
+    commands.push({ type: "attack", target: context.player, rangeCenter: memory.artilleryTarget, range: 20, rangeType: "node-set", rangeNodeIds: nodeIds, rangeCells: nodeIds.length, trigger: nodeIds.includes(context.player) ? "a3-artillery" : "a3-artillery-warning", effect: "city-defense-artillery", duration: 540 });
+    }
+    return commands;
+  }
+  attack() { return []; }
+}
+
+export function a4FootBlockers({ nodes = [] }, stonePositions) {
+  return new Set([...stonePositions, ...nodes.filter((node) => node.disabled || node.blocked).map((node) => node.id)]);
+}
+
+export function a4BoardCells(map, { layer = "main", rowOffset = 0, columnOffset = 0 } = {}) {
+  if (!map?.nodes?.length) return [];
+  const rows = map.rows ?? Math.max(...map.nodes.map(({ row }) => row));
+  const columns = map.columns ?? Math.max(...map.nodes.map(({ column }) => column));
+  return mapGridCells({ ...map, rows, columns }).map((cell) => ({
+    ...cell,
+    id: cell.node?.id ?? `a4-cell:${layer}:${map.id ?? ""}:${cell.key}`,
+    layer,
+    row: cell.row + rowOffset,
+    column: cell.column + columnOffset,
+    key: `${cell.row + rowOffset}:${cell.column + columnOffset}`,
+  }));
+}
+
+const A4_CARDINAL_OFFSETS = [[-1, 0], [0, -1], [0, 1], [1, 0]];
+
+export class A4Hunter extends AdvancedHunter {
+  get id() { return "a4"; }
+  get code() { return "A-4"; }
+  get name() { return "“望”"; }
+  get description() { return "不移动；每回合在玩家的相邻空格随机部署一颗“瑕”，使用加工品移动时部署两颗。地图内没有路径的空格也能落子。玩家上下左右所有地图内邻格被棋子占满时触发追猎，内圈需四颗，边缘需三颗，角落需两颗。"; }
+  spawnPosition(context = {}) { return null; }
+  // A-4 has no body and therefore no setup-time unit. Stones are created only
+  // after the player has actually entered one or more new nodes.
+  spawnUnits() { return []; }
+  move(context = {}) {
+    if (!context.playerMoved) return [];
+
+    const cells = context.a4Cells ?? a4BoardCells(context);
+    const cellsById = new Map(cells.map((cell) => [cell.id, cell]));
+    const playerCell = cellsById.get(context.player);
+    if (!playerCell) return [];
+    const cellsByCoordinate = new Map(cells.map((cell) => [`${cell.layer}:${cell.key}`, cell]));
+    const cardinalNeighbors = ({ layer, row, column }) => A4_CARDINAL_OFFSETS
+      .map(([dr, dc]) => cellsByCoordinate.get(`${layer}:${row + dr}:${column + dc}`))
+      .filter(Boolean);
+    const playerNeighbors = cardinalNeighbors(playerCell);
+    const liveUnits = (context.units || []).filter((unit) => unit?.alive !== false && unit.position);
+    const stones = liveUnits.filter((unit) => unit.hunterId === "a4-pawn" && cellsById.has(unit.position));
+    const stonePositions = new Set(stones.map((stone) => stone.position));
+    const occupiedPositions = new Set([context.player, ...liveUnits.map((unit) => unit.position)]);
+    // One completed player action creates one stone. `playerPath` may contain
+    // several graph nodes because a click can travel a multi-node shortest
+    // route, but those intermediate nodes are not separate A-4 actions.
+    const playerPath = Array.isArray(context.playerPath) ? context.playerPath : [];
+    const pathNodeIds = new Set(playerPath);
+    // The starting node is now vacant after a one-step move and is one of the
+    // four valid neighbours of the destination. It must remain a legal drop
+    // location; only intermediate path nodes other than the start stay out of
+    // the candidate set.
+    const playerStart = playerPath[0] || context.playerPrevious || null;
+    const commands = [];
+    const turn = context.turn || this.steps || 1;
+    let spawnIndex = 0;
+
+    const candidates = playerNeighbors.filter((node) =>
+      !stonePositions.has(node.id)
+      && !occupiedPositions.has(node.id)
+      && (!pathNodeIds.has(node.id) || node.id === playerStart)
+    );
+    const dropCount = context.playerItemUse ? 2 : 1;
+    for (let dropIndex = 0; dropIndex < dropCount && candidates.length; dropIndex += 1) {
+      const target = candidates[Math.min(candidates.length - 1, Math.floor(randomOf(context)() * candidates.length))];
+      if (!target) break;
+      const unitId = `a4-pawn-${turn}-${spawnIndex}`;
+      spawnIndex += 1;
+      stonePositions.add(target.id);
+      occupiedPositions.add(target.id);
+      candidates.splice(candidates.indexOf(target), 1);
+      commands.push(spawnCommand(unitId, "a4-pawn", target.id, {
+        stationary: true,
+        surroundedKills: true,
+      }));
+    }
+    if (!spawnIndex) commands.push({ type: "effect", effect: "a4-placement-unavailable" });
+
+    // A stone on an empty map cell shares liberties with the same four grid
+    // neighbors as a stone on a road node.
+    const otherOccupied = new Set(liveUnits
+      .filter((unit) => unit.hunterId !== "a4-pawn")
+      .map((unit) => unit.position));
+    const remainingStones = new Set(stonePositions);
+    const captured = [];
+    const visitedStones = new Set();
+    for (const seed of stonePositions) {
+      if (visitedStones.has(seed)) continue;
+      const group = [];
+      const liberties = new Set();
+      const queue = [seed];
+      visitedStones.add(seed);
+      while (queue.length) {
+        const current = queue.pop();
+        group.push(current);
+        for (const { id: adjacent } of cardinalNeighbors(cellsById.get(current))) {
+          if (stonePositions.has(adjacent)) {
+            if (!visitedStones.has(adjacent)) { visitedStones.add(adjacent); queue.push(adjacent); }
+          } else if (adjacent !== context.player && !otherOccupied.has(adjacent)) {
+            liberties.add(adjacent);
+          }
+        }
+      }
+      if (liberties.size) continue;
+      for (const position of group) remainingStones.delete(position);
+      for (const stone of stones.filter((candidate) => group.includes(candidate.position))) {
+        captured.push(stone.unitId);
+      }
+      for (const command of commands) {
+        if (command.type === "spawn" && group.includes(command.position)) captured.push(command.unitId);
+      }
+    }
+    for (const unitId of new Set(captured)) {
+      commands.push({ type: "despawn", unitId, reason: "A-4 棋子失去所有气，被提" });
+    }
+
+    if (playerNeighbors.length && playerNeighbors.every(({ id }) => remainingStones.has(id))) {
+      commands.push({ type: "attack", target: context.player, trigger: "a4-surrounded" });
+    }
+    return commands;
+  }
 }
 
 export class A5Hunter extends AdvancedHunter {
@@ -607,11 +1165,11 @@ export class A5Hunter extends AdvancedHunter {
     if (hunter && player && (hunter.row === player.row || hunter.column === player.column)) return [{ type: "attack", target: context.player, trigger: "same-row-or-column", lethal: true }];
     return [];
   }
-  move(context = {}) {
+  move(context = {}, attackContext = context) {
     // The player acts before A-5. If the player enters its same-row or
     // same-column attack lane, resolve the lethal attack and keep A-5 in
     // place for this turn instead of moving afterward.
-    if (this.attack(context).length) return [];
+    if (this.attack(attackContext).length) return [];
     return super.move(context);
   }
 }
@@ -620,7 +1178,7 @@ export class A6Hunter extends AdvancedHunter {
   get id() { return "a6"; }
   get code() { return "A-6"; }
   get name() { return "“阿米娅”，炉芯终曲"; }
-  get description() { return "不移动；第5回合开始后，每回合从左至右依次封印一列地块；玩家进入被封印的地块时视为被追猎"; }
+  get description() { return "原地行动。从第5回合起，每回合从左至右封印一列节点。玩家脚下的节点被封印，或玩家进入已封印的节点时，立即触发追猎。"; }
   spawnPosition(context = {}) {
     const nodes = nodesOf(context); const maxColumn = Math.max(...nodes.map((node) => Number(node.column || 0)), 0); const rows = nodes.map((node) => Number(node.row || 0)); const middle = (Math.min(...rows) + Math.max(...rows)) / 2;
     return nodes.filter((node) => Number(node.column) === maxColumn).sort((a, b) => Math.abs(a.row - middle) - Math.abs(b.row - middle))[0]?.id || this.position;
@@ -648,8 +1206,20 @@ export class A7Hunter extends AdvancedHunter {
   }
 }
 
+export class A8Hunter extends AdvancedHunter {
+  get id() { return "a8"; }
+  get code() { return "A-8"; }
+  get name() { return "拟态机械"; }
+  get description() { return "每回合沿路线移动1格；玩家使用加工品移动时，拟态机械可以使用相同的加工品移动"; }
+  move(context = {}) {
+    const artifact = context.mimicArtifact || context.playerItemUse;
+    return artifact ? mimicArtifactMoveCommands(context, this.position, artifact, "primary", "A-8")
+      : pathCommands(context, this.position, context.player, 1);
+  }
+}
+
 export function mimicArtifactMoveCommands(context, position, artifact, unitId = "primary", source = "A-8", { consumeArtifact = true, targetPreference = "player", excludedNodeIds = [], stolen = false, remainingUses } = {}) {
-  if (!artifact) return [];
+  if (!artifact || context.skipMovement) return [];
   const current = nodeById(context, position);
   if (!current) return [];
   const definition = MOVEMENT_ARTIFACTS.find((item) => item.id === artifact);
@@ -668,10 +1238,104 @@ export function mimicArtifactMoveCommands(context, position, artifact, unitId = 
   const distance = Math.max(Math.abs(Number(target.row ?? 0) - Number(current.row ?? 0)), Math.abs(Number(target.column ?? 0) - Number(current.column ?? 0)));
   return [
     ...(consumeArtifact ? [{ type: "use-item", itemId: artifact, mimic: true, consume: false, bonus: definition.bonus, reason: `${source} 复制加工品 ${artifact}` }] : []),
-    { type: "move", from: position, to: target.id, unitId, mode: `mimic-${artifact}`, ...(artifact === "m07" && targetPreference !== "geometry" ? { random: true } : {}), ignorePath: true, range: distance, consumeMove: true, artifactId: artifact, ...(convertToShop ? { convertTo: "shop" } : {}) },
+    { type: "move", from: position, to: target.id, unitId, mode: `mimic-${artifact}`, ...(artifact === "m07" ? { random: true } : {}), ignorePath: true, range: distance, consumeMove: true, artifactId: artifact, ...(convertToShop ? { convertTo: "shop" } : {}) },
   ];
 }
 
+export class A9Hunter extends AdvancedHunter {
+  get id() { return "a9"; }
+  get code() { return "A-9"; }
+  get name() { return "熔戈者，护王余火"; }
+  get description() { return "一步追逐；封印玩家经过的位置，并在每次移动前后位置间形成直线火墙，穿越火墙会强制追猎"; }
+  move(context = {}) {
+    const commands = pathCommands(context, this.position, context.player, 1); const memory = this.memory(context);
+    const { trail, wallEdges } = extendFirewallTrail(memory.burnedTrail || memory.burnedNodes || [], context.playerPath || []);
+    memory.burnedTrail = trail;
+    memory.burnedNodes = [...new Set([...(memory.burnedNodes || []), ...trail])];
+    memory.firewallEdges = wallEdges;
+    if (memory.burnedNodes.length) commands.push({
+      type: "effect", effect: "flame-mark", nodeIds: memory.burnedNodes,
+      wallEdges, blockItemPath: true, persistent: true,
+    });
+    return commands;
+  }
+}
+
+export class A10Hunter extends AdvancedHunter {
+  get id() { return "a10"; }
+  get code() { return "A-10"; }
+  get name() { return "玻利瓦尔，症结之核"; }
+  get description() { return "不移动；第4回合结束后，锁定玩家所在的地块；第5回合开始后对被锁定的地块释放“灾厄之口”，光束波及范围每回合扩大一圈；玩家进入被波及的地块时视为被追猎"; }
+  movesThisTurn() { return 0; }
+  rangeNodeIds(context, centerId, radius) {
+    const center = nodeById(context, centerId);
+    if (!center) return [];
+    if (radius <= 0) return [centerId];
+    return nodesOf(context).filter((node) => {
+      const rowDistance = Number(node.row) - Number(center.row);
+      const columnDistance = Number(node.column) - Number(center.column);
+      return Number.isFinite(rowDistance) && Number.isFinite(columnDistance)
+        && (Math.abs(rowDistance) + Math.abs(columnDistance)) <= (radius + 1e-9);
+    }).map((node) => node.id);
+  }
+  move(context = {}) {
+    const memory = this.memory(context);
+    if (memory.bolivarAirborne) {
+      const sealedRadius = Math.max(0, Number(memory.ultimateWarningRadius ?? 0));
+      const sealedNodeIds = this.rangeNodeIds(context, memory.ultimateNode, sealedRadius);
+      memory.ultimateSealedRadius = Math.max(Number(memory.ultimateSealedRadius ?? -1), sealedRadius);
+      memory.ultimateSealedNodeIds = [...new Set([...(memory.ultimateSealedNodeIds || []), ...sealedNodeIds])];
+      const warningRadius = sealedRadius + 1;
+      const warningNodeIds = this.rangeNodeIds(context, memory.ultimateNode, warningRadius);
+      memory.ultimateWarningRadius = warningRadius;
+      memory.ultimateWarningNodeIds = warningNodeIds;
+      return [
+        { type: "effect", effect: "bolivar-seal", nodeId: memory.ultimateNode, radius: memory.ultimateSealedRadius, nodeIds: memory.ultimateSealedNodeIds, lethal: true },
+        { type: "effect", effect: "bolivar-warning", nodeId: memory.ultimateNode, radius: warningRadius, nodeIds: warningNodeIds, lethal: false },
+      ];
+    }
+    const commands = [];
+    if (this.steps >= 4 && !memory.bolivarTakeoffPending) {
+      memory.ultimateNode = context.player;
+      memory.ultimateRadius = 0;
+      memory.ultimateWarningRadius = 0;
+      memory.ultimateWarningNodeIds = this.rangeNodeIds(context, memory.ultimateNode, 0);
+      memory.ultimateSealedRadius = -1;
+      memory.ultimateSealedNodeIds = [];
+      memory.bolivarTakeoffPending = true;
+      commands.push(
+        { type: "effect", effect: "bolivar-warning", nodeId: memory.ultimateNode, radius: 0, nodeIds: memory.ultimateWarningNodeIds, lethal: false },
+        { type: "effect", effect: "bolivar-takeoff", animation: "a_skill_1_begin", animationDuration: 2400 },
+      );
+    }
+    return commands;
+  }
+  attack(context = {}) {
+    const memory = this.memory(context);
+    if (!memory.bolivarAirborne || !memory.ultimateNode) return super.attack(context);
+    const center = nodeById(context, memory.ultimateNode);
+    const player = nodeById(context, context.player);
+    if (!center || !player) return [];
+    const sealedNodeIds = memory.ultimateSealedNodeIds || this.rangeNodeIds(context, memory.ultimateNode, Number(memory.ultimateSealedRadius ?? -1));
+    return sealedNodeIds.includes(context.player)
+      ? [{ type: "attack", target: context.player, trigger: "bolivar-seal-ring", radius: memory.ultimateSealedRadius }]
+      : [];
+  }
+}
+
+export class SHunter extends AdvancedHunter {
+  get id() { return "s"; }
+  get code() { return "S"; }
+  get name() { return "侵入式调用"; }
+  get description() { return "从远角持续直线追向玩家脚底，入侵期间停用道具与加工品。抓取开始动画播放后，倒计时 5 秒触发追猎。玩家逃离会依次播放抓取结束与愤怒，再恢复追逐。右侧按钮或空格可切换追逐减速（−98%）。"; }
+  movesThisTurn() { return 0; }
+  move() { return []; }
+  attack() { return []; }
+}
+
 export const ADVANCED_HUNTER_CLASSES = Object.freeze([
-  C6Hunter, C7Hunter, B3Hunter, B5Hunter, B10Hunter, A1Hunter, A5Hunter, A6Hunter, A7Hunter
+  C2Hunter, C3Hunter, C4Hunter, C5Hunter, C6Hunter, C7Hunter, C8Hunter,
+  B3Hunter, B4Hunter, B5Hunter, B6Hunter, B7Hunter, B9Hunter, B10Hunter,
+  A1Hunter, A2Hunter, A3Hunter, A4Hunter, A5Hunter, A6Hunter, A7Hunter, A8Hunter, A9Hunter, A10Hunter,
+  SHunter
 ]);

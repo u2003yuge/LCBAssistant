@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, extname, basename, resolve } from "node:path";
+import { removeFlatSpriteBackground } from "../ui/sprite-background.mjs";
 import { applySpriteOutline, alphaHysteresisMaskFromRgba, applyCentroidScaledOutline, applyInteriorRegionOutline, applyMotionGatedAlphaMedian, applyPureDistanceOutline, applyUniformDistanceOutline, applyWhiteOutline, buildOpacityMotionSupport, clearAlphaAtOrBelow, clearAlphaOutsideBlackContour, clearAlphaOutsideDarkContour, connectedAlphaSupportMaskFromRgba, endpointConsensusWindowMask, motionGatedMaskMedian, normalizeAlphaBand, opaqueMaskFromRgba, outerContourBoundaryMaskFromRgba, persistentTransparentMaskFromAlpha, removeSmallMaskComponents, resolveOutlineOptions, stabilizeAlphaSeedState, stabilizeSmallHoleComponents, stabilizeSmallMaskComponents, temporalMask } from "./outline-distance.mjs";
 
 export function normalizeAssetId(value, fallback = "asset") {
@@ -608,6 +609,7 @@ async function processRawAsset(input, temporary, info, options, animated) {
       const frameData = Buffer.from(data);
       if (options.profile === "sprite-import") {
         frameCount++;
+        removeFlatSpriteBackground(frameData, info.width, info.height);
         await writeFrame(encoder.stdin, applySpriteOutline(frameData, info.width, info.height, options.radius));
         continue;
       }

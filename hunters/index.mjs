@@ -3,8 +3,8 @@ import { ChargerHunter } from "./ChargerHunter.mjs";
 import { KnightHunter } from "./KnightHunter.mjs";
 import { DiceHunter } from "./DiceHunter.mjs";
 import { JetHunter } from "./JetHunter.mjs";
-import { ADVANCED_HUNTER_CLASSES } from "./AdvancedHunters.mjs";
-import { ROSTER_HUNTER_CLASSES } from "./RosterHunter.mjs";
+import { ADVANCED_HUNTER_CLASSES } from "./AdvancedHunters.mjs?v=20261207-a4-square-surround";
+import { ROSTER_HUNTER_CLASSES } from "./RosterHunter.mjs?v=20261206-summoner-opening";
 
 export const HUNTER_CLASSES = [ProtoHunter, ChargerHunter, KnightHunter, DiceHunter, JetHunter, ...ADVANCED_HUNTER_CLASSES, ...ROSTER_HUNTER_CLASSES];
 export const PENDING_NAME_CODES = Object.freeze(new Set([

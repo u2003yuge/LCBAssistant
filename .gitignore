@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 node_modules/
 release/
+release-*/
+release-new/
 dist/
 desktop/bin/*.exe
 desktop/bin/lcb-paddleocr-recognizer/

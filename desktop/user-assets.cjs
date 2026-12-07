@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const IMPORTED_CLIP = /^user-imports\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/(\d+\.webm)$/;
 
 function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
@@ -13,6 +14,35 @@ function writeJson(file, value) {
     fs.writeFileSync(temp, JSON.stringify(value), "utf8");
     fs.renameSync(temp, file);
   } finally { fs.rmSync(temp, { force: true }); }
+}
+
+function referencedClips(overlay) {
+  const referenced = new Set();
+  for (const collection of ["operators", "enemies"]) {
+    for (const entity of Object.values(overlay[collection] || {})) {
+      for (const asset of Object.values(entity.animations || {})) {
+        if (IMPORTED_CLIP.test(asset.path || "")) referenced.add(asset.path);
+      }
+    }
+  }
+  return referenced;
+}
+
+function removeReplacedClips(directory, replaced, overlay) {
+  if (!replaced.size) return;
+  const referenced = referencedClips(overlay);
+  for (const clip of replaced) {
+    if (referenced.has(clip)) continue;
+    const [, batch, file] = IMPORTED_CLIP.exec(clip);
+    const folder = path.join(directory, batch);
+    try {
+      if (!fs.lstatSync(folder).isDirectory()) continue;
+      fs.unlinkSync(path.join(folder, file));
+    } catch {
+      continue;
+    }
+    try { fs.rmdirSync(folder); } catch { /* A shared batch can still contain other clips. */ }
+  }
 }
 
 function userAssetStore(profile, basePath) {
@@ -32,34 +62,41 @@ function userAssetStore(profile, basePath) {
   }
   function mediaPath(relative) {
     // Imported media URL components are generated UUIDs and file indices.
-    const match = /^assets\/user-imports\/([a-f0-9-]{36})\/(\d+\.webm)$/.exec(relative);
+    const match = relative.startsWith("assets/") && IMPORTED_CLIP.exec(relative.slice("assets/".length));
     return match ? path.join(directory, match[1], match[2]) : null;
   }
   async function commit(collection, planned, encode) {
     const batch = randomUUID();
     const folder = path.join(directory, batch);
-    fs.mkdirSync(folder, { recursive: true });
     const outputs = [];
+    let replaced;
+    let overlay;
     try {
+      fs.mkdirSync(folder, { recursive: true });
       for (const [i, item] of planned.entries()) {
         if (!item.id || !item.key || [item.id,item.key].some(key => Object.hasOwn(Object.prototype,key) || key === "prototype")) throw Error("素材名称无效。");
         const target = path.join(folder, i + ".webm");
         await encode(item.source, target);
         outputs.push(target);
       }
-      // Merge only after encoding. Synchronous read/rename keeps concurrent batches atomic.
-      const overlay = readOverlay();
+      // Encoding can overlap. Read and publish the latest overlay synchronously.
+      overlay = readOverlay();
+      replaced = new Set();
       const entries = overlay[collection] ||= {};
       for (const [i, item] of planned.entries()) {
         const entity = entries[item.id] ||= { animations: {} };
+        const previous = entity.animations[item.key]?.path;
+        if (IMPORTED_CLIP.test(previous || "")) replaced.add(previous);
         entity.displayName = collection === "operators" ? item.characterName + " · " + item.skinName : item.characterName;
-        if (collection === "operators") Object.assign(entity,{characterName:item.characterName,skinName:item.skinName});
-        entity.animations[item.key] = { path: "user-imports/"+batch+"/"+i+".webm", mime: "video/webm",
-          loop: ["default","idle","relax","sit","sleep"].includes(item.key), outlineProcessed: true };
+        if (collection === "operators") Object.assign(entity, { characterName: item.characterName, skinName: item.skinName });
+        const idleLoop = /(?:^|_)(?:default|idle|relax|sit|sleep)(?:_\d+)?$/.test(item.key);
+        entity.animations[item.key] = { path: `user-imports/${batch}/${i}.webm`, mime: "video/webm",
+          loop: idleLoop && !item.randomIdle, ...(item.randomIdle ? { randomIdle: true } : {}), outlineProcessed: true };
       }
       writeJson(index, overlay);
-      return outputs;
     } catch (error) { fs.rmSync(folder, { recursive: true, force: true }); throw error; }
+    removeReplacedClips(directory, replaced, overlay);
+    return outputs;
   }
   return { manifest, mediaPath, commit };
 }

@@ -1,19 +1,23 @@
 import { encodeOutlinedWebm } from "./ui/operator-encoder.mjs";
+import { animationImportName, classifyOperatorAnimation, isRandomOperatorAnimation, planAnimationImports } from "./ui/animation-import.mjs";
 import { bindShortcuts } from "./ui/shortcuts.mjs";
-import { bindOnboarding } from "./ui/onboarding.mjs?v=20261129-screenshot-auto-sync";
-import { a4FootBlockers } from "./hunters/AdvancedHunters.mjs";
-import { createHunter, hunterDefinition, HUNTER_DEFINITIONS, configureHunterCatalog, cleanHunterDisplayName } from "./hunters/index.mjs";
-import { hunterAllowedForFloor, rollHunterForFloor } from "./hunters/floor-selection.mjs";
+import { createHunterMusic } from "./ui/hunter-music.mjs?v=20261203-streaming-music";
+import { bindOnboarding } from "./ui/onboarding.mjs?v=20261203-action-guidance";
+import { a4BoardCells, a4FootBlockers } from "./hunters/AdvancedHunters.mjs?v=20261207-a4-square-surround";
+import { createHunter, hunterDefinition, HUNTER_DEFINITIONS, configureHunterCatalog, cleanHunterDisplayName } from "./hunters/index.mjs?v=20261207-a4-square-surround";
+import { rollDiceMoveDistance } from "./hunters/DiceHunter.mjs";
+import { createSaveSlots, SAVE_SLOT_COUNT } from "./ui/save-slots.mjs?v=20261203-save-slots";
+import { hunterAllowedForFloor, rollHunterForFloor, rollIntrusiveCall } from "./hunters/floor-selection.mjs?v=20261129-intrusive-draw";
 import { artifactMoveCandidates, artifactMoveTarget, MOVEMENT_ARTIFACTS, resolveMovementArtifact } from "./hunters/artifact-movement.mjs";
-import { BEAST_ARTIFACT_IDS, DEFAULT_BEAST_ARTIFACT_WEIGHTS, beastArtifactProbabilities, rollBeastArtifact } from "./hunters/artifact-random.mjs";
+import { BEAST_ARTIFACT_IDS, BEAST_FOOT, DEFAULT_BEAST_ARTIFACT_WEIGHTS, beastArtifactProbabilities, rollBeastArtifact } from "./hunters/artifact-random.mjs?v=20261201-beast-draw";
 import { floorLockColumn, floorLockCovers, gridRangeNodes } from "./hunters/grid-ranges.mjs";
 import { hunterGroundOffset, hunterSpriteScale, hunterViewport } from "./hunters/ground-anchor.mjs";
-import { onSpriteFrame, releaseSpriteVideo, spriteSurface, watchSpriteVideos } from "./ui/sprite-frames.mjs?v=20261129-operator-resolution";
+import { onSpriteFrame, releaseSpriteVideo, spriteSurface, watchSpriteVideos } from "./ui/sprite-frames.mjs?v=20261203-operator-blank-frames";
 import { operatorGroundAnchor } from "./ui/operator-ground.mjs";
 import { kingdomPlayerMovement } from "./hunters/kingdom-movement.mjs";
-import { fitBolivarRangeEllipse } from "./hunters/bolivar-range.mjs";
+import { fitBolivarRangeEllipse } from "./hunters/bolivar-range.mjs?v=20261205-grid-proportions";
 import { findFirewallTestScenario, firewallBlocksPlayerMovement } from "./hunters/firewall.mjs";
-import { S_PURSUIT_CATCH_DISTANCE, S_PURSUIT_SPEED, beginContactGrab, completePursuitAnimation, pursuitAnimation, bottomAlignedContentCenter, countdownSeconds, farthestMapNode, movePointToward, pointDistance, resetContactCountdown, setPursuitPaused } from "./hunters/s-pursuit.mjs";
+import { S_PURSUIT_CATCH_DISTANCE, S_PURSUIT_COUNTDOWN_MS, S_PURSUIT_SLOW_MULTIPLIER, S_PURSUIT_SPEED, beginContactGrab, completePursuitAnimation, pursuitAnimation, pursuitFingertip, countdownSeconds, farthestMapNode, movePointToward, pointDistance, resetContactCountdown, restorePursuitClock } from "./hunters/s-pursuit.mjs?v=20261206-s-offscreen-tether";
 import { analyzeBlackFlowImage, emberNodesFromMatch } from "./recognition/blackflow-recognizer.mjs";
 import { mergeNativeNodeAttributes, recognitionSlotKey } from "./recognition/node-attribute-adapter.mjs";
 import { createWebRecognitionApi } from "./recognition/web-recognition-api.mjs";
@@ -29,21 +33,24 @@ import { createBrowserMaaTemplateMatcher } from "./recognition/browser-maa-templ
 import { resolveNodeAssetKey } from "./recognition/node-asset-policy.mjs";
 import { DEMO_HUNTER_IDS } from "./hunters/demo-roster.mjs";
 import { confirmEmberWithFateLabel, confirmedSideConstructionId, emberVerticalOffset, normalizeSideCatalog } from "./recognition/side-construction-state.mjs";
-import { applyTreeholeNodeObservations, confirmedTreeholeConstructionId, nearestTreeholeNode, normalizeTreeholeCatalog } from "./recognition/treehole-construction-state.mjs";
 import { resolveObservationFloor } from "./recognition/map-layer-observation.mjs";
-import { applyNodeSemantics } from "./recognition/node-semantics.mjs";
-import { advanceLayerHunter, closestReachableNode, createMapTrajectory, ensureMapLayerRuntime, facingTowardHorizontalTarget, joinPursuitMaps, mapLayerKey, mapLayerMotionTranslation, mapLayerPlayerMotionDuration, mapLayerPlayerMotionPoints, mapLayerPlayerRoute, mapMotionProgress, resolveLayerPursuit } from "./map-layer-runtime.mjs?v=20261129-map-motion";
-import { COUNTER_ITEMS, COUNTER_TURNS, blockCounterPursuit, counterHunterStun, counterProtectionActive, createCountermeasures, drawCounterItem, firstCounterMine, removeCounterMine, stunCounterHunter } from "./player-countermeasures.mjs";
-import { createMapGridLayout, createSharedBackgroundLayout, requiresConstructionTransition, requiresTreeholeTransition, resolveMapViewportWidth } from "./map-layer-layout.mjs";
+import { applyNodeSemantics, fixedConstructionNodeObservation } from "./recognition/node-semantics.mjs?v=20261130-sixth-floor-boss";
+import { advanceLayerHunter, closestReachableNode, createMapTrajectory, ensureMapLayerRuntime, facingTowardHorizontalTarget, joinPursuitMaps, mapLayerKey, mapLayerMotionTranslation, mapLayerPlayerMotionDuration, mapLayerPlayerMotionPoints, mapLayerPlayerRoute, mapMotionProgress, resolveLayerPursuit } from "./map-layer-runtime.mjs?v=20261205-ember-movement";
+import { COUNTER_AIR, COUNTER_ITEMS, blockCounterPursuit, counterHunterStun, counterProtectionActive, counterWaterRoad, createCountermeasures, drawCounterItem, firstCounterMine, firstCounterMineAlongSegment, removeCounterMine, skipStunnedHunterTurn, stunCounterHunter } from "./player-countermeasures.mjs?v=20261203-player-mine-stun";
+import { createMapGridLayout, createSharedBackgroundLayout, fitMapViewport, mapGridBounds, mapGridCells, requiresConstructionTransition, requiresTreeholeTransition } from "./map-layer-layout.mjs?v=20261204-compact-map-fit";
 import { createCommandRegistry, MAP_NODE_TYPES, normalizeSlot } from "./commands/map-command-system.mjs";
 import { createFrozenNodePlayer, frozenNodeMarkup } from "./effects/node-freeze.mjs";
-import { cressonFlowerbedCommand, mergeFlowerbedEffect, triggerFlowerbedFlash } from "./effects/flowerbed.mjs";
+import { cressonFlowerbedCommand, flowerbedCoverageCells, landsInCressonFlowerbed, mergeFlowerbedEffect, triggerFlowerbedFlash } from "./effects/flowerbed.mjs?v=20261203-flowerbed-landing";
 import { createCounterFlash } from "./effects/counter-flash.mjs";
-import { createCounterMineEffects } from "./effects/counter-mine.mjs";
-import { terminalWaveMarkup, TERMINAL_WAVE_MOVE_MS } from "./effects/terminal-wave.mjs?v=20261125-terminal-wave-motion";
+import { createCounterMineEffects } from "./effects/counter-mine.mjs?v=20261206-summoner-mine-anchor";
+import { COUNTER_YU_RADIUS, createCounterYuEffects } from "./effects/counter-yu.mjs?v=20261204-quick-flash";
+import { FIREBALL_FRAME_CLIP, fireballImpactMarkup, fireballMarkup } from "./effects/black-snake-fireball.mjs?v=20261205-fireball-scale";
+import { mechanistStarMarkup } from "./effects/mechanist-star.mjs?v=20261203-mechanist-coil";
+import { counterPlacementSpriteBox, createCounterPlacementEffects } from "./effects/counter-placement.mjs?v=20261205-water-fire-visibility";
+import { terminalWaveMarkup, terminalWaveRow, TERMINAL_WAVE_MOVE_MS } from "./effects/terminal-wave.mjs?v=20261206-terminal-gap";
 import { createWoodsplitAfterimages } from "./effects/woodsplit-afterimages.mjs?v=20261129-woodsplit-frames";
-import { movementHasDirectionComponent, routeDirection } from "./hunters/thread-control.mjs";
-import { interpolateLorentzSweepAngle } from "./hunters/lorentz-laser.mjs";
+import { movementHasDirectionComponent, requiredThreadDirection } from "./hunters/thread-control.mjs?v=20261205-tongue-route";
+import { interpolateLorentzSweepAngle, lorentzLaserLength, lorentzLaserSweep, translatedLorentzBeamHits } from "./hunters/lorentz-laser.mjs?v=20261206-lorentz-displacement";
 import { resolveHunterAnimationName, resolveHunterRestAnimation } from "./hunters/animation-assets.mjs";
 import { deathWillVirtualNode } from "./hunters/center-symmetry.mjs";
 import { applyWhiteOutline, opaqueMaskFromRgba } from "./tools/outline-distance.mjs";
@@ -55,8 +62,8 @@ const CONFIG_URL = "config/map-constructions.json";
 const woodsplitAfterimages = createWoodsplitAfterimages(spriteSurface);
 const SPECIAL_MAPS_URL = "config/special-maps.json";
 const SIDE_CONSTRUCTIONS_URL = "config/side-constructions.json";
-const TREEHOLE_CONSTRUCTIONS_URL = "config/treehole-constructions.json";
 const HUNTER_CONFIG_URL = "config/hunter.json";
+const DEFAULT_GAME_MODE = 1;
 const DEMO_EDITION = document.body.dataset.edition === "demo"
   || new URLSearchParams(location.search).get("edition") === "demo";
 const SIDE_MEMORY_KEY = "lcb-assistant.side-construction-memory.v1";
@@ -73,25 +80,31 @@ const HOVER_PREVIEW_RANDOM_MS = 1800;
 const HUNTER_SEGMENT_MS = 600;
 const HUNTER_PORTAL_MS = 360;
 const HUNTER_SPEED_STORAGE_KEY = "lcb-assistant.hunter-move-durations.v1";
+const HUNTER_CONTROL_LABELS = Object.freeze({ auto: "自动", manual: "手动", "full-manual": "完全手动" });
 const MANUAL_HUNTER_PLACEMENT_KEY = "lcb-assistant.manual-hunter-placement.v1";
 const HUNTER_SPEED_MIN_MS = 100;
 const HUNTER_SPEED_MAX_MS = 3000;
 const SCREENSHOT_AUTO_SYNC_KEY = "lcb-assistant.screenshot-auto-sync.v1";
 const HUNTER_PATH_VIEW_STORAGE_KEY = "lcb-assistant.hunter-path-view.v1";
 const A3_MODEL_SCALE = 5;
-// The map viewBox is 900 units wide. These slots keep the 260px source icons
-// legible at the rendered map size while leaving room on the denser layouts.
-const NODE_ICON_SIZE = 98;
-const FINAL_ICON_SIZE = 114;
-const MARKER_ICON_SIZE = NODE_ICON_SIZE;
+// These slots keep the 260px source icons legible at the rendered map size.
+const MAP_NODE_SIZE_SCALE = .8;
+const NODE_ICON_SIZE = 98 * MAP_NODE_SIZE_SCALE;
+const FINAL_ICON_SIZE = 114 * MAP_NODE_SIZE_SCALE;
+const MAP_HUNTER_SCALE = .68;
+const MAP_HUNTER_HIT_Y = -23;
+const MARKER_ICON_SIZE = 98;
 const PREVIEW_ICON_SIZE = 84;
 const MAP_VIEWBOX_WIDTH = 900;
 const MAP_VIEWBOX_HEIGHT = 510;
+const S_PURSUIT_NODE_RADIUS = 66;
+const S_PURSUIT_NODE_CONTACT_MARGIN = 18;
 // Keep decoded media bounded.  A 1000x1000 WebM can consume hundreds of MB
 // once Chromium has decoded its frames, so an unbounded hidden <video> cache
 // quickly turns normal hunter switching into a renderer memory leak.
 const HUNTER_PRELOAD_LIMIT = 6;
 const MAP_EFFECT_LIMIT = 96;
+const UNDO_HISTORY_LIMIT = 64;
 const FLOOR_TRANSITION_DURATION_MS = 3250;
 const FLOOR_TRANSITION_FADE_MS = 480;
 const FLOOR_TRANSITION_HOLD_MS = FLOOR_TRANSITION_DURATION_MS - FLOOR_TRANSITION_FADE_MS;
@@ -109,6 +122,7 @@ const NODE_OCR_LEXICON = [...new Set(nodeRecognitionConfig.templates
   .filter((item) => item.semanticType !== "empty")
   .map((item) => item.displayName))];
 const svg = document.querySelector("#mapSvg");
+const mapViewport = document.querySelector("#mapViewport");
 let frozenNodePlayer = null;
 let animationRecoveryTimer = null;
 let mapCommandRegistry = null;
@@ -122,12 +136,19 @@ const weightedAdjacencyCache = new WeakMap();
 const hunterDistanceCache = new WeakMap();
 let lorentzLaserTransition = null;
 let lorentzLaserAnimationFrame = null;
+const movingHunterUnits = new Set();
 const state = { catalog: null, specialMaps: null, assets: null, floor: 3, constructionId: "3a", player: null, hunter: null, hunterUnits: [], hunterMemory: {}, hunterPortalSettled: {}, playerItems: [], artifactUsesRemaining: {}, lastPlayerPath: [], playerMoved: false, playerItemUse: null, mimicArtifact: "", artifactTurnReady: "", pendingArtifactChoice: null, gameMode: 0, hunterSleepUntil: 0, hunterSteps: 0, hunterPhase: 1, hunterMode: "01", hunterAnimation: "idle", hunterUnitAnimations: {}, hunterFacing: 1, hunterAnimating: false, hunterRenderPoint: null, hunterUnitRenderPoints: {}, hunterMotionFrame: null, hunterAnimationTimer: null, hunterPreload: new Map(), hunterPreloadContainer: null, hunterPreloadKey: "", hunterVideoSwitchToken: 0, hunterVideoSwitchTokens: {}, activeHunterId: "proto", operatorId: DEFAULT_OPERATOR_ID, operatorAnimation: "relax", operatorFacing: 1, operatorTimer: null, operatorIdleTimer: null, operatorHoldTimer: null, playerMotionFrame: null, ap: 8, apMax: 8, log: [], moving: false, undoStack: [], redoStack: [], markers: [], twistedLinks: [], mapEffects: [], areaEffect: { type: "weather-eye", level: 0, centerNodeId: null }, areaSelectMode: false, showHunterPath: false, showHoverHunterPath: false, hoverTimer: null, hoverPreviewNode: null, hoverPreviewPath: [], hoverPreviewUnits: [], hoverPreviewCache: null, hunterMoveReachable: [], dragType: null, twistMode: false, twistStart: null, hunterPreparation: true, hunterStarted: false, hunterPlacementMode: false, hunterPlacementHunterId: null, hunterPlacementPrevious: null, preparationByFloor: new Map(), recognition: { mode: "manual", monitoring: false, busy: false, selectedWindow: null, sourceImage: null, observation: null, cropMode: "auto", manualCrop: null, selectingCrop: false, cropStart: null, cropDraft: null, previewToken: 0, artifactMatcher: null, browserOrbMatcher: null, browserMaaMatcher: null, webApi: null, requestId: 0, cvRuntime: null } };
 state.hunterPreparationDragUnitId = null;
 state.sessionInitialized = false;
+const S_COUNTDOWN_MUSIC_KEY = "lcb.intrusive-call.music.countdown";
+const S_PURSUIT_SPEED_KEY = "lcb.intrusive-call.speed";
+let sPursuitSpeed = S_PURSUIT_SPEED;
+let sCountdownAudio = null;
+let sCountdownMusicEnabled = true;
+let hunterMusic;
 const ARTIFACT_RANGE_LABELS = Object.freeze({
   "axis-2": "直线2格", "axis-3": "直线3格", "adjacent-8": "相邻8格", "nearby-12": "周围12格",
-  "random-noncombat": "随机非作战节点", noncombat: "任意非作战节点", merchant: "任意行商节点", any: "任意节点",
+  "random-noncombat": "随机传送 · 优先未知的诡秘，其次非作战节点，最后林间空地", noncombat: "任意非作战节点", merchant: "任意行商节点", any: "任意节点",
   terminal: "险路终点/小径/恶敌", "row-or-column": "同行或同列", "nearby-12-combat": "周围12格作战节点", "incident-to-merchant": "不期而遇并转行商"
 });
 state.hunterCopy = null;
@@ -145,12 +166,26 @@ Object.assign(state.recognition, {
   previewSurfaceActive: false
 });
 state.gacha = { config: null, pendingResult: null, preselectedHunter: null, busy: false, timers: [], sequence: 0, animations: new Set(), visibilityTimer: null, revealedFloors: new Set() };
+let uiStylePreference = "original";
+try {
+  const savedUiStyle = localStorage.getItem("lcb.ui-style");
+  if (["original", "dark", "blue"].includes(savedUiStyle)) uiStylePreference = savedUiStyle;
+} catch { /* Keep the default style when storage is unavailable. */ }
+const FOLLOW_BOUNCE_KEY = "lcb.follow-bounce";
+const followBounce = { actors: false, nodes: false, mapUi: false };
+try {
+  const saved = JSON.parse(localStorage.getItem(FOLLOW_BOUNCE_KEY));
+  followBounce.actors = saved?.actors === true;
+  followBounce.nodes = saved?.nodes === true;
+  followBounce.mapUi = saved?.mapUi === true;
+} catch { /* Keep bounce effects off when preferences are unavailable. */ }
+let diceRollAnimationTimer = null;
 state.hunterFloorMemory = new Map();
 state.floorSessionMemory = new Map();
-try {
-  const rememberedFloorSessions = JSON.parse(localStorage.getItem(FLOOR_SESSION_MEMORY_KEY) || "[]");
-  if (Array.isArray(rememberedFloorSessions)) state.floorSessionMemory = new Map(rememberedFloorSessions.map(([floor, snapshot]) => [Number(floor), snapshot]));
-} catch { /* optional browser session recovery */ }
+const saveSlots = createSaveSlots(DEMO_EDITION ? "demo" : "full");
+let activeSave;
+let saveTimer;
+let showOnFirstVisit;
 state.hunterLayerFloor = null;
 state.hunterRates = null;
 const $ = (selector) => document.querySelector(selector);
@@ -159,14 +194,6 @@ if (DEMO_EDITION) {
   document.title = $(".brand-lockup h1").textContent;
 }
 state.hunterMoveDurations = loadHunterMoveDurations();
-try {
-  const rememberedSides = JSON.parse(localStorage.getItem(SIDE_MEMORY_KEY) || "{}");
-  if (rememberedSides && typeof rememberedSides === "object") state.sideConstructionIdByFloor = rememberedSides;
-} catch { /* optional browser memory */ }
-try {
-  const rememberedTreeholes = JSON.parse(localStorage.getItem(TREEHOLE_MEMORY_KEY) || "{}");
-  if (rememberedTreeholes && typeof rememberedTreeholes === "object") state.treeholeConstructionIdByFloor = rememberedTreeholes;
-} catch { /* optional browser memory */ }
 try { state.manualHunterPlacement = localStorage.getItem(MANUAL_HUNTER_PLACEMENT_KEY) === "true"; } catch { state.manualHunterPlacement = false; }
 
 function clampHunterSpeed(value) {
@@ -211,13 +238,13 @@ function updateHunterPathMenuLabels() {
   const disabled = state.activeHunterId === "corpse";
   const hover = $("#hunterHoverPathMenu");
   if (hover) {
-    hover.disabled = disabled;
-    hover.textContent = `预示位置：${disabled ? "死士禁用" : state.showHoverHunterPath ? "显示" : "隐藏"}`;
+    hover.disabled = disabled || fullyManualControl();
+    hover.textContent = `预示位置：${fullyManualControl() ? "完全手动已停用" : disabled ? "死士禁用" : state.showHoverHunterPath ? "显示" : "隐藏"}`;
   }
   const control = $("#showHoverHunterPath");
   if (control) {
-    control.disabled = disabled;
-    control.checked = !disabled && state.showHoverHunterPath;
+    control.disabled = disabled || fullyManualControl();
+    control.checked = !control.disabled && state.showHoverHunterPath;
   }
 }
 function updateHunterPreparationUi() {
@@ -225,30 +252,40 @@ function updateHunterPreparationUi() {
   const actions = $("#hunterPrepActions");
   const safeFloor = state.floor === 1;
   const preparing = !safeFloor && state.hunterPreparation;
-  const visible = preparing && state.activeMapLayer === "main";
   $("#mapPhaseTitle").textContent = safeFloor ? "安全层" : preparing ? "准备阶段" : "作战阶段";
   const revealed = state.floor !== 1 && (!preparing || hunterPreparationRevealed());
-  $("#hunterInfoDock").hidden = preparing && !revealed;
-  $("#hunterName").closest(".hunter-card").hidden = preparing && !revealed;
-  $("#hunterStagingTray").hidden = !revealed;
-  actions.hidden = !visible;
-  $("#mapPhasePrompt").hidden = !preparing || visible;
+  const inTreehole = state.activeMapLayer === "treehole";
+  $("#hunterInfoDock").hidden = inTreehole || (preparing && !revealed);
+  $("#hunterName").closest(".hunter-card").hidden = inTreehole || (preparing && !revealed);
+  const tray = $("#hunterStagingTray");
+  tray.hidden = !revealed;
+  actions.hidden = !preparing;
   $("#mapBattleStatus").hidden = preparing;
+  $("#hunterRound").parentElement.hidden = preparing || safeFloor;
   updateHunterStagingTray();
-  if (!visible) return;
   const draw = $("#preparationHunterDrawButton");
-  if (draw) draw.hidden = !gachaFloorPool().length;
-  if (draw) draw.disabled = state.gacha.busy;
-  const hasPrimary = Boolean(state.hunter || state.hunterMemory.sPlacementPoint) || hunterCanStartWithoutPrimary(state.activeHunterId);
-  const hasAllUnits = state.hunterUnits.filter((unit) => unit?.alive !== false).every((unit) => Boolean(unit.position));
-  const start = $("#startHunterSession"); if (start) start.disabled = !revealed || !hasPrimary || !hasAllUnits;
-  const auto = $("#autoDistributeHunter"); if (auto) auto.disabled = !revealed || hunterCanStartWithoutPrimary(state.activeHunterId);
+  const start = $("#startHunterSession");
+  const auto = $("#autoDistributeHunter");
+  if (preparing) {
+    draw.hidden = !gachaFloorPool().length;
+    draw.disabled = state.gacha.busy;
+    const hasPrimary = Boolean(state.hunter || state.hunterMemory.sPlacementPoint) || hunterCanStartWithoutPrimary(state.activeHunterId);
+    const hasAllUnits = state.hunterUnits.filter((unit) => unit?.alive !== false).every((unit) => Boolean(unit.position));
+    start.disabled = !revealed || !hasPrimary || !hasAllUnits;
+    auto.disabled = !revealed || (state.activeHunterId !== "s" && hunterCanStartWithoutPrimary(state.activeHunterId));
+  }
+  const canPrompt = preparing && !inTreehole && !state.gacha.busy && !$("#hunterGachaDialog").open;
+  const needsPlacement = canPrompt && revealed && start.disabled;
+  draw.toggleAttribute("data-hunter-input", canPrompt && !revealed && !draw.hidden);
+  start.toggleAttribute("data-hunter-input", canPrompt && !start.disabled);
+  auto.toggleAttribute("data-hunter-input", needsPlacement && !auto.disabled);
+  tray.toggleAttribute("data-hunter-input", needsPlacement && tray.childElementCount > 0);
 }
 function updateGameModeHunterCard() {
   const card = $("#gameModeHunterCard");
   const select = $("#gameModeHunterSelect");
   if (!card || !select) return;
-  const pool = gachaFloorPool();
+  const pool = gachaRecruitmentPool();
   const visible = state.gameMode === 1 && state.hunterPreparation && state.floor !== 1 && pool.length > 0;
   card.hidden = !visible;
   if (!visible) return;
@@ -271,7 +308,7 @@ function updateGameModeHunterCard() {
 function confirmGameModeHunter() {
   if (state.gameMode !== 1 || !state.hunterPreparation) return false;
   const id = $("#gameModeHunterSelect")?.value;
-  if (!gachaFloorPool().some((hunter) => hunter.id === id)) return false;
+  if (!gachaRecruitmentPool().some((hunter) => hunter.id === id)) return false;
   state.gacha.preselectedHunter = { floor: state.floor, id };
   updateGameModeHunterCard();
   setDebugStatus(`${hunterDisplayName(hunterDefinition(id))} 已锁定为本层抽取结果。`);
@@ -334,10 +371,10 @@ function hunterSpriteViewBox(definition, asset, facingLeft) {
   const x = facingLeft ? width / 2 - right : left - width / 2;
   const padding = 5;
   return [
-    x * pixelScale + (facingLeft ? ground.x : -ground.x) - padding,
-    36 + ground.y + (top - height) * pixelScale - padding,
-    (right - left) * pixelScale + 2 * padding,
-    (bottom - top) * pixelScale + 2 * padding,
+    (x * pixelScale + (facingLeft ? ground.x : -ground.x)) * MAP_HUNTER_SCALE - padding,
+    (36 + ground.y + (top - height) * pixelScale) * MAP_HUNTER_SCALE - padding,
+    (right - left) * pixelScale * MAP_HUNTER_SCALE + 2 * padding,
+    (bottom - top) * pixelScale * MAP_HUNTER_SCALE + 2 * padding,
   ];
 }
 function setStagingDragImage(event, button) {
@@ -412,6 +449,7 @@ function updateHunterStagingTray() {
     button.addEventListener("click", () => {
       state.preparationSelectedUnitId = unit.unitId;
       for (const token of tray.children) token.classList.toggle("is-selected", token === button);
+      updateMapSelectionPrompt();
       setDebugStatus("点击地图节点部署所选棋子，也可拖动棋子到节点。");
     });
     button.addEventListener("dragstart", (event) => {
@@ -440,18 +478,15 @@ function syncHunterStagingScale() {
   const inset = tray.childElementCount > 1
     ? "calc(2 * (var(--staging-side-padding) + var(--staging-index-width)) + 2px)"
     : "calc(2 * var(--staging-side-padding) + 2px)";
-  // Reserve space for the largest model at the map's width-limited scale.
-  // Solving both columns together avoids resizing the rail on every scale change.
-  const share = width / (svg.viewBox.baseVal.width + width);
-  layout.style.setProperty("--staging-width-share", share);
-  layout.style.setProperty("--staging-width-inset", width ? `calc(${1 - share} * ${inset})` : "0px");
   const matrix = svg.getScreenCTM();
   if (!matrix) return;
   // Use the map's actual SVG scale, including its letterboxing, for both trays
   // and deployed units. The viewBox alone does not describe the screen size.
   const scale = Math.hypot(matrix.a, matrix.b);
   if (!scale) return;
-  positionOffBoardHunter(matrix);
+  const share = width / (svg.viewBox.baseVal.width + width);
+  layout.style.setProperty("--staging-width-share", share);
+  layout.style.setProperty("--staging-width-inset", width ? `calc(${1 - share} * ${inset})` : "0px");
   layoutMapNodeLabels(scale);
   const heights = [];
   for (const token of tray.children) {
@@ -467,7 +502,6 @@ function syncHunterStagingScale() {
   stack.style.setProperty("--staging-natural-height", naturalHeight);
 }
 function layoutMapNodeLabels(scale) {
-  svg.style.setProperty("--map-node-font", `${Math.max(13, 13 / scale)}px`);
   const legend = $("#mapNodeLegend");
   const list = $("#mapNodeLegendList");
   const labels = [...svg.querySelectorAll(".node-label[data-label-node]")];
@@ -489,21 +523,37 @@ function layoutMapNodeLabels(scale) {
     return item;
   }) : []));
 }
-function hunterPreparationOriginPoint(map = currentConstruction(), unitId = "primary", viewportWidth = MAP_VIEWBOX_WIDTH) {
+function hunterPreparationOriginPoint(unitId = "primary") {
   const units = (state.hunterUnits || []).filter((unit) => unit?.alive !== false);
   const unitIds = ["primary", ...units.map((unit) => unit.unitId)];
   const index = Math.max(0, unitIds.indexOf(unitId));
   // Off-canvas fallback; unplaced pieces are rendered by the side-rail tray.
   return { x: -200, y: 220 + index * 80 };
 }
+function sPursuitOffscreenSpawn(playerPoint) {
+  prepareMapViewport();
+  const viewport = mapViewport.getBoundingClientRect();
+  if (!viewport.width || !viewport.height) return null;
+  const toMap = (x, y) => mapPointFromPointer({ clientX: x, clientY: y });
+  const topLeft = toMap(viewport.left - 2, viewport.top);
+  const bottomRight = toMap(viewport.right + 2, viewport.bottom);
+  if (!topLeft || !bottomRight) return null;
+  const halfHand = S_HAND_SIZE / 2;
+  const left = topLeft.x - halfHand;
+  const right = bottomRight.x + halfHand;
+  return farthestMapNode([
+    { point: { x: left, y: topLeft.y } },
+    { point: { x: left, y: bottomRight.y } },
+    { point: { x: right, y: topLeft.y } },
+    { point: { x: right, y: bottomRight.y } },
+  ], playerPoint)?.point || null;
+}
 function autoDistributeHunter() {
   if (!state.hunterPreparation || state.floor === 1 || !hunterPreparationRevealed()) return false;
   if (state.activeHunterId === "b6") return false;
   const map = currentConstruction();
   if (state.activeHunterId === "s") {
-    const target = currentSPursuitPlayerPoint(map);
-    const candidates = [{ x: 55, y: 80 }, { x: 845, y: 80 }, { x: 55, y: 435 }, { x: 845, y: 435 }];
-    return placeFreeHunterAtPoint(candidates.sort((a, b) => pointDistance(b, target) - pointDistance(a, target))[0]);
+    return placeFreeHunterAtPoint(sPursuitOffscreenSpawn(currentSPursuitPlayerFoot(map)), { automatic: true });
   }
   const distances = hunterDistances(state.player, map);
   const candidate = hunterSpawnPosition(state.activeHunterId, map)
@@ -528,7 +578,10 @@ function beginHunterSession() {
   state.hunterStarted = true;
   if (state.activeHunterId === "c5") state.hunter = state.player;
   if (state.activeHunterId === "death-will") state.hunter = hunterSpawnPosition("death-will");
-  if (state.activeHunterId === "lorentz") state.hunterMemory = { lorentzAngle: -Math.PI / 2, lorentzSweepNodeIds: [], lorentzBeamNodeIds: [] };
+  if (state.activeHunterId === "lorentz") {
+    state.hunter = lorentzNodeIdForMap(hunterTurnMap());
+    state.hunterMemory = freshHunterMemory();
+  }
   state.preparationByFloor.set(Number(state.floor), { hunter: state.hunter, activeHunterId: state.activeHunterId });
   updateHunterPreparationUi();
   addLog(`追猎正式开始：${hunterDisplayName()} 已进入地图。`, "good");
@@ -577,6 +630,7 @@ state.countermeasures = createCountermeasures();
 state.counterVisit = null;
 state.counterSlot = null;
 state.counterPlacement = false;
+state.counterWaterAim = null;
 state.counterMessage = "";
 state.counterDrawAnimation = true;
 state.counterFlashEnabled = true;
@@ -585,15 +639,27 @@ const COUNTER_FLASH_KEY = "lcb.counter-flash";
 const counterFlashOverlay = $("#counterFlashOverlay");
 const counterFlash = createCounterFlash(counterFlashOverlay, svg);
 const counterMineLayer = $("#counterMineLayer");
+const counterAimLayer = $("#counterAimLayer");
+const counterWaterAim = $("#counterWaterAim");
+const COUNTER_AIM_DIRECTIONS = {
+  up: { angle: 0, label: "上" },
+  right: { angle: 90, label: "右" },
+  down: { angle: 180, label: "下" },
+  left: { angle: 270, label: "左" },
+};
 const counterMineEffects = createCounterMineEffects(counterMineLayer);
+const counterYuEffects = createCounterYuEffects(counterMineLayer);
+const counterPlacementEffects = createCounterPlacementEffects(counterMineLayer);
 let counterDrawMotion = null;
 let counterDrawHideTimer = null;
 const pendingCounterMineEffects = [];
 const operatorGroundAnchors = new WeakMap();
-const OPERATOR_SIZE = 176;
+const OPERATOR_SIZE = 122;
+const OPERATOR_HIT_Y = 23;
 const TOTEM_ANIMATION_MS = 1800;
 let totemActivation = null;
 let totemActivationTimer = null;
+let pendingTotemImpact = null;
 
 function counterMaps() {
   if (!state.catalog) return [];
@@ -615,7 +681,13 @@ function counterMapForNode(nodeId, maps = counterMaps()) {
   return null;
 }
 
+function counterNodeLabel({ layer, map, node }, target = node) {
+  if (layer === "main") return nodeLabel(target);
+  return `${layer === "ember" ? "余烬" : "树洞"} · ${map.id} · r${target.row} · c${target.column}`;
+}
+
 function counterUnitKey(unitId) {
+  if (unitId === "player") return "player";
   return unitId === "ember-dog"
     ? `ember:${mapLayerKey(currentSideConstruction())}:dog`
     : `${mapLayerKey(currentConstruction())}:${state.activeHunterId}:${unitId}`;
@@ -628,14 +700,21 @@ function clearMainHunterCounterStuns(hunterId = state.activeHunterId) {
   }
 }
 
-function counterUnitTurn(unitId) {
-  if (unitId === "ember-dog") return sideRuntime()?.counterTurns || 0;
-  return state.activeHunterId === "s" ? state.countermeasures.playerRound - Number(state.moving) : state.hunterSteps;
+function hunterCounterStun(unitId) {
+  if (intrusiveCallRevealed()) return 0;
+  return counterHunterStun(state.countermeasures, counterUnitKey(unitId));
 }
 
-function hunterCounterStun(unitId, duringTurn = false) {
-  const turn = counterUnitTurn(unitId);
-  return counterHunterStun(state.countermeasures, counterUnitKey(unitId), turn - Number(duringTurn && state.activeHunterId !== "s"));
+function hunterTurnOwner() {
+  return state.activeHunterId === "c3" ? state.hunterMemory.enragedUnit || "primary" : "primary";
+}
+
+function stunnedHunterUnits(units = hunterUnitsSnapshot()) {
+  return new Set([hunterTurnOwner(), ...units.map(({ unitId }) => unitId)].filter((id) => hunterCounterStun(id)));
+}
+
+function settleHunterStuns(stunnedUnits) {
+  for (const id of stunnedUnits) skipStunnedHunterTurn(state.countermeasures, counterUnitKey(id));
 }
 
 function syncStunHalo(token, turns, point) {
@@ -686,7 +765,8 @@ function syncPlayerCounterEffects() {
   const foot = { x: Number(hit.getAttribute("cx")), y: Number(hit.dataset.operatorGroundY) };
   const video = token.querySelector(".operator-video-active, .operator-video");
   const head = foot.y + Number(video?.dataset.operatorHead ?? -63);
-  const protectedNow = counterProtectionActive(state.countermeasures);
+  syncStunHalo(token, hunterCounterStun("player"), { x: foot.x, y: head - 8 });
+  const protectedNow = !pendingTotemImpact && !intrusiveCallRevealed() && counterProtectionActive(state.countermeasures);
   token.classList.toggle("counter-protected", protectedNow);
   let aura = token.querySelector(":scope > .counter-totem-aura");
   if (protectedNow) {
@@ -709,18 +789,20 @@ function syncPlayerCounterEffects() {
     aura?.remove();
     if (totemActivation) clearTotemActivation();
   }
-  syncStunHalo(token, state.countermeasures.playerStun, { x: foot.x, y: head - 11 });
 }
 
-function syncCounterStunHalos() {
+function syncHunterCounterMarkers() {
   syncPlayerCounterEffects();
+  const markedUnits = new Set(intrusiveCallRevealed() ? [] : Object.values(state.countermeasures.milletFields || {})
+    .flatMap((fields) => fields.map(({ armedBy }) => armedBy)).filter(Boolean));
   for (const token of svg.querySelectorAll(".hunter-token[data-hunter-unit]")) {
     const unitId = token.dataset.hunterUnit;
     const turns = hunterCounterStun(unitId);
+    const marked = markedUnits.has(unitId);
     let point = { x: 0, y: -30 };
     if (turns && token.classList.contains("hunter-s-pursuit")) {
       point = { x: 0, y: -89 };
-    } else if (turns) {
+    } else if (turns || marked) {
       const definition = hunterUnitDefinition(unitId);
       const video = token.querySelector(".hunter-video");
       const clip = definition?.animations?.[video?.dataset.animation];
@@ -731,31 +813,45 @@ function syncCounterStunHalos() {
       }
     }
     syncStunHalo(token, turns, point);
+    let sprout = token.querySelector(":scope > .counter-millet-sprout");
+    if (!marked) { sprout?.remove(); continue; }
+    if (!sprout) {
+      token.insertAdjacentHTML("beforeend", `<g class="counter-millet-sprout" role="img" aria-label="黍泡泡标记">
+        <path d="M0 5V-1" class="counter-millet-stem"/>
+        <path d="M0 0C-5 1-9-2-9-7C-4-8 0-5 0 0Z" class="counter-millet-leaf-left"/>
+        <path d="M0 0C0-6 4-9 9-10C10-5 6-1 0 0Z" class="counter-millet-leaf-right"/>
+      </g>`);
+      sprout = token.lastElementChild;
+    }
+    sprout.setAttribute("transform", `translate(${point.x + (turns ? 23 : 0)} ${point.y - 4})`);
   }
 }
 
-function counterHunterPoint(unitId, entry) {
-  if (unitId === "primary" && state.activeHunterId === "s") return entry.layer === "main" ? state.sPursuit?.position : null;
-  const id = unitId === "ember-dog" ? sideRuntime()?.hunter : unitPosition(unitId);
-  const node = entry.map.nodes.find((candidate) => candidate.id === id);
-  return node ? entry.pointAt(node) : null;
-}
-
 function counterTargets(entry) {
-  const targets = hunterUnitsSnapshot().filter((unit) => unit.hunterId !== "a4-pawn");
-  if (state.activeHunterId === "s" && state.sPursuit) targets.push({ unitId: "primary" });
-  if (entry.layer === "ember" && sideRuntime(entry.map)?.hunter) targets.push({ unitId: "ember-dog", position: sideRuntime(entry.map).hunter });
+  const targets = hunterUnitsSnapshot();
+  if (state.hunterStarted && state.floor !== 1 && !state.hunter
+    && !(state.activeHunterId === "c3" && state.hunterMemory.enragedUnit === "c3-second")) {
+    targets.push({ unitId: "primary" });
+  }
+  const dog = state.sideVisible || entry.layer === "ember" ? sideRuntime()?.hunter : null;
+  if (dog) targets.push({ unitId: "ember-dog", position: dog });
   return targets;
 }
 
-function counterActionBlocked() {
+function playerActionBlocked() {
   return !state.sessionInitialized || mapActionInProgress() || state.pendingArtifactChoice
-    || state.hunterMemory.b4ChallengePending || state.hunterMemory.itemDemandPending || state.hunterMemory.fangItemDemandPending;
+    || state.hunterMemory.b4ChallengePending || state.hunterMemory.itemDemandPending || state.hunterMemory.fangItemDemandPending
+    || hunterCounterStun("player") > 0;
+}
+
+function canTakePlayerAction() {
+  return !playerActionBlocked() && !state.hunterPreparation && (state.floor === 1 || state.hunterStarted)
+    && !state.hunterPlacementMode && !(state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")
+    && (fullyManualControl() || !mimicMovePending());
 }
 
 function counterPlayerCanAct() {
-  return !counterActionBlocked() && !state.hunterPreparation && (state.floor === 1 || state.hunterStarted)
-    && !state.hunterPlacementMode && !(state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter") && !mimicMovePending();
+  return !intrusiveCallRevealed() && canTakePlayerAction();
 }
 
 function setCounterMessage(message) {
@@ -767,65 +863,174 @@ function updateCounterControls() {
   const slots = $("#counterSlots");
   if (!slots) return;
   const counter = state.countermeasures;
-  const locked = counterActionBlocked();
-  const canUse = counterPlayerCanAct() && counter.playerStun === 0;
+  const intrusion = intrusiveCallRevealed();
+  const intrusionHint = "侵入式调用期间，道具与加工品停用。";
+  const locked = intrusion || playerActionBlocked();
+  const canUse = counterPlayerCanAct();
+  slots.toggleAttribute("data-counter-drag-enabled", canUse && !state.counterWaterAim);
   const selected = state.counterSlot;
   const activeItem = counter.slots[selected];
   const full = !counter.slots.includes(null);
   const forced = COUNTER_ITEMS[counterDrawChoice()];
   const draw = $("#drawCounterItem");
   draw.disabled = locked || full;
-  draw.title = full ? "栏位已满，请先丢弃或使用一件道具。"
-    : forced ? `固定抽取${forced.name}` : "地雷 60% · 闪光弹 30% · 不死图腾 10%";
-  const key = JSON.stringify([counter.slots, selected]);
+  draw.title = intrusion ? intrusionHint : full ? "栏位已满，请先丢弃或使用一件道具。"
+    : forced ? `直接获得${forced.name}，不消耗道具池库存。` : "空气 30%，其余 70% 从有限道具池抽取";
+  const intrusivePortrait = intrusivePortraitUrl();
+  const key = JSON.stringify([counter.slots, selected, intrusion, intrusivePortrait]);
   if (slots.dataset.contents !== key) {
     const focused = slots.contains(document.activeElement) ? document.activeElement.dataset.counterSlot : null;
     slots.dataset.contents = key;
     slots.innerHTML = counter.slots.map((id, index) => {
       const item = COUNTER_ITEMS[id];
-      return `<button class="counter-slot" type="button" data-counter-slot="${index}" aria-pressed="${index === selected}" aria-label="第 ${index + 1} 格${item ? ` · ${item.name}` : ""}"${item ? ` title="${item.hint}"` : " disabled"}><span class="counter-icon counter-icon-${id || "empty"}" aria-hidden="true">${id ? "" : "·"}</span>${item ? `<span>${item.name}</span>` : ""}</button>`;
+      const content = intrusivePortrait
+        ? `<img class="counter-slot-portrait" src="${escapeHtml(intrusivePortrait)}" alt="" draggable="false">`
+        : `<span class="counter-icon counter-icon-${id || "empty"}" aria-hidden="true">${id ? "" : "·"}</span>`;
+      const itemAttributes = intrusion || !item ? " disabled" : ` title="${item.hint}"${id !== "totem" ? " data-counter-draggable" : ""}`;
+      return `<button class="counter-slot${intrusivePortrait ? " has-intrusive-portrait" : ""}" type="button" data-counter-slot="${index}" aria-pressed="${index === selected}" aria-label="第 ${index + 1} 格${item ? ` · ${item.name}` : ""}"${itemAttributes}>${content}</button>`;
     }).join("");
     if (focused !== null) slots.querySelector(`[data-counter-slot="${focused}"]`)?.focus({ preventScroll: true });
   }
   const actions = $("#counterActions");
-  actions.hidden = !activeItem;
+  actions.hidden = intrusion || !activeItem || Boolean(state.counterWaterAim);
   const use = $("#useCounterItem");
   use.hidden = activeItem === "totem";
   use.disabled = !canUse;
-  use.textContent = activeItem === "mine" ? (state.counterPlacement ? "取消选点" : "部署地雷") : "投掷闪光弹";
+  use.textContent = activeItem && COUNTER_ITEMS[activeItem]?.placement
+    ? (state.counterPlacement ? "取消选点" : "选择放置点")
+    : activeItem === "flash" ? "投掷闪光弹" : "使用道具";
   $("#discardCounterItem").disabled = locked;
-  $("#skipCounterTurn").hidden = counter.playerStun === 0;
-  $("#skipCounterTurn").disabled = !counterPlayerCanAct();
-  const protection = counterProtectionActive(counter) ? `图腾守护 · 余 ${Math.max(0, counter.protectedThrough - counter.playerRound)} 回合` : "";
+  const protection = !intrusion && counterProtectionActive(counter) ? `图腾守护 · 余 ${Math.max(0, counter.protectedThrough - counter.playerRound)} 回合` : "";
   const entry = counterMaps().find(({ layer }) => layer === state.activeMapLayer);
-  const stunnedTargets = entry ? counterTargets(entry).filter(({ unitId }) => counterHunterPoint(unitId, entry) && hunterCounterStun(unitId)) : [];
+  const stunnedTargets = entry ? counterTargets(entry).filter(({ unitId }) => hunterCounterStun(unitId)) : [];
   const remaining = stunnedTargets.map(({ unitId }) => hunterCounterStun(unitId));
   const hunterStatus = remaining.length ? `${remaining.length} 个追猎者眩晕 · 最长 ${Math.max(...remaining)} 回合` : "";
-  const conditions = [counter.playerStun ? `玩家眩晕 · 余 ${counter.playerStun} 回合` : "", protection, hunterStatus].filter(Boolean);
-  const hint = state.counterPlacement ? (state.counterMessage || "选择本地图的空闲节点部署，按 Esc 取消。")
-    : state.counterMessage || (full ? "栏位已满，先丢弃或使用一件。" : activeItem ? COUNTER_ITEMS[activeItem].hint : "地雷 60% · 闪光弹 30% · 不死图腾 10%");
+  const playerStunned = hunterCounterStun("player") ? "玩家被地雷眩晕 · 1 回合" : "";
+  const conditions = [protection, hunterStatus, playerStunned].filter(Boolean);
+  const poolLeft = Object.values(counter.pool || {}).reduce((sum, count) => sum + count, 0);
+  const hint = intrusion ? intrusionHint : state.counterPlacement ? (state.counterMessage || "选择本地图上的放置节点，按 Esc 取消。")
+    : state.counterMessage || (full ? "栏位已满，先丢弃或使用一件。" : activeItem ? COUNTER_ITEMS[activeItem].hint : `抽取概率：空气 30% · 有限道具池剩余 ${poolLeft} 件`);
   const message = [...conditions, hint].join("。");
   const status = $("#counterStatus");
   if (status && status.textContent !== message) status.textContent = message;
   svg.classList.toggle("counter-placing", state.counterPlacement);
-  syncCounterStunHalos();
+  syncHunterCounterMarkers();
 }
 
-function syncCounterMap() {
+function milletPlotMarkup(entry, node, armed) {
+  const { x, y } = entry.pointAt(node);
+  const standingY = y - 2;
+  return `<g class="counter-field-marker counter-field-millet${armed ? " is-millet-armed" : ""}" data-counter-millet="${escapeHtml(node.id)}" transform="translate(${x} ${y})">
+    <image class="counter-millet-bubble" href="assets/player-tools/millet.png" x="-23" y="${standingY - y - 46}" width="46" height="46" preserveAspectRatio="xMidYMid meet"/>
+  </g>`;
+}
+
+function counterMineMarkup({ x, y }, nodeId) {
+  const nodeAttribute = nodeId ? ` data-counter-mine="${escapeHtml(nodeId)}"` : "";
+  return `<image${nodeAttribute} href="assets/player-tools/mine.png" x="${x - 14}" y="${y - 15}" width="28" height="30"/>`;
+}
+
+function counterDropPreviewMarkup(item, { entry, occupant }) {
+  if (item === "millet") return milletPlotMarkup(entry, entry.node, Boolean(occupant));
+  const point = entry.pointAt(entry.node);
+  if (item === "mine") return counterMineMarkup(point);
+  if (item === "instinct" || item === "water") {
+    const anchorY = point.y - (item === "water" ? 16 : 0);
+    return `<image href="assets/player-tools/${item}.png" ${counterPlacementSpriteBox(item)} transform="translate(${point.x} ${anchorY})"/>`;
+  }
+  return `<image href="assets/player-tools/${item}.png" x="${point.x - 13}" y="${point.y - 20}" width="26" height="26"/>`;
+}
+
+let threeTwoFiveSequence = 0;
+let threeTwoFiveRainTimer = 0;
+function advanceThreeTwoFiveEasterEgg(floor) {
+  if (floor === 3) {
+    threeTwoFiveSequence = 1;
+    return;
+  }
+  if (floor === 2 && threeTwoFiveSequence === 1) {
+    threeTwoFiveSequence = 2;
+    return;
+  }
+  if (floor === 5 && threeTwoFiveSequence === 2) {
+    threeTwoFiveSequence = 0;
+    showThreeTwoFiveRain();
+    return;
+  }
+  threeTwoFiveSequence = 0;
+}
+function showThreeTwoFiveRain() {
+  const rain = $("#threeTwoFiveRain");
+  if (!rain) return;
+  window.clearTimeout(threeTwoFiveRainTimer);
+  rain.innerHTML = Array.from({ length: 90 }, () => {
+    const left = Math.random() * 100;
+    const delay = Math.random() * 1.8;
+    const duration = 2.4 + Math.random() * 1.4;
+    const size = 16 + Math.random() * 24;
+    const drift = (Math.random() - .5) * 180;
+    return `<span style="--rain-left:${left}%;--rain-delay:${delay}s;--rain-duration:${duration}s;--rain-size:${size}px;--rain-drift:${drift}px">325</span>`;
+  }).join("");
+  rain.hidden = false;
+  rain.classList.remove("is-falling");
+  void rain.offsetWidth;
+  rain.classList.add("is-falling");
+  threeTwoFiveRainTimer = window.setTimeout(() => {
+    rain.classList.remove("is-falling");
+    rain.replaceChildren();
+    rain.hidden = true;
+  }, 5600);
+}
+
+function syncCounterMap({ startInstinct = false } = {}) {
   let layer = svg.querySelector(".counter-map-mines");
   if (!layer) {
     svg.insertAdjacentHTML("beforeend", '<g class="counter-map-mines" aria-hidden="true" pointer-events="none"></g>');
     layer = svg.querySelector(".counter-map-mines");
   }
-  const markup = counterMaps().filter((entry) => entry.visible).flatMap((entry) =>
-    (state.countermeasures.mines[entry.key] || []).map((id) => {
+  const intrusion = intrusiveCallRevealed();
+  const visibleMaps = intrusion ? [] : counterMaps().filter((entry) => entry.visible);
+  let plots = counterMineLayer.querySelector(".counter-millet-plots");
+  if (!plots) {
+    counterMineLayer.insertAdjacentHTML("beforeend", '<g class="counter-millet-plots" aria-hidden="true" pointer-events="none"></g>');
+    plots = counterMineLayer.querySelector(".counter-millet-plots");
+  }
+  const markup = visibleMaps.flatMap((entry) => {
+    return (state.countermeasures.mines[entry.key] || []).map((id) => {
       const node = entry.map.nodes.find((candidate) => candidate.id === id);
       if (!node) return "";
       const point = entry.pointAt(node);
-      return `<image data-counter-mine="${escapeHtml(id)}" href="assets/player-tools/mine.png" x="${point.x - 14}" y="${point.y - 15}" width="28" height="30"/>`;
-    }),
-  ).join("");
+      return counterMineMarkup(point, id);
+    });
+  }).join("");
+  const fields = visibleMaps.flatMap((entry) => {
+    return (state.countermeasures.milletFields[entry.key] || []).map(({ nodeId, armedBy }, index) => {
+      const node = entry.map.nodes.find((candidate) => candidate.id === nodeId);
+      if (!node) return "";
+      return milletPlotMarkup(entry, node, Boolean(armedBy));
+    });
+  }).join("");
   if (layer.dataset.markup !== markup) { layer.dataset.markup = markup; layer.innerHTML = markup; }
+  if (plots.dataset.markup !== fields) { plots.dataset.markup = fields; plots.innerHTML = fields; }
+  const locate = ({ mapKey, nodeId }) => {
+    const entry = visibleMaps.find(({ key }) => key === mapKey);
+    const node = entry?.map.nodes.find(({ id }) => id === nodeId);
+    return node ? entry.pointAt(node) : null;
+  };
+  let aim = state.counterWaterAim;
+  const point = aim && locate(aim);
+  if (aim && !point) {
+    aim = state.counterWaterAim = null;
+    delete counterWaterAim.dataset.direction;
+    state.counterMessage = "";
+    updateCounterControls();
+  }
+  counterWaterAim.toggleAttribute("data-open", Boolean(point));
+  if (point) {
+    counterWaterAim.setAttribute("transform", `translate(${point.x} ${point.y})`);
+  }
+  if (intrusion) counterPlacementEffects.clear();
+  else counterPlacementEffects.sync(locate, state.countermeasures.instinctTarget, aim, startInstinct);
   if (!state.hunterAnimating) pendingCounterMineEffects.splice(0).forEach(({ entry }) => playCounterMine(entry));
 }
 
@@ -833,18 +1038,58 @@ function playCounterMine(entry) {
   if (counterMaps().some(({ key, visible }) => key === entry.key && visible)) counterMineEffects.play(entry.pointAt(entry.node));
 }
 
-function counterPursuitBlocked() {
+function detonateSummonerMine(nodeId, map) {
+  const memory = state.hunterMemory;
+  const mines = memory.hiddenMineNodeIds;
+  if (!mines?.includes(nodeId)) return false;
+  memory.hiddenMineNodeIds = mines.filter((id) => id !== nodeId);
+  const nodes = nodeMap(map);
+  const mine = nodes.get(nodeId);
+  const counts = memory.summonerRevealedCounts || {};
+  if (mine) {
+    for (const id of Object.keys(counts)) {
+      const node = nodes.get(id);
+      if (node && Math.max(Math.abs(node.row - mine.row), Math.abs(node.column - mine.column)) <= 1) {
+        counts[id] = Math.max(0, counts[id] - 1);
+      }
+    }
+  }
+  const reveal = state.mapEffects.find((effect) => effect.effect === "summoner-reveal");
+  if (reveal) appendMapEffect({ ...reveal, counts: { ...counts } });
+  const entry = counterMapForNode(nodeId);
+  if (entry?.visible) {
+    const key = "summoner.unitAnimations.summon.idle";
+    const anchor = assetDefinition("enemies", key)?.groundAnchor;
+    const size = 160;
+    const box = { x: -size * (anchor ? anchor.x / anchor.width : .5),
+      y: -size * (anchor ? anchor.y / anchor.height : 1), width: size, height: size };
+    counterMineEffects.play(entry.pointAt(entry.node), { url: assetUrl("enemies", key), box, burstScale: 1.4 });
+  }
+  return true;
+}
+
+function counterPursuitBlocked(deferTotemImpact) {
+  if (intrusiveCallRevealed()) return false;
   const result = blockCounterPursuit(state.countermeasures);
   if (result === "totem") {
-    playTotemActivation();
+    const impact = () => {
+      if (pendingTotemImpact !== impact) return;
+      pendingTotemImpact = null;
+      playTotemActivation();
+      syncPlayerCounterEffects();
+    };
+    pendingTotemImpact = impact;
+    if (deferTotemImpact) deferTotemImpact(impact);
+    else impact();
     setCounterMessage("不死图腾已消耗，本次追猎被抵消。");
     addLog("不死图腾抵消本次追猎，玩家获得两回合守护。", "good");
   }
   return Boolean(result);
 }
 
-function triggerPursuit(reason) {
-  if (counterPursuitBlocked()) return false;
+function triggerPursuit(reason, deferTotemImpact) {
+  if (state.activeMapLayer === "treehole") return false;
+  if (counterPursuitBlocked(deferTotemImpact)) return false;
   state.hunterMemory.pursuitTriggered = true;
   state.hunterMemory.pursuitTrigger = reason;
   state.hunterMemory.pursuitTriggeredTurn = state.hunterSteps;
@@ -852,7 +1097,7 @@ function triggerPursuit(reason) {
 }
 
 function firstMineOnRoute(ids) {
-  if (!Object.keys(state.countermeasures.mines).length) return null;
+  if (intrusiveCallRevealed() || !Object.keys(state.countermeasures.mines).length) return null;
   const maps = counterMaps();
   for (const id of ids) {
     const entry = counterMapForNode(id, maps);
@@ -861,37 +1106,80 @@ function firstMineOnRoute(ids) {
   return null;
 }
 
+function mineOnHunterSegment(from, to, map) {
+  if (intrusiveCallRevealed() || !Object.keys(state.countermeasures.mines).length) return null;
+  const nodes = nodeMap(map);
+  const start = hunterNode(from, map);
+  const end = hunterNode(to, map);
+  if (!start || !end) return firstMineOnRoute([to]);
+
+  const candidates = counterMaps().flatMap((entry) =>
+    entry.map.nodes.filter(({ id }) => nodes.has(id) && state.countermeasures.mines[entry.key]?.includes(id))
+      .map((node) => ({ ...entry, node })),
+  );
+  return firstCounterMineAlongSegment(
+    nodePoint(start, map), nodePoint(end, map), candidates, ({ node }) => nodePoint(nodes.get(node.id), map),
+  );
+}
+
+function triggerPlayerLandingMine(nodeId) {
+  const entry = firstMineOnRoute([nodeId]);
+  if (!entry || !removeCounterMine(state.countermeasures, entry.key, nodeId)) return;
+  stunCounterHunter(state.countermeasures, counterUnitKey("player"), 1);
+  state.counterMessage = `玩家落在地雷节点 ${nodeLabel(entry.node)}，受到一回合眩晕。`;
+  addLog(state.counterMessage, "good");
+  syncCounterMap();
+  updateCounterControls();
+}
+
+function skipPlayerMineStun() {
+  if (!hunterCounterStun("player")) return false;
+  skipStunnedHunterTurn(state.countermeasures, counterUnitKey("player"));
+  state.playerMoved = false;
+  state.playerItemUse = null;
+  state.counterMessage = "玩家被地雷眩晕，本回合跳过。";
+  addLog(state.counterMessage, "warning");
+  if (state.floor === 1 || !state.hunterStarted) {
+    updateCounterControls();
+    drawMap();
+    return true;
+  }
+  if (state.hunterControlMode === "manual") state.manualHunterTurn = "hunter";
+  if (fullyManualControl()) {
+    updateCounterControls();
+    drawMap();
+  } else {
+    advanceHunter({ force: true, manualAuto: true, skipPlayerTurn: true });
+  }
+  return true;
+}
+
 function detonateCounterMine(entry, unitId) {
   if (!entry || !removeCounterMine(state.countermeasures, entry.key, entry.node.id)) return false;
-  if (unitId === "player") state.countermeasures.playerStun = COUNTER_TURNS;
-  else stunCounterHunter(state.countermeasures, counterUnitKey(unitId), counterUnitTurn(unitId));
-  const message = `${unitId === "player" ? "玩家" : unitId === "ember-dog" ? "余径猎犬" : "追猎者"}踩中地雷，停在 ${nodeLabel(entry.node)} 并眩晕两回合。`;
+  stunCounterHunter(state.countermeasures, counterUnitKey(unitId));
+  const message = `${unitId === "ember-dog" ? "余径猎犬" : "追猎者"}踩中地雷，停在 ${nodeLabel(entry.node)} 并眩晕两回合。`;
   state.counterMessage = message;
-  addLog(message, unitId === "player" ? "warning" : "good");
+  addLog(message, "good");
   if (state.hunterAnimating) pendingCounterMineEffects.push({ entry, unitId });
   else { syncCounterMap(); playCounterMine(entry); }
   return true;
 }
 
-function counterPlayerStunned() {
-  if (!state.countermeasures.playerStun) return false;
-  setCounterMessage("请点击「跳过眩晕回合」继续结算。");
-  return true;
-}
-
 function beginCounterPlayerRound() {
+  cancelCounterWaterAim();
   state.countermeasures.playerRound += 1;
 }
 
-function storeCounterUndo(snapshot = movementSnapshot()) {
+function recordUndo(snapshot = movementSnapshot()) {
   state.undoStack.push(snapshot);
-  if (state.undoStack.length > 20) state.undoStack.shift();
+  if (state.undoStack.length > UNDO_HISTORY_LIMIT) state.undoStack.shift();
   state.redoStack = [];
   updateUndoControl();
 }
 
 function selectCounterSlot(index) {
-  if (!state.countermeasures.slots[index]) return;
+  if (intrusiveCallRevealed() || !state.countermeasures.slots[index]) return;
+  cancelCounterWaterAim();
   state.counterSlot = index === state.counterSlot ? null : index;
   state.counterPlacement = false;
   state.counterMessage = "";
@@ -934,11 +1222,13 @@ function showCounterDraw(item) {
   hideCounterDraw();
   const overlay = $("#counterDrawOverlay");
   const reel = $("#counterDrawReel");
+  // Each passing icon is cosmetic and uses the full catalog, including depleted items.
   const candidates = Object.keys(COUNTER_ITEMS);
   const targetIndex = 10;
   reel.innerHTML = Array.from({ length: targetIndex + 3 }, (_, index) => {
-    const id = index === targetIndex ? item : candidates[index % candidates.length];
-    return `<span class="counter-draw-tile"><span class="counter-icon counter-icon-${id}"></span></span>`;
+    const id = index === targetIndex ? item : candidates[Math.floor(Math.random() * candidates.length)];
+    const icon = id === COUNTER_AIR ? "" : `<span class="counter-icon counter-icon-${id}"></span>`;
+    return `<span class="counter-draw-tile">${icon}</span>`;
   }).join("");
   overlay.hidden = false;
   const target = reel.children[targetIndex];
@@ -971,92 +1261,493 @@ function counterDrawChoice() {
 }
 
 function drawPlayerCounterItem() {
-  if (counterActionBlocked() || !state.countermeasures.slots.includes(null)) return;
+  if (intrusiveCallRevealed() || playerActionBlocked() || !state.countermeasures.slots.includes(null)) return;
   const before = movementSnapshot();
   const item = drawCounterItem(state.countermeasures, Math.random, counterDrawChoice());
   if (!item) return;
-  storeCounterUndo(before);
+  recordUndo(before);
+  showCounterDraw(item);
+  if (item === COUNTER_AIR) {
+    setCounterMessage("这次抽取是空气，道具池没有变化。");
+    return;
+  }
   const full = !state.countermeasures.slots.includes(null);
   setCounterMessage(`抽到${COUNTER_ITEMS[item].name}。${full ? "栏位已满。" : ""}`);
-  showCounterDraw(item);
 }
 
 function discardPlayerCounterItem() {
-  const id = state.countermeasures.slots[state.counterSlot];
-  if (counterActionBlocked() || !id) return;
-  storeCounterUndo();
-  state.countermeasures.slots[state.counterSlot] = null;
+  const counter = state.countermeasures;
+  const id = counter.slots[state.counterSlot];
+  if (intrusiveCallRevealed() || playerActionBlocked() || !id) return;
+  recordUndo();
+  counter.slots[state.counterSlot] = null;
   state.counterSlot = null;
   state.counterPlacement = false;
   setCounterMessage(`已丢弃${COUNTER_ITEMS[id].name}。`);
 }
 
 function usePlayerCounterItem() {
-  if (!counterPlayerCanAct() || counterPlayerStunned()) return;
+  if (!counterPlayerCanAct()) return;
   const id = state.countermeasures.slots[state.counterSlot];
-  if (id === "mine") {
+  if (id === "mine" || COUNTER_ITEMS[id]?.placement) {
     state.counterPlacement = !state.counterPlacement;
     state.counterMessage = "";
     updateCounterControls();
     return;
   }
-  if (id !== "flash") return;
-  const entry = counterMaps().find(({ layer }) => layer === state.activeMapLayer);
-  if (!entry) return;
-  const playerNodeId = pursuitPlayer();
-  const origin = entry.map.nodes.find((node) => node.id === playerNodeId);
-  const range = gridRangeNodes(entry.map.nodes, playerNodeId, 20);
-  const rangeIds = new Set(range.map((node) => node.id));
-  const freeHunterPoint = state.sPursuit?.position;
-  const freeHunterNode = freeHunterPoint && entry.layer === "main" && entry.map.nodes.reduce((nearest, node) =>
-    !nearest || pointDistance(freeHunterPoint, entry.pointAt(node)) < pointDistance(freeHunterPoint, entry.pointAt(nearest)) ? node : nearest, null);
-  const targets = counterTargets(entry).filter((unit) => rangeIds.has(unit.position ?? (entry.layer === "main" ? freeHunterNode?.id : null)));
-  storeCounterUndo();
-  state.countermeasures.slots[state.counterSlot] = null;
-  state.counterSlot = null;
-  targets.forEach(({ unitId }) => stunCounterHunter(state.countermeasures, counterUnitKey(unitId), counterUnitTurn(unitId)));
-  if (targets.some(({ unitId }) => unitId === "primary") && state.activeHunterId === "s") releaseSPursuitGrab();
-  if (origin && state.counterFlashEnabled) counterFlash.show(entry.pointAt(origin));
-  setCounterMessage(targets.length ? `闪光弹命中 ${targets.length} 个追猎者。` : "闪光弹已投掷，范围内没有追猎者。");
+  if (id === "flash") throwCounterFlash(state.counterSlot);
 }
 
-function counterPlacementClick(nodeId) {
-  if (!state.counterPlacement) return false;
-  if (!counterPlayerCanAct() || counterPlayerStunned()) return true;
-  const entry = counterMapForNode(nodeId);
-  if (!entry || entry.layer !== state.activeMapLayer || entry.node.disabled || entry.node.blocked
-    || nodeId === pursuitPlayer() || hunterUnitsSnapshot().some((unit) => unit.position === nodeId)
-    || (entry.layer === "ember" && sideRuntime(entry.map)?.hunter === nodeId)
-    || firstCounterMine(state.countermeasures, entry.key, [nodeId])) {
-    setCounterMessage("请选择本地图上未被占用、未布雷的节点。");
-    return true;
-  }
-  if (state.countermeasures.slots[state.counterSlot] !== "mine") return true;
-  storeCounterUndo();
-  (state.countermeasures.mines[entry.key] ||= []).push(nodeId);
-  state.countermeasures.slots[state.counterSlot] = null;
+function throwCounterFlash(slot, entry = counterMaps().find(({ layer }) => layer === state.activeMapLayer)) {
+  if (!entry) return;
+  const origin = entry.node || entry.map.nodes.find((node) => node.id === pursuitPlayer());
+  const targets = counterTargets(entry);
+  recordUndo();
+  state.countermeasures.slots[slot] = null;
   state.counterSlot = null;
   state.counterPlacement = false;
-  setCounterMessage(`已在 ${nodeLabel(entry.node)} 部署地雷。`);
+  targets.forEach(({ unitId }) => stunCounterHunter(state.countermeasures, counterUnitKey(unitId)));
+  if (origin && state.counterFlashEnabled) counterFlash.show(entry.pointAt(origin));
+  setCounterMessage(targets.length ? `闪光弹使全屏 ${targets.length} 个追猎者眩晕两回合。` : "闪光弹已投掷，当前没有追猎者。");
+}
+
+function cancelCounterWaterAim({ restoreFocus = false } = {}) {
+  if (!state.counterWaterAim) return false;
+  state.counterWaterAim = null;
+  delete counterWaterAim.dataset.direction;
+  $("#confirmCounterAim").disabled = true;
+  state.counterMessage = "";
   syncCounterMap();
+  updateCounterControls();
+  if (restoreFocus) $("#useCounterItem").focus({ preventScroll: true });
   return true;
 }
 
-function skipCounterPlayerTurn() {
-  if (!counterPlayerCanAct() || !state.countermeasures.playerStun) return;
-  storeCounterUndo();
-  beginCounterPlayerRound();
-  state.countermeasures.playerStun -= 1;
-  state.playerItemUse = null;
-  state.playerMoved = false;
-  state.lastPlayerPath = [pursuitPlayer()];
-  state.counterMessage = state.countermeasures.playerStun ? "已跳过一次行动。" : "眩晕已解除，下回合可移动。";
-  if (state.floor === 1) { drawMap(); return; }
-  if (state.activeMapLayer === "ember") advanceSideDog();
-  if (state.hunterControlMode === "manual" && state.activeHunterId !== "s") {
-    state.manualHunterTurn = "hunter";
+function bindCounterWaterAim() {
+  const ring = $("#counterAimRing");
+  const confirmButton = $("#confirmCounterAim");
+  const cancelButton = $("#cancelCounterAim");
+  let aimingPointer = null;
+  const aimAtPointer = (event) => {
+    if (!state.counterWaterAim || !event.isPrimary) return false;
+    const matrix = ring.getScreenCTM();
+    if (!matrix) return false;
+    const { x, y: pointerY } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const y = pointerY + 16;
+    if (Math.hypot(x, y) < 6) return false;
+    const direction = Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : (y > 0 ? "down" : "up");
+    selectCounterWaterDirection(direction);
+    return true;
+  };
+  ring.addEventListener("pointermove", aimAtPointer);
+  ring.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !aimAtPointer(event)) return;
+    event.preventDefault();
+    aimingPointer = event.pointerId;
+    ring.setPointerCapture(event.pointerId);
+  });
+  ring.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== aimingPointer) return;
+    aimingPointer = null;
+    event.preventDefault();
+    aimAtPointer(event);
+  });
+  ring.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId === aimingPointer) aimingPointer = null;
+  });
+  confirmButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    fireCounterWater();
+  });
+  cancelButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    cancelCounterWaterAim({ restoreFocus: true });
+  });
+  counterWaterAim.addEventListener("keydown", (event) => {
+    const direction = event.key.startsWith("Arrow") && event.key.slice(5).toLowerCase();
+    if (Object.hasOwn(COUNTER_AIM_DIRECTIONS, direction)) {
+      event.preventDefault();
+      selectCounterWaterDirection(direction);
+    }
+    if (event.target === counterWaterAim && event.key === "Enter") {
+      event.preventDefault();
+      fireCounterWater();
+    }
+  });
+  $("#confirmCounterAim").disabled = true;
+}
+
+function selectCounterWaterDirection(direction) {
+  const aim = state.counterWaterAim;
+  if (!aim || direction === aim.direction) return;
+  const { angle, label } = COUNTER_AIM_DIRECTIONS[direction];
+  aim.direction = direction;
+  counterWaterAim.dataset.direction = direction;
+  counterWaterAim.style.setProperty("--counter-aim-angle", `${angle}deg`);
+  counterPlacementEffects.aimWater(direction);
+  $("#confirmCounterAim").disabled = false;
+  setCounterMessage(`已瞄准向${label}。点下方勾号发射，或点叉号取消。`);
+}
+function pointerOffsetFromNode(event, origin, point = mapPointFromPointer(event)) {
+  return point ? { dx: point.x - origin.x, dy: point.y - origin.y } : { dx: 0, dy: 0 };
+}
+
+function fireCounterWater() {
+  const counter = state.countermeasures;
+  const pending = state.counterWaterAim;
+  if (!pending) return false;
+  if (!counterPlayerCanAct()) {
+    setCounterMessage("当前行动状态无法发射工程蓄水炮，请等待行动结算后重试。");
+    return false;
+  }
+  const direction = pending.direction || counterWaterAim.dataset.direction || "up";
+  const { slot } = pending;
+  if (!Object.hasOwn(COUNTER_AIM_DIRECTIONS, direction)) {
+    setCounterMessage("瞄准方向无效，请重新选择方向。");
+    return false;
+  }
+  if (counter.slots[slot] !== "water") {
+    setCounterMessage("工程蓄水炮已不在道具栏，请重新选择道具。");
+    return false;
+  }
+  const map = counterMaps().find(({ key, visible }) => key === pending.mapKey && visible);
+  const entry = map && counterMapForNode(pending.nodeId, [map]);
+  if (!entry) {
+    setCounterMessage("发射位置所在地图已隐藏，请重新放置工程蓄水炮。");
+    return false;
+  }
+  const nodes = nodeMap(entry.map);
+  const lorentz = state.activeHunterId === "lorentz" && nodes.has(state.hunter);
+  if (lorentz && !state.hunterMemory.lorentzLaserActive) {
+    setCounterMessage("洛伦兹需要先部署到地图并启动激光，才能使用工程蓄水炮。");
+    return false;
+  }
+  const road = counterWaterRoad(entry.map, entry.node, direction);
+  const lastRoadNodeId = road.at(-1);
+  const destination = nodes.get(lastRoadNodeId);
+  const pointAt = (id) => entry.pointAt(nodes.get(id));
+  const cannonOrigin = pointAt(pending.nodeId);
+  const roadEnd = pointAt(lastRoadNodeId);
+  const roadLength = pointDistance(cannonOrigin, roadEnd);
+  const laserMap = lorentz ? hunterTurnMap() : null;
+  const laserCenter = laserMap && lorentzLaserCenter(laserMap);
+  const onRoad = (point) => roadLength > 0
+    && (point.x - cannonOrigin.x) * (point.x - roadEnd.x) + (point.y - cannonOrigin.y) * (point.y - roadEnd.y) <= 0
+    && Math.abs((roadEnd.x - cannonOrigin.x) * (point.y - cannonOrigin.y)
+      - (roadEnd.y - cannonOrigin.y) * (point.x - cannonOrigin.x)) < roadLength * .01;
+  const first = counterTargets(entry).flatMap(({ unitId, position }) => {
+    const onLaser = unitId === "primary" && laserCenter;
+    const contact = onLaser && onRoad(laserCenter) ? laserCenter : road.includes(position) ? pointAt(position) : null;
+    return contact ? [{ unitId, contact, distance: pointDistance(contact, cannonOrigin) }] : [];
+  }).sort((a, b) => a.distance - b.distance)[0];
+  const canPush = Boolean(first && first.distance < roadLength - .01);
+  const unitId = first?.unitId;
+  const laserStart = unitId === "primary" && canPush ? laserCenter : null;
+  const laserLength = laserStart && lorentzLaserLength(laserStart, laserMap.nodes.map((node) => nodePoint(node, laserMap)));
+  let previousLaserPoint = laserStart;
+  let laserHit = false;
+  recordUndo();
+  state.counterWaterAim = null;
+  delete counterWaterAim.dataset.direction;
+  $("#confirmCounterAim").disabled = true;
+  counterWaterAim.removeAttribute("transform");
+  counter.slots[slot] = null;
+  if (state.counterSlot === slot) state.counterSlot = null;
+  state.counterPlacement = false;
+  state.hunterAnimating = true;
+  const directionVector = { up: { x: 0, y: -1 }, right: { x: 1, y: 0 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 } }[direction];
+  const endPoint = lastRoadNodeId === pending.nodeId
+    ? { x: cannonOrigin.x + directionVector.x * 90, y: cannonOrigin.y + directionVector.y * 90 }
+    : roadEnd;
+  const impactPoint = first?.contact || endPoint;
+  counterPlacementEffects.fireWater(direction, cannonOrigin, impactPoint, endPoint, (point) => {
+    if (!canPush || !unitId) return;
+    if (unitId === "primary" && laserStart) {
+      const remaining = Math.min(1, pointDistance(point, endPoint) / pointDistance(impactPoint, endPoint));
+      point = { x: point.x + (laserStart.x - impactPoint.x) * remaining, y: point.y + (laserStart.y - impactPoint.y) * remaining };
+      updateLorentzLaserPosition(point);
+      const player = pursuitPlayer();
+      const playerNode = nodeMap(laserMap).get(player);
+      if (!laserHit && !state.hunterMemory.pursuitTriggered && playerNode
+        && translatedLorentzBeamHits(nodePoint(playerNode, laserMap), previousLaserPoint, point, lorentzLaserAngleAt(), laserLength)) {
+        laserHit = true;
+        applyHunterCommand({ type: "attack", target: player, trigger: "lorentz-laser-sweep" }, laserMap);
+      }
+      previousLaserPoint = point;
+    }
+    if (unitId === "primary") state.hunterRenderPoint = point;
+    else state.hunterUnitRenderPoints[unitId] = point;
+    svg.querySelector(`[data-hunter-unit="${CSS.escape(unitId)}"]`)?.setAttribute("transform", `translate(${point.x} ${point.y})`);
+  }, () => {
+    if (canPush && unitId) setUnitPosition(unitId, lastRoadNodeId);
+    if (canPush && unitId === "primary") {
+      state.hunterRenderPoint = null;
+      if (laserStart) updateLorentzAfterExternalMove(lastRoadNodeId);
+    }
+    else if (canPush && unitId) delete state.hunterUnitRenderPoints[unitId];
+    state.hunterAnimating = false;
+    setCounterMessage(canPush
+      ? `工程蓄水炮将追猎者推至 ${counterNodeLabel(entry, destination)}。`
+      : "工程蓄水炮已喷水，当前方向无法推动追猎者。");
     drawMap();
-  } else advanceHunter({ manualAuto: true, bypassC2: true, skipPlayerTurn: true });
+  });
+  setCounterMessage("工程蓄水炮已发射。");
+  drawMap();
+  return true;
+}
+
+function counterTeleportNearby(entry, nodeId) {
+  const target = entry.node;
+  const targetPoint = entry.pointAt(target);
+  const { columnStep, rowStep } = sharedBackgroundLayout() || mapGridLayout(entry.map);
+  counterTargets(entry).forEach(({ unitId, position }) => {
+    const virtual = deathWillVirtualNode(position);
+    const source = entry.map.nodes.find((node) => node.id === position)
+      || (virtual?.mapLayer === entry.layer ? virtual : null);
+    if (!source) return;
+    const lorentz = unitId === "primary" && state.activeHunterId === "lorentz";
+    const center = lorentz && lorentzLaserCenter(hunterTurnMap());
+    const distance = center
+      ? Math.abs(center.x - targetPoint.x) / columnStep + Math.abs(center.y - targetPoint.y) / rowStep
+      : Math.abs(Number(source.row) - Number(target.row)) + Math.abs(Number(source.column) - Number(target.column));
+    if (distance <= 1e-6 || distance > COUNTER_YU_RADIUS + 1e-6) return;
+    setUnitPosition(unitId, nodeId);
+    if (lorentz) updateLorentzAfterExternalMove(nodeId, { checkLanding: true });
+  });
+  counterYuEffects.play(target, entry.pointAt);
+}
+
+function updateLorentzAfterExternalMove(nodeId, { checkLanding = false } = {}) {
+  state.hunterMemory.lorentzAtStartingPosition = false;
+  state.hunterMemory.lorentzNodeId = nodeId;
+  state.hunterMemory.lorentzLaserNodeId = nodeId;
+  const map = hunterTurnMap();
+  const points = Object.fromEntries(map.nodes.map((node) => [node.id, nodePoint(node, map)]));
+  const angle = lorentzLaserAngleAt();
+  state.hunterMemory.lorentzAngle = angle;
+  lorentzLaserTransition = null;
+  const sweep = lorentzLaserSweep(map.nodes, points, angle, angle, nodeId);
+  if (!sweep) return;
+  state.hunterMemory.lorentzSweepNodeIds = [];
+  state.hunterMemory.lorentzBeamNodeIds = sweep.beamNodeIds;
+  const player = pursuitPlayer();
+  if (checkLanding && !state.hunterMemory.pursuitTriggered && sweep.beamNodeIds.includes(player)) {
+    applyHunterCommand({ type: "attack", target: player, trigger: "lorentz-laser-beam" }, map);
+  }
+}
+
+function resolveMilletField(unitId, { from, map } = {}) {
+  if (intrusiveCallRevealed()) return;
+  const position = unitId === "ember-dog" ? sideRuntime()?.hunter : unitPosition(unitId);
+  if (!position) return;
+  const start = from && hunterNode(from, map);
+  const end = start && hunterNode(position, map);
+  for (const [mapKey, fields] of Object.entries(state.countermeasures.milletFields || {})) {
+    const entry = counterMaps().find((candidate) => candidate.key === mapKey);
+    if (!entry) continue;
+    const field = fields.find((candidate) => candidate.armedBy === unitId);
+    if (!field) {
+      const open = fields.filter(({ armedBy }) => armedBy === null);
+      const nodes = start && end && nodeMap(map);
+      const crossed = nodes && firstCounterMineAlongSegment(nodePoint(start, map), nodePoint(end, map),
+        open.filter(({ nodeId }) => nodes.has(nodeId)), ({ nodeId }) => nodePoint(nodes.get(nodeId), map));
+      const entered = crossed || open.find(({ nodeId }) => nodeId === position);
+      if (!entered) continue;
+      entered.armedBy = unitId;
+      if (entered.nodeId === position) continue;
+    }
+    const activeField = field || fields.find((candidate) => candidate.armedBy === unitId);
+    const origin = entry.map.nodes.find((node) => node.id === activeField.nodeId);
+    const virtual = deathWillVirtualNode(position);
+    const current = entry.map.nodes.find((node) => node.id === position)
+      || (virtual?.mapLayer === entry.layer ? virtual : null);
+    if (!origin || !current) continue;
+    if (Math.abs(Number(origin.row) - Number(current.row)) + Math.abs(Number(origin.column) - Number(current.column)) < 3) continue;
+    setUnitPosition(unitId, activeField.nodeId);
+    state.countermeasures.milletFields[mapKey] = fields.filter((candidate) => candidate !== activeField);
+    if (!state.countermeasures.milletFields[mapKey].length) delete state.countermeasures.milletFields[mapKey];
+    addLog("黍泡泡触发，追猎者被传送回田地。", "good");
+    return activeField.nodeId;
+  }
+}
+
+function counterPlacementClick(nodeId) {
+  if (state.counterWaterAim) return true;
+  if (!state.counterPlacement) return false;
+  if (!counterPlayerCanAct()) return true;
+  const itemId = state.countermeasures.slots[state.counterSlot];
+  const target = counterPlacementTarget(nodeId, itemId);
+  if (!target) {
+    setCounterMessage(itemId === "mine" ? "请选择本地图上未被占用、未布雷的节点。" : "请选择本地图上可放置道具的节点。");
+    return true;
+  }
+  placePlayerCounterItem(state.counterSlot, target);
+  return true;
+}
+
+function counterPlacementTarget(nodeId, itemId, maps = counterMaps().filter(({ visible }) => visible)) {
+  const entry = counterMapForNode(nodeId, maps);
+  if (!entry || !itemId || entry.node.disabled || entry.node.blocked) return null;
+  const occupant = counterTargets(entry).find(({ position }) => position === nodeId);
+  if (itemId === "mine" && (nodeId === pursuitPlayer() || occupant
+    || firstCounterMine(state.countermeasures, entry.key, [nodeId]))) return null;
+  return { entry, occupant };
+}
+
+function counterPlacementActorNode(hit) {
+  if (hit?.closest?.('[data-player-skip], [data-actor-context="player"]')) return pursuitPlayer();
+  const pawn = hit?.closest?.("[data-a4-pawn-node]");
+  if (pawn) return pawn.dataset.a4PawnNode;
+  const unitId = hit?.closest?.("[data-hunter-unit]")?.dataset.hunterUnit;
+  return unitId === "ember-dog" ? sideRuntime()?.hunter : unitId ? unitPosition(unitId) : null;
+}
+
+function placePlayerCounterItem(slot, { entry, occupant }) {
+  const itemId = state.countermeasures.slots[slot];
+  const nodeId = entry.node.id;
+  if (itemId === "flash") return throwCounterFlash(slot, entry);
+  if (itemId === "water") {
+    if (entry.layer === "main" && state.activeHunterId === "lorentz" && !state.hunter) {
+      setCounterMessage("洛伦兹尚未部署到场上，无法发射工程蓄水炮。");
+      return;
+    }
+    state.counterSlot = slot;
+    state.counterWaterAim = { mapKey: entry.key, nodeId, slot };
+    state.counterPlacement = false;
+    setCounterMessage("在小环上按住并拖动选择方向，再点下方勾号发射，叉号取消。");
+    syncCounterMap();
+    selectCounterWaterDirection("up");
+    counterWaterAim.focus({ preventScroll: true });
+    return;
+  }
+  recordUndo();
+  if (itemId === "mine") (state.countermeasures.mines[entry.key] ||= []).push(nodeId);
+  if (itemId === "instinct") state.countermeasures.instinctTarget = { mapKey: entry.key, nodeId, rounds: 1 };
+  if (itemId === "millet") (state.countermeasures.milletFields[entry.key] ||= []).push({ nodeId, armedBy: occupant?.unitId ?? null });
+  state.countermeasures.slots[slot] = null;
+  state.counterSlot = null;
+  state.counterPlacement = false;
+  if (itemId === "yu") {
+    counterTeleportNearby(entry, nodeId);
+    setCounterMessage(`已在 ${counterNodeLabel(entry)} 释放余泡泡。`);
+    drawMap();
+    return;
+  }
+  setCounterMessage(`已在 ${counterNodeLabel(entry)} 放置${COUNTER_ITEMS[itemId]?.name || "道具"}。`);
+  syncCounterMap({ startInstinct: itemId === "instinct" });
+  if (itemId === "instinct" && ["b9", "b6"].includes(state.activeHunterId)) {
+    state.hoverPreviewCache = null;
+    clearHunterPreview();
+    drawMap();
+  }
+}
+
+function bindCounterSlotDrag() {
+  const slots = $("#counterSlots");
+  const nodeSelector = "[data-node], [data-side-node], [data-treehole-node]";
+  let drag = null;
+  let suppressClick = false;
+
+  function targetAt(event) {
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    if (!hit || !svg.contains(hit)) return null;
+    const occupiedNode = counterPlacementActorNode(hit);
+    if (occupiedNode) return counterPlacementTarget(occupiedNode, drag.itemId);
+    const node = hit.closest(nodeSelector);
+    if (node) return counterPlacementTarget(node.dataset.node || node.dataset.sideNode || node.dataset.treeholeNode, drag.itemId);
+    const point = mapPointFromPointer(event);
+    if (!point) return null;
+    let target = null;
+    let closestDistance = 18;
+    for (const board of counterMaps().filter(({ visible }) => visible)) {
+      const nodeId = nearestMapNodeAtPoint(point, board.map, board.pointAt);
+      const candidate = counterPlacementTarget(nodeId, drag.itemId, [board]);
+      if (!candidate) continue;
+      const nearest = board.pointAt(candidate.entry.node);
+      const distance = Math.hypot(nearest.x - point.x, nearest.y - point.y);
+      if (distance > closestDistance) continue;
+      target = candidate;
+      closestDistance = distance;
+    }
+    return target;
+  }
+
+  function clearDrag() {
+    if (!drag) return;
+    const { pointerId, source, marker } = drag;
+    drag = null;
+    source.classList.remove("is-counter-drag-source");
+    marker?.remove();
+    if (slots.hasPointerCapture(pointerId)) slots.releasePointerCapture(pointerId);
+  }
+
+  function canDrop() {
+    return counterPlayerCanAct() && !state.counterWaterAim && state.activeMapLayer === drag.layer
+      && counterMaps().some(({ key, visible }) => key === drag.mapKey && visible)
+      && state.countermeasures.slots[drag.slot] === drag.itemId;
+  }
+
+  slots.addEventListener("pointerdown", (event) => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    suppressClick = false;
+    const source = event.target.closest("[data-counter-draggable]");
+    if (!source || !counterPlayerCanAct() || state.counterWaterAim) return;
+    const board = counterMaps().find(({ layer, visible }) => visible && layer === state.activeMapLayer);
+    if (!board) return;
+    const slot = Number(source.dataset.counterSlot);
+    drag = { source, slot, itemId: state.countermeasures.slots[slot], pointerId: event.pointerId,
+      x: event.clientX, y: event.clientY, layer: board.layer, mapKey: board.key };
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (!canDrop()) return clearDrag();
+    if (!drag.marker) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+      suppressClick = true;
+      slots.setPointerCapture(drag.pointerId);
+      drag.source.classList.add("is-counter-drag-source");
+      drag.marker = document.createElementNS(svg.namespaceURI, "g");
+      drag.marker.setAttribute("class", "counter-drop-marker");
+      drag.marker.setAttribute("aria-hidden", "true");
+    }
+    if (!drag.marker.isConnected) {
+      if (drag.itemId === "millet") svg.prepend(drag.marker);
+      else counterMineLayer.append(drag.marker);
+    }
+    const target = targetAt(event);
+    drag.marker.style.display = target ? "" : "none";
+    if (target) {
+      const markup = counterDropPreviewMarkup(drag.itemId, target);
+      if (drag.previewMarkup !== markup) {
+        drag.marker.innerHTML = markup;
+        drag.previewMarkup = markup;
+      }
+    }
+  });
+  window.addEventListener("pointerup", (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const target = drag.marker && canDrop() && targetAt(event);
+    const { slot } = drag;
+    clearDrag();
+    if (target) placePlayerCounterItem(slot, target);
+  });
+  const cancelPointer = (event) => { if (event.pointerId === drag?.pointerId) clearDrag(); };
+  window.addEventListener("pointercancel", cancelPointer);
+  slots.addEventListener("lostpointercapture", (event) => { if (event.target === slots) cancelPointer(event); });
+  window.addEventListener("blur", clearDrag);
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !drag?.marker) return;
+    clearDrag();
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  slots.addEventListener("click", (event) => {
+    if (suppressClick && event.detail) return;
+    const slot = event.target.closest("[data-counter-slot]");
+    if (slot) selectCounterSlot(Number(slot.dataset.counterSlot));
+  });
 }
 
 function allMapConstructions() {
@@ -1085,24 +1776,21 @@ function pursuitPlayer() {
   if (state.activeMapLayer === "treehole") return treeholeRuntime()?.player || state.player;
   return state.player;
 }
+function hunterTargetPlayer() {
+  if (!intrusiveCallRevealed() && state.countermeasures.instinctTarget?.nodeId) return state.countermeasures.instinctTarget.nodeId;
+  if (state.activeMapLayer === "treehole") return treeholeRuntime()?.entryBridge?.mainNodeId || state.player;
+  return pursuitPlayer();
+}
 function hunterTurnMap(main = currentConstruction()) {
-  if (state.activeHunterId === "proto" && main?.hunterPassages?.length) {
-    main = { ...main, edges: [...main.edges, ...(main.playerPassages || []), ...main.hunterPassages] };
-  }
-  const treehole = currentTreeholeConstruction();
-  if (state.activeHunterId !== "a6" && treehole?.nodes?.length && (state.activeMapLayer === "treehole"
-    || [state.hunter, ...state.hunterUnits.filter((unit) => unit.alive !== false).map((unit) => unit.position)].some((id) => treehole.nodes.some((node) => node.id === id)))) {
-    const runtime = treeholeRuntime(treehole);
-    runtime.entryBridge ||= { mainNodeId: state.player, sideNodeId: runtime.player };
-    return joinPursuitMaps(main, treehole, runtime.entryBridge, "treehole");
-  }
+  if (main?.mainMap) return main;
+  if (state.activeMapLayer === "treehole") return main;
   const sideMap = currentSideConstruction();
   if (!sideMap?.nodes?.length) return main;
   const positions = [state.hunter, ...state.hunterUnits.filter((unit) => unit.alive !== false).map((unit) => unit.position)];
-  const hasSideActor = sideMap.nodes.some((node) => positions.includes(node.id));
+  const hasSideActor = sideMap.nodes.some((node) => positions.includes(node.id))
+    || deathWillVirtualNode(state.hunter)?.mapLayer === "ember";
   if (state.sideVisible || state.activeMapLayer === "ember" || ["a6", "black-snake"].includes(state.activeHunterId) || hasSideActor) {
-    const bridge = sideRuntime(sideMap)?.entryBridge;
-    return joinPursuitMaps(main, sideMap, bridge);
+    return joinPursuitMaps(main, sideMap, { sideVerticalOffset: sideRuntime(sideMap)?.verticalOffset });
   }
   return main;
 }
@@ -1117,36 +1805,79 @@ function hunterPointAt(id, map = currentConstruction()) {
 function treeholeRuntime(map = currentTreeholeConstruction()) {
   return ensureMapLayerRuntime(state.treeholeRuntimeByMap, map);
 }
+function selectAuxiliaryConstruction(layer, id, { resetPlayer = false } = {}) {
+  const isTreehole = layer === "treehole";
+  const current = isTreehole ? currentTreeholeConstruction : currentSideConstruction;
+  const previous = current();
+  const selections = isTreehole ? state.treeholeConstructionIdByFloor : state.sideConstructionIdByFloor;
+  selections[state.floor] = id;
+  const map = current();
+  if (!map || (!resetPlayer && map === previous)) return;
+  const runtime = isTreehole ? treeholeRuntime(map) : sideRuntime(map);
+  runtime.player = map.start || map.nodes[0].id;
+  delete runtime.entryBridge;
+}
 function sharedBackgroundLayout(mainMap = currentConstruction(), sideMap = currentSideConstruction()) {
   if (!state.sideVisible || state.activeMapLayer === "treehole" || !mainMap || !sideMap?.nodes?.length) return null;
   const runtime = state.sideRuntimeByMap[mapLayerKey(sideMap)];
   return createSharedBackgroundLayout(mainMap, sideMap, { sideVerticalOffset: runtime?.verticalOffset });
 }
+function emberAlignmentOffset(sideMap, alignment) {
+  return alignment * (currentConstruction().rows - sideMap.rows) / 2;
+}
+function updateEmberAlignmentControls() {
+  const controls = $("#emberAlignment");
+  const sideMap = state.sideVisible && state.activeMapLayer !== "treehole" ? currentSideConstruction() : null;
+  controls.hidden = !sideMap?.nodes.length;
+  if (controls.hidden) return;
+  const offset = sideRuntime(sideMap).verticalOffset ?? 0;
+  const busy = mapActionInProgress();
+  for (const button of controls.querySelectorAll("[data-ember-alignment]")) {
+    const alignment = Number(button.dataset.emberAlignment);
+    button.disabled = busy;
+    const pressed = alignment === 0 ? offset === 0 : offset !== 0 && offset === emberAlignmentOffset(sideMap, alignment);
+    button.setAttribute("aria-pressed", String(pressed));
+  }
+}
 function mapGridLayout(map) {
   if (!map || typeof map !== "object") return createMapGridLayout(map);
+  const spreadColumns = map.id === state.constructionId && !state.sideVisible && !intrusiveCallRevealed();
   const cached = mapGridLayoutCache.get(map);
-  if (cached?.columns === Number(map.columns) && cached?.rows === Number(map.rows)) return cached.layout;
-  const layout = createMapGridLayout(map);
-  mapGridLayoutCache.set(map, { columns: Number(map.columns), rows: Number(map.rows), layout });
+  if (cached?.columns === Number(map.columns) && cached?.rows === Number(map.rows) && cached.spreadColumns === spreadColumns) return cached.layout;
+  const layout = createMapGridLayout(map, { spreadColumns });
+  mapGridLayoutCache.set(map, { columns: Number(map.columns), rows: Number(map.rows), spreadColumns, layout });
   return layout;
 }
-function prepareMapViewport(width) {
-  svg.setAttribute("viewBox", `0 0 ${MAP_VIEWBOX_WIDTH} ${MAP_VIEWBOX_HEIGHT}`);
-  counterMineLayer.setAttribute("viewBox", svg.getAttribute("viewBox"));
-  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  svg.dataset.lcbViewWidth = String(MAP_VIEWBOX_WIDTH);
-  $("#mapStage").style.setProperty("--counter-map-aspect", `${MAP_VIEWBOX_WIDTH} / ${MAP_VIEWBOX_HEIGHT}`);
-  return { width: MAP_VIEWBOX_WIDTH };
+function prepareMapViewport() {
+  const { width, height } = mapViewport.getBoundingClientRect();
+  if (!width || !height) return;
+  const inTreehole = state.activeMapLayer === "treehole";
+  const map = inTreehole ? currentTreeholeConstruction() : state.catalog && currentConstruction();
+  if (!map) return;
+  const side = currentSideConstruction();
+  const combined = sharedBackgroundLayout(map, side);
+  const mainGrid = mapGridLayout(map);
+  const boards = combined
+    ? [mapGridBounds(map, combined.mainPoint, combined), mapGridBounds(side, (node) => combined.sidePoint(node), combined)]
+    : [mapGridBounds(map, mainGrid.point, mainGrid)];
+  const compact = !combined && !inTreehole && [1, 2].includes(Number(map.floor));
+  const { scale, centerX, centerY } = fitMapViewport(width, height, boards, { compact });
+  const viewWidth = width / scale;
+  const viewHeight = height / scale;
+  const viewBox = `${centerX - viewWidth / 2} ${centerY - viewHeight / 2} ${viewWidth} ${viewHeight}`;
+  for (const layer of [svg, counterMineLayer, counterAimLayer]) {
+    if (layer.getAttribute("viewBox") !== viewBox) layer.setAttribute("viewBox", viewBox);
+  }
 }
 function mapNodeDisplayName(node) {
   return node.displayName || (Number(node.typeCode) === 3 ? "险路恶敌" : typeLabel(node.type));
 }
 function mapNodeSymbol(node, point, size, assetKey = nodeAssetKey(node)) {
   if ((node.semanticType || node.type) === "unknown") {
-    return `<g class="unknown-node-icon"><circle cx="${point.x}" cy="${point.y}" r="${Math.min(22, size * .34)}"/><text x="${point.x}" y="${point.y + 7}">?</text></g>`;
+    return `<g class="unknown-node-icon"><circle cx="${point.x}" cy="${point.y}" r="${Math.min(22 * MAP_NODE_SIZE_SCALE, size * .34)}"/><text x="${point.x}" y="${point.y + 7 * MAP_NODE_SIZE_SCALE}">?</text></g>`;
   }
   return svgAsset("nodes", assetKey, point.x - size / 2, point.y - size / 2, size, size, "node-asset")
-    || `<circle class="node-core" cx="${point.x}" cy="${point.y}" r="${node.type === "final" ? 24 : 18}"/>`;
+    || `<circle class="node-core" cx="${point.x}" cy="${point.y}" r="${(node.type === "final" ? 24 : 18) * MAP_NODE_SIZE_SCALE}"/>`;
 }
 function nodeRecognitionMarkerMarkup(node, point, iconSize) {
   const detectedMarker = node.nodeMarker;
@@ -1163,20 +1894,27 @@ function nodeRecognitionMarkerMarkup(node, point, iconSize) {
 }
 function mapNodeCaptionMarkup(nodeId, name, point, size) {
   const label = escapeHtml(name);
-  return `<text class="node-label" data-label-node="${nodeId}" data-label-name="${label}" x="${point.x}" y="${point.y + size / 2}" aria-hidden="true">${label}</text>`;
+  const intrusive = intrusiveCallRevealed();
+  const className = intrusive ? "node-label intrusive-node-label" : "node-label";
+  const labelOffset = size * (intrusive ? .25 : .37);
+  return `<text class="${className}" data-label-node="${nodeId}" data-label-name="${label}" x="${point.x}" y="${point.y + labelOffset}" aria-hidden="true">${label}</text>`;
 }
 function counterPlacementRingMarkup(node, point) {
   const radius = node.type === "empty" ? 10 : 23;
   return `<circle class="counter-placement-ring" cx="${point.x}" cy="${point.y}" r="${radius}" aria-hidden="true"/>`;
 }
 
-function auxiliaryNodeMarkup(node, { point, size, layer, isPlayer = false, sealed = false, artifactTarget = false }) {
+function auxiliaryNodeMarkup(node, { point, size, layer, isPlayer = false, sealed = false, artifactTarget = false, hunterTarget = false }) {
   const dataAttribute = layer === "side" ? `data-side-node="${node.id}"` : `data-treehole-node="${node.id}"`;
   const layerClass = layer === "side" ? "side-map-node" : "treehole-map-node";
   const mapLabel = layer === "side" ? "余径" : "树洞";
   const markerMarkup = nodeRecognitionMarkerMarkup(node, point, size);
-  const label = node.type !== "empty" ? mapNodeCaptionMarkup(node.id, mapNodeDisplayName(node), point, size) : "";
-  return `<g class="map-node ${layerClass} ${node.type}${isPlayer ? " is-player" : ""}${sealed ? " is-sealed" : ""}${artifactTarget ? " player-artifact-reachable" : ""}" ${dataAttribute} style="pointer-events:all" tabindex="0" role="button" aria-label="${mapLabel} ${mapNodeDisplayName(node)}${sealed ? " 已封印" : ""}"><circle class="node-hit" cx="${point.x}" cy="${point.y}" r="${size / 2}" style="pointer-events:all"/>${mapNodeSymbol(node, point, size, nodeAssetKey(node))}${counterPlacementRingMarkup(node, point)}${markerMarkup}${label}</g>`;
+  const converted = state.hunterMemory.artifactShopNodeIds?.includes(node.id);
+  const name = converted ? "诡意行商" : mapNodeDisplayName(node);
+  const assetKey = converted ? resolveNodeAssetKey({ type: "shop" }, state.floor) : nodeAssetKey(node);
+  const label = converted || node.type !== "empty" ? mapNodeCaptionMarkup(node.id, name, point, size) : "";
+  const targetClass = artifactTarget ? " player-artifact-reachable" : hunterTarget ? " hunter-move-reachable" : "";
+  return `<g class="map-node ${layerClass} ${node.type}${isPlayer ? " is-player" : ""}${sealed ? " is-sealed" : ""}${targetClass}" ${dataAttribute} style="pointer-events:all" tabindex="0" role="button" aria-label="${mapLabel} ${name}${sealed ? " 已封印" : ""}"><circle class="node-hit" cx="${point.x}" cy="${point.y}" r="${size / 2}" style="pointer-events:all"/>${mapNodeSymbol(node, point, size, assetKey)}${counterPlacementRingMarkup(node, point)}${markerMarkup}${label}</g>`;
 }
 function treeholeNodePoint(node, map) {
   return mapGridLayout(map).point(node);
@@ -1187,7 +1925,7 @@ function treeholeMapMarkup() {
   const nodes = new Map(map.nodes.map((node) => [node.id, node]));
   const edges = map.edges.map(([a, b]) => { const pa = treeholeNodePoint(nodes.get(a), map); const pb = treeholeNodePoint(nodes.get(b), map); return `<line class="map-edge" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`; }).join("");
   const nodeMarkup = map.nodes.map((node) => { const point = treeholeNodePoint(node, map); const size = node.type === "final" ? FINAL_ICON_SIZE : NODE_ICON_SIZE; return auxiliaryNodeMarkup(node, { point, size, layer: "treehole" }); }).join("");
-  return `<g class="treehole-map-layer" aria-label="树洞 ${map.id}">${flowerbedMarkup(map, treeholeNodePoint, mapGridLayout(map))}${edges}${nodeMarkup}</g>`;
+  return `<g class="treehole-map-layer" aria-label="树洞 ${map.id}">${flowerbedMarkup(map, treeholeNodePoint, mapGridLayout(map), "treehole")}${edges}${nodeMarkup}</g>`;
 }
 function sideNodePoint(node, map) {
   const layout = sharedBackgroundLayout();
@@ -1196,41 +1934,53 @@ function sideNodePoint(node, map) {
   if (!node) return { x: offsetX + width / 2, y: 255 };
   return { x: offsetX + (map.columns === 1 ? width / 2 : padX + ((node.column - 1) * (width - padX * 2)) / (map.columns - 1)), y: map.rows === 1 ? 255 : padY + ((node.row - 1) * (510 - padY * 2)) / (map.rows - 1) };
 }
-function sideMapMarkup(floorLock) {
+function sideMapMarkup(floorLock, bolivarSeal) {
   const map = currentSideConstruction();
-  if (!state.sideVisible || !map?.nodes?.length) return "";
+  if (!state.sideVisible || !map?.nodes?.length) return { board: "", actors: "" };
   const runtime = sideRuntime(map);
   const nodes = new Map(map.nodes.map((node) => [node.id, node]));
   const columnOffset = Number(currentConstruction().columns);
   const displayNodes = map.nodes;
+  const artifactTargets = playerArtifactTargetIds(map, pursuitPlayer());
   const edges = map.edges.map(([a, b]) => { const pa = sideNodePoint(nodes.get(a), map); const pb = sideNodePoint(nodes.get(b), map); return `<line class="map-edge" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`; }).join("");
   const nodeMarkup = displayNodes.map((display) => {
     const point = sideNodePoint(display, map);
     const size = display.type === "final" ? FINAL_ICON_SIZE : NODE_ICON_SIZE;
     return auxiliaryNodeMarkup(display, { point, size, layer: "side",
       isPlayer: runtime.player === display.id && state.activeMapLayer === "ember",
-      sealed: floorLockCovers(floorLock, display, columnOffset),
+      sealed: floorLockCovers(floorLock, display, columnOffset) || floorLockCovers(bolivarSeal, display),
+      artifactTarget: artifactTargets.has(display.id),
+      hunterTarget: state.hunterMoveMode && state.hunterMoveReachable.includes(display.id),
     });
   }).join("");
   const playerPoint = sideNodePoint(nodes.get(runtime.player), map);
   const player = state.activeMapLayer === "ember" ? `<g class="side-player-token" data-side-player="true">${operatorAnimationMarkup(playerPoint)}</g>` : "";
-  const hunterPoint = sideNodePoint(nodes.get(runtime.hunter), map);
+  const hunterPoint = state.hunterUnitRenderPoints["ember-dog"] || sideNodePoint(nodes.get(runtime.hunter), map);
   const dog = runtime.hunter && (!state.hunterPreparation || hunterPreparationRevealed())
     ? sideDogMarkup(hunterPoint, runtime) : "";
-  const fireballs = blackSnakeFireballMarkup(map, (node) => sideNodePoint(node, map));
-  const stones = a4PawnMarkup(nodes, (node) => sideNodePoint(node, map), "ember");
+  const fireballs = blackSnakeFireballMarkup(map, "ember");
+  const stoneCells = new Map(a4BoardCells(map, { layer: "ember" }).map((cell) => [cell.id, cell]));
+  const stones = a4PawnMarkup(stoneCells, (node) => sideNodePoint(node, map), "ember");
+  const summons = hunterSummonMarkup(nodes, (node) => sideNodePoint(node, map));
   const artilleryWarning = a3WarningRangeMarkup(map, (node) => sideNodePoint(node, map));
-  const sealOverlay = floorLock ? amiyaSealMarkup(floorLock, map, {
-    nodes: displayNodes,
+  const sealOptions = {
+    layer: "ember",
     columnOffset,
     pointAt: (node) => sideNodePoint(node, map),
     layout: sharedBackgroundLayout() || mapGridLayout(map),
-  }) : "";
-  return `${artilleryWarning}<g class="side-map-layer" aria-label="余径 ${map.id}">${edges}${nodeMarkup}${fireballs}${stones}${sealOverlay}${player}${dog}</g>`;
+  };
+  const sealOverlay = (floorLock ? amiyaSealMarkup(floorLock, map, sealOptions) : "")
+    + (bolivarSeal ? amiyaSealMarkup(bolivarSeal, map, { ...sealOptions, variant: "bolivar" }) : "");
+  return {
+    board: `${artilleryWarning}<g class="side-map-layer" aria-label="余径 ${map.id}">${edges}${nodeMarkup}${fireballs}${stones}${sealOverlay}${summons}${summonerRevealMarkup(map)}</g>`,
+    actors: player + dog,
+  };
 }
 
 const A4_PAWN_ARRIVAL_MS = 720;
-const A4_PAWN_IDLE_MS = 3400;
+// Match the visible footprint of the normal empty-node icon, whose source
+// artwork occupies 41 pixels of its 260-pixel square canvas.
+const A4_PAWN_VISUAL_SCALE = 2.5 * NODE_ICON_SIZE * 41 / (260 * 54);
 const a4PawnArrivals = new WeakMap();
 
 function a4PawnMarkup(nodes, pointForNode, layer) {
@@ -1242,10 +1992,10 @@ function a4PawnMarkup(nodes, pointForNode, layer) {
       const elapsed = now - (a4PawnArrivals.get(unit) ?? -Infinity);
       const arriving = elapsed < A4_PAWN_ARRIVAL_MS;
       const id = `a4-stone-${layer}-${escapeHtml(unit.unitId)}`;
-      const idleDelay = -((now + (Number(unit.createdTurn) || 0) * 373 + point.x * 7) % A4_PAWN_IDLE_MS);
-      const timing = `--a4-idle-duration:${A4_PAWN_IDLE_MS}ms;--a4-idle-delay:${idleDelay}ms${arriving ? `;--a4-arrival-duration:${A4_PAWN_ARRIVAL_MS}ms;--a4-arrival-delay:${-elapsed}ms` : ""}`;
-      return `<g class="hunter-token hunter-unit a4-pawn-summon" data-hunter-unit="${unit.unitId}" data-a4-pawn-node="${unit.position}" data-a4-pawn-layer="${layer}" transform="translate(${point.x} ${point.y})">
-        <g class="a4-stone-visual${arriving ? " is-arriving" : ""}" style="${timing}" aria-hidden="true">
+      const timing = arriving ? `style="--a4-arrival-duration:${A4_PAWN_ARRIVAL_MS}ms;--a4-arrival-delay:${-elapsed}ms"` : "";
+      const pointerEvents = node.node ? "auto" : "none";
+      return `<g class="hunter-token hunter-unit a4-pawn-summon" data-hunter-unit="${unit.unitId}" data-a4-pawn-node="${unit.position}" data-a4-pawn-layer="${layer}" pointer-events="${pointerEvents}" transform="translate(${point.x} ${point.y})">
+        <g class="a4-stone-visual${arriving ? " is-arriving" : ""}" transform="scale(${A4_PAWN_VISUAL_SCALE})" ${timing} aria-hidden="true">
           <defs>
             <radialGradient id="${id}-face" cx="38%" cy="30%" r="70%">
               <stop stop-color="#474b4f"/><stop offset=".32" stop-color="#303539"/><stop offset=".72" stop-color="#16191c"/><stop offset="1" stop-color="#090b0e"/>
@@ -1279,7 +2029,7 @@ function a4PawnMarkup(nodes, pointForNode, layer) {
             <path class="a4-stone-spark" d="M27 15l1.5-3 1.5 3-1.5 3Z"/>
           </g>
         </g>
-        <circle class="actor-context-hit a4-pawn-hit" data-actor-context="hunter" r="28" tabindex="0" role="button" aria-label="望的棋子，点击移动到此节点"/>
+        ${node.node ? '<circle class="actor-context-hit a4-pawn-hit" data-actor-context="hunter" r="15" tabindex="0" role="button" aria-label="望的棋子，点击移动到此节点"/>' : ""}
       </g>`;
     }).join("");
 }
@@ -1296,7 +2046,7 @@ function sideDogMarkup(point, runtime) {
   const revision = String(state.assets?.assetRevision || "").trim();
   const url = `${basePath}/${String(asset.path).replaceAll("\\", "/").replace(/^\/+/, "")}${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
   const ground = hunterGroundOffset(state.assets?.enemies?.proto, asset);
-  return `<g class="hunter-token side-ember-dog${facingClass}" data-hunter-unit="ember-dog" transform="translate(${point.x} ${point.y})"><foreignObject class="hunter-foreign hunter-foreign-padded" ${hunterViewport(state.assets?.enemies?.proto)}><video class="hunter-video${facingClass}${asset.outlineProcessed ? " hunter-video-outlined" : ""}" style="--hunter-scale:${hunterSpriteScale(asset)};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" data-animation="${animation}" data-unit-id="ember-dog" src="${url}" autoplay muted playsinline${asset.loop ? " loop" : ""}></video></foreignObject>${hunterContextTarget(-34)}</g>`;
+  return `<g class="hunter-token side-ember-dog${facingClass}" data-hunter-unit="ember-dog" transform="translate(${point.x} ${point.y})"><foreignObject class="hunter-foreign hunter-foreign-padded" ${hunterViewport(state.assets?.enemies?.proto)} transform="scale(${MAP_HUNTER_SCALE})"><video class="hunter-video${facingClass}${asset.outlineProcessed ? " hunter-video-outlined" : ""}" style="--hunter-scale:${hunterSpriteScale(asset)};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" data-animation="${animation}" data-unit-id="ember-dog" src="${url}" autoplay muted playsinline${asset.loop ? " loop" : ""}></video></foreignObject>${hunterContextTarget(-23)}</g>`;
 }
 
 function sideDogFacing(runtime, map = currentSideConstruction()) {
@@ -1310,13 +2060,11 @@ function sideDogFacing(runtime, map = currentSideConstruction()) {
   return runtime.hunterFacing;
 }
 
-function drawTreeholeScene(map) {
+function drawTreeholeScene() {
   const tree = currentTreeholeConstruction();
   if (!tree?.nodes?.length) return;
   syncOffBoardHunterDisplay();
   const runtime = treeholeRuntime(tree);
-  const pursuitMap = hunterTurnMap(map);
-  const pursuitNodes = nodeMap(pursuitMap);
   const byId = new Map(tree.nodes.map((node) => [node.id, node]));
   const edges = tree.edges.map(([from, to]) => { const a = treeholeNodePoint(byId.get(from), tree); const b = treeholeNodePoint(byId.get(to), tree); return `<line class="map-edge" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join("");
   const artifactTargets = playerArtifactTargetIds(tree, runtime.player);
@@ -1325,41 +2073,17 @@ function drawTreeholeScene(map) {
     return auxiliaryNodeMarkup(node, { point, size, layer: "treehole", isPlayer: runtime.player === node.id, artifactTarget: artifactTargets.has(node.id) });
   }).join("");
   const playerPoint = treeholeNodePoint(byId.get(runtime.player), tree);
-  const hunterTokens = state.hunterPreparation && !hunterPreparationRevealed() ? "" : [
-    ...(state.hunter && pursuitNodes.has(state.hunter) ? [{ unitId: "primary", position: state.hunter }] : []),
-    ...state.hunterUnits.filter((unit) => unit.alive !== false && unit.position && pursuitNodes.has(unit.position)
-      && (!unit.hidden || state.hunterPreparation || corpseHuntersRevealed())),
-  ].map(({ unitId, position }) => {
-    const point = unitId === "primary" ? state.hunterRenderPoint || nodePoint(pursuitNodes.get(position), pursuitMap)
-      : state.hunterUnitRenderPoints[unitId] || nodePoint(pursuitNodes.get(position), pursuitMap);
-    const animation = hunterAnimationMarkup(point, unitId);
-    return `<g class="hunter-token treehole-hunter-token${state.hunterAnimating ? " is-moving" : ""}" data-hunter-unit="${unitId}" transform="translate(${point.x} ${point.y})">${animation}${hunterContextTarget(animation ? -34 : -17)}</g>`;
-  }).join("");
-  const artilleryWarning = a3WarningRangeMarkup(tree, (node) => treeholeNodePoint(node, tree));
-  const fireballs = blackSnakeFireballMarkup(tree, (node) => treeholeNodePoint(node, tree));
-  const flowerbeds = flowerbedMarkup(tree, treeholeNodePoint, mapGridLayout(tree));
-  const markup = `${svgAsset("backgrounds", "treehole", 0, 0, MAP_VIEWBOX_WIDTH, MAP_VIEWBOX_HEIGHT, "treehole-background") || ""}<g class="treehole-map-layer" aria-label="树洞 ${tree.id}">${flowerbeds}${artilleryWarning}${edges}${nodes}${fireballs}<g class="treehole-player-token">${operatorAnimationMarkup(playerPoint)}</g></g><g class="actor-layer treehole-actor-layer">${hunterTokens}</g>`;
-  const oldA3CenterLayer = svg.querySelector(".a3-artillery-center-layer");
+  const flowerbeds = flowerbedMarkup(tree, treeholeNodePoint, mapGridLayout(tree), "treehole");
+  const markup = `<g class="treehole-map-layer" aria-label="树洞 ${tree.id}">${flowerbeds}${edges}${nodes}<g class="treehole-player-token">${operatorAnimationMarkup(playerPoint)}</g></g>`;
   const oldOperatorLayer = svg.querySelector(".operator-foreign");
   svg.querySelectorAll("video").forEach((video) => {
-    if (!oldA3CenterLayer?.contains(video) && !oldOperatorLayer?.contains(video)) disposeVideoElement(video);
+    if (!oldOperatorLayer?.contains(video)) disposeVideoElement(video);
   });
-  svg.innerHTML = `<defs><filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${markup}`;
+  svg.innerHTML = `<defs>${effectMapClips(tree, null, null, "treehole")}<filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${markup}`;
   restoreOperatorLayer(oldOperatorLayer);
-  woodsplitAfterimages.mount(svg, woodsplitAfterimageMapKey());
-  svg.insertAdjacentHTML("beforeend", '<g class="a3-artillery-center-layer" aria-hidden="true"></g>');
-  syncMapVideoLayer(".a3-artillery-center-layer", a3ArtilleryCenterMarkup(map), oldA3CenterLayer);
-  prepareMapViewport(MAP_VIEWBOX_WIDTH);
+  prepareMapViewport();
   syncHunterStagingScale();
   svg.dataset.lcbStaticRenderKey = `treehole:${tree.id}:${tree.nodes.map((node) => `${node.id}:${node.type}`).join("|")}:${runtime.player}:${state.operatorAnimation}`;
-  syncOperatorVideo();
-  setHunterAnimation(state.hunterAnimation);
-  svg.querySelectorAll(".hunter-video").forEach((video) => {
-    video.muted = true;
-    video.playsInline = true;
-    video.playbackRate = hunterPlaybackRateForUnit(video.dataset.unitId || "primary");
-    video.play?.().catch(() => {});
-  });
   updateTurnIndicator();
   updateReadout();
   updateC4ItemDemandControls();
@@ -1445,14 +2169,27 @@ function shortestPath(start, target, map = currentConstruction(), includeTwisted
   return path;
 }
 function hunterPath(start, target, map = currentConstruction()) { return shortestPath(start, target, map, true); }
+function hunterPathTowardTarget(from, target, map, includeTwisted = true) {
+  const path = shortestPath(from, target, map, includeTwisted);
+  if (path.length) return path;
+  const targetNode = nodeMap(map).get(target);
+  if (!targetNode || !nodeMap(map).has(from)) return [];
+  const distances = includeTwisted ? hunterDistances(from, map)
+    : new Map(map.nodes.map(({ id }) => [id, shortestPath(from, id, map)])
+      .filter(([, route]) => route.length).map(([id, route]) => [id, route.length - 1]));
+  const closest = closestReachableNode(map.nodes, targetNode, distances);
+  return shortestPath(from, closest, map, includeTwisted);
+}
 function playerPath(start, target, map = currentConstruction(), includeTwisted = false, blocked = new Set()) {
   const routeMap = map?.playerPassages?.length ? { ...map, edges: [...map.edges, ...map.playerPassages] } : map;
   return shortestPath(start, target, routeMap, includeTwisted, blocked);
 }
-function a4PlayerMove(start, target, map) {
+function a4PlayerMove(start, target, map, { crossingEmber = false } = {}) {
+  const reportedArtifact = Boolean($("#a4PlayerArtifactUsed")?.checked);
+  if (crossingEmber) return { usedArtifact: reportedArtifact, route: [start, target] };
   const blocked = a4FootBlockers({ ...map, mapEffects: state.mapEffects }, []);
   const walkingRoute = playerPath(start, target, map, false, blocked);
-  const usedArtifact = Boolean($("#a4PlayerArtifactUsed")?.checked) || walkingRoute.length === 0;
+  const usedArtifact = reportedArtifact || walkingRoute.length === 0;
   return { usedArtifact, route: usedArtifact ? [start, target] : walkingRoute };
 }
 function hunterDistances(target, map = currentConstruction()) {
@@ -1524,55 +2261,38 @@ function initializeB6Encounter(map = currentConstruction()) {
     if (state.hunterMemory.summonNode || state.hunterMemory.peaceUntil != null) state.hunterMemory.b6Initialized = true;
     else {
       state.mapEffects = state.mapEffects.filter((effect) => effect.summonId !== "b6-summon");
-      hunter.initialCommands(buildHunterContext(map, hunter), state.hunterSteps).forEach((command) => applyHunterCommand(command, map));
+      hunter.initialCommands(buildHunterContext(map, hunter, pursuitPlayer()), state.hunterSteps)
+        .forEach((command) => applyHunterCommand(command, map));
     }
   }
   if (state.hunterMemory.summonNode && !state.mapEffects.some((effect) => effect.summonId === "b6-summon" && effect.nodeId === state.hunterMemory.summonNode)) {
     applyHunterCommand({ type: "effect", effect: "summon", summonId: "b6-summon", nodeId: state.hunterMemory.summonNode, expiresTurn: state.hunterMemory.summonUntil }, map, { restoringSummon: true });
   }
 }
-function b6EntryPoint(map = currentConstruction()) {
-  const right = sharedBackgroundLayout(map)?.gapCenterX || MAP_VIEWBOX_WIDTH;
-  return { x: right - 75, y: 148 };
-}
-function b6BodyMarkup(map = currentConstruction()) {
-  if (state.activeHunterId !== "b6" || state.activeMapLayer !== "main" || state.hunterMemory.enraged) return "";
-  if (state.hunterPreparation && !hunterPreparationRevealed()) return "";
-  const asset = state.assets?.enemies?.b6?.animations?.idle;
-  if (!asset?.path) return "";
-  // A fixed viewport anchor keeps the body independent of all map nodes.
-  const { x, y } = b6EntryPoint(map);
-  const ground = hunterGroundOffset(state.assets.enemies.b6, asset);
-  const url = `${String(state.assets.basePath || "assets").replace(/\/$/, "")}/${asset.path}?v=${encodeURIComponent(state.assets.assetRevision || "")}`;
-  return `<g class="b6-body-token" data-b6-body="true" data-b6-off-node="true" aria-label="伊莎玛拉本体 · 场外固定" transform="translate(${x} ${y})"><foreignObject class="hunter-foreign hunter-foreign-padded" ${hunterViewport(state.assets?.enemies?.b6)}><video class="b6-body-video hunter-video-outlined" style="--hunter-scale:${hunterSpriteScale(asset)};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" src="${url}" autoplay muted playsinline loop></video></foreignObject></g>`;
+function b6EntryPoint() {
+  const body = $("#offMapHunterDisplay [data-b6-body]")?.getScreenCTM();
+  const map = svg.getScreenCTM();
+  if (body && map) return new DOMPoint(body.e, body.f).matrixTransform(map.inverse());
+  const { x, y } = svg.viewBox.baseVal;
+  return { x: x + 58, y: y + 94 };
 }
 function offMapHunterExampleMarkup() {
+  if (state.activeMapLayer === "treehole") return "";
   const hunter = createHunter(state.activeHunterId);
+  const isB6Body = hunter.id === "b6" && !state.hunterMemory.enraged;
   const blackSnakeCasting = hunter.id === "black-snake" && state.hunterAnimation === "skill_1";
-  if (state.floor === 1 || !hunter.offMapExample
+  if (state.floor === 1 || (!hunter.offMapExample && !isB6Body)
     || (state.hunterPreparation && !hunterPreparationRevealed())) return "";
   const definition = enemyDefinition();
-  const animation = blackSnakeCasting ? "skill_1" : resolveHunterRestAnimation(hunter, definition?.animations);
+  const animation = isB6Body ? "idle" : blackSnakeCasting ? "skill_1" : resolveHunterRestAnimation(hunter, definition?.animations);
   const asset = definition?.animations?.[animation];
   if (!asset?.path) return "";
-  const displayScale = hunterSpriteScale(asset) * 1.2;
+  const exampleScale = hunter.id === "black-snake" ? 1.9 : hunter.id === "terminal" ? 1.5 : 1.2;
+  const displayScale = hunterSpriteScale(asset) * exampleScale;
   const ground = hunterGroundOffset(definition, asset, { displayScale });
   const url = hunterAnimationUrl(animation);
-  return `<g class="offmap-hunter-example" data-offmap-hunter="${hunter.id}" aria-label="${escapeHtml(hunterDisplayName())} · 场外示例" transform="translate(75 130)"><foreignObject class="hunter-foreign hunter-foreign-padded" ${hunterViewport(definition)}><video class="offmap-example-video hunter-video-outlined" data-example-hunter="${hunter.id}" data-animation="${animation}" style="--hunter-scale:${displayScale};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" src="${url}" autoplay muted playsinline${asset.loop ? " loop" : ""}></video></foreignObject></g>`;
-}
-function positionOffBoardHunter(matrix = svg.getScreenCTM()) {
-  const display = $("#offBoardHunterDisplay");
-  if (display.hidden || !matrix) return;
-  const stage = display.parentElement.getBoundingClientRect();
-  const mapTopLeft = new DOMPoint(0, 0).matrixTransform(matrix);
-  let firstNodeTop = stage.bottom;
-  for (const hit of svg.querySelectorAll(".map-node > .node-hit")) {
-    firstNodeTop = Math.min(firstNodeTop, new DOMPoint(0, hit.cy.baseVal.value - hit.r.baseVal.value).matrixTransform(matrix).y);
-  }
-  // Use the rendered board and its first row, including SVG letterboxing.
-  display.style.setProperty("--off-board-left", `${Math.max(8, mapTopLeft.x - stage.left + 8)}px`);
-  const rowGap = state.activeHunterId === "terminal" ? 24 : 14;
-  display.style.setProperty("--off-board-foot", `${Math.max(16, firstNodeTop - stage.top - rowGap)}px`);
+  const bodyAttributes = isB6Body ? ' data-b6-body="true" data-b6-off-node="true"' : "";
+  return `<g class="offmap-hunter-example" data-offmap-hunter="${hunter.id}"${bodyAttributes} aria-label="${escapeHtml(hunterDisplayName())} · 场外示例"><foreignObject class="hunter-foreign hunter-foreign-padded" ${hunterViewport(definition)}><video class="offmap-example-video hunter-video-outlined${isB6Body ? " b6-body-video" : ""}" data-example-hunter="${hunter.id}" data-animation="${animation}" style="--hunter-scale:${displayScale};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" src="${url}" autoplay muted playsinline${asset.loop ? " loop" : ""}></video></foreignObject></g>`;
 }
 let offMapExampleMarkup = "";
 function syncOffBoardHunterDisplay() {
@@ -1586,6 +2306,7 @@ function syncOffBoardHunterDisplay() {
     const keep = markup && decoded?.dataset.exampleHunter === state.activeHunterId ? decoded : null;
     for (const layer of [previous, held]) if (layer && layer !== keep) disposeVideoElement(layer);
     example.innerHTML = markup;
+    example.setAttribute("viewBox", state.activeHunterId === "terminal" ? "-132 -188 264 220" : "-105 -150 210 175");
     offMapExampleMarkup = markup;
     if (keep) {
       const next = example.querySelector(".offmap-example-video");
@@ -1599,7 +2320,6 @@ function syncOffBoardHunterDisplay() {
   }
   example.toggleAttribute("hidden", !markup);
   $("#offBoardHunterDisplay").hidden = !markup && $("#wangHunterDisplay").hidden;
-  positionOffBoardHunter();
   ensureOffMapExamplePlayback();
 }
 function ensureOffMapExamplePlayback() {
@@ -1612,16 +2332,24 @@ function ensureOffMapExamplePlayback() {
     if (video.paused || video.readyState < 2) video.play?.().catch(() => {});
   });
 }
-function advanceB6Hunter(map) {
+function b6LureTarget(map) {
+  const lure = state.countermeasures.instinctTarget?.nodeId;
+  return state.activeHunterId === "b6" && state.hunterMemory.enraged && nodeMap(map).has(lure) ? lure : null;
+}
+function advanceB6Hunter(map, { skipMovement = false, onSettled } = {}) {
   initializeB6Encounter(map);
   const hunter = createHunter("b6", state.hunter); hunter.steps = state.hunterSteps;
-  const context = buildHunterContext(map, hunter);
-  context.moveBudget = hunter.beginTurn(); context.turn = hunter.steps;
+  const context = buildHunterContext(map, hunter, pursuitPlayer());
+  context.moveBudget = hunter.beginTurn(skipMovement ? 0 : undefined); context.turn = hunter.steps;
+  context.skipMovement = skipMovement;
   const beforePosition = state.hunter;
   const wasTransformed = Boolean(state.hunterMemory.enraged);
   const preAttacks = hunter.attack(context);
-  const commands = hunter.move(context);
+  const lure = b6LureTarget(map);
+  const movementContext = lure ? { ...context, ...hunterTargetContext(map, hunter.position, lure) } : context;
+  const commands = hunter.move(movementContext);
   const transforming = commands.some((command) => command.effect === "b6-transform");
+  const entry = transforming ? b6EntryPoint() : null;
   state.hunterSteps = hunter.steps; state.hunterAnimating = true;
   const points = beforePosition && nodeMap(map).has(beforePosition) ? [nodePoint(nodeMap(map).get(beforePosition), map)] : [];
   const teleports = [];
@@ -1634,7 +2362,6 @@ function advanceB6Hunter(map) {
   });
   if (beforePosition && points.length > 1) state.hunterRenderPoint = points[0];
   if (transforming) {
-    const entry = b6EntryPoint(map.mainMap || map);
     const destination = hunterPointAt(state.hunter, map);
     points.push(entry, destination);
     state.hunterRenderPoint = entry;
@@ -1647,16 +2374,22 @@ function advanceB6Hunter(map) {
     state.hunterAnimating = false; state.hunterRenderPoint = null;
     state.hunterMemory.b6TransformPending = false;
     state.playerItemUse = null; state.playerMoved = false;
+    state.countermeasures.instinctTarget = null;
     completeManualHunterTurn();
     delete state.hunterUnitAnimations.primary;
     setHunterAnimation(state.hunterMemory.enraged ? "idle_02" : "idle");
     drawMap();
+    onSettled?.();
   };
   const resolveAttack = () => {
     state.hunterRenderPoint = null; state.hunterMemory.b6TransformPending = false;
-    const attacks = preAttacks.length ? preAttacks : hunter.attack({ ...context, hunter: state.hunter, player: state.player });
-    attacks.forEach((command) => applyHunterCommand(command, map));
-    if (attacks.length) playHunterUnitSequenceIndependent([{ unitId: "primary", animation: "attack_02", duration: 1000 }], settle);
+    const attacks = preAttacks.length ? preAttacks : hunter.attack({ ...context, hunter: state.hunter });
+    let totemImpact;
+    attacks.forEach((command) => applyHunterCommand(command, map, { deferTotemImpact: (impact) => { totemImpact = impact; } }));
+    if (attacks.length) playHunterUnitSequenceIndependent([{
+      unitId: "primary", animation: "attack_02", duration: 1000,
+      ...attackImpactStep("primary", "attack_02", totemImpact),
+    }], settle);
     else settle();
   };
   if (transforming) {
@@ -1668,7 +2401,7 @@ function advanceB6Hunter(map) {
   } else resolveAttack();
 }
 function freshHunterMemory(position = state.hunter) {
-  if (state.activeHunterId === "lorentz") return { lorentzAngle: -Math.PI / 2, lorentzSweepNodeIds: [], lorentzBeamNodeIds: [] };
+  if (state.activeHunterId === "lorentz") return { lorentzAngle: -Math.PI / 2, lorentzAtStartingPosition: true, lorentzSweepNodeIds: [], lorentzBeamNodeIds: [] };
   if (state.activeHunterId === "zuba") return { zubaGuessesLeft: 3, zubaLastAnswerTurn: -1, zubaSolved: false };
   if (state.activeHunterId === "b6") return { b6Initialized: false };
   if (!position) return {};
@@ -1719,6 +2452,20 @@ function updateCorpseRevealControls() {
   panel.hidden = !visible;
   button.disabled = state.moving || state.hunterAnimating;
 }
+let summonerMinesVisible = false;
+function updateSummonerMineControls() {
+  const visible = state.activeHunterId === "summoner" && state.hunterStarted
+    && !state.hunterPreparation && state.activeMapLayer !== "treehole";
+  $("#summonerMineControls").hidden = !visible;
+  const button = $("#summonerMineToggle");
+  button.setAttribute("aria-pressed", String(summonerMinesVisible));
+  button.querySelector("span").textContent = summonerMinesVisible ? "开" : "关";
+  const status = $("#summonerMineStatus");
+  const mines = state.hunterMemory.hiddenMineNodeIds;
+  status.hidden = !visible || !summonerMinesVisible;
+  const message = Array.isArray(mines) ? `剩余 ${mines.length} 枚地雷` : "玩家首次落定后布雷。";
+  if (status.textContent !== message) status.textContent = message;
+}
 function revealCorpseHunters() {
   if (state.activeHunterId !== "corpse" || state.hunterPreparation || !state.hunterStarted || state.moving || state.hunterAnimating) return false;
   state.hunterMemory.corpseRevealed = true;
@@ -1740,6 +2487,7 @@ function updateZubaControls() {
     || Number(state.hunterMemory.zubaLastAnswerTurn) === Number(state.hunterSteps);
   $("#zubaCorrectButton").disabled = disabled;
   $("#zubaIncorrectButton").disabled = disabled;
+  panel.querySelector(".artifact-choice-actions").toggleAttribute("data-hunter-input", !disabled && !fullyManualControl());
 }
 function recordZubaAnswer(correct) {
   const memory = state.hunterMemory;
@@ -1757,7 +2505,7 @@ function recordZubaAnswer(correct) {
     addLog(`玩家答错，剩余 ${memory.zubaGuessesLeft} 次猜测机会。`, "warning");
     if (memory.zubaGuessesLeft === 0) {
       completeManualHunterTurn();
-      applyHunterCommand({ type: "attack", target: state.player, trigger: "zuba-failed-guess" }, currentConstruction());
+      applyHunterCommand({ type: "attack", target: pursuitPlayer(), trigger: "zuba-failed-guess" }, currentConstruction());
     }
   }
   drawMap();
@@ -1778,7 +2526,10 @@ function startZubaSkill() {
 }
 function updateB4ChallengeControls() {
   const panel = $("#b4ChallengeControls");
-  if (panel) panel.hidden = state.activeHunterId !== "b4" || !state.hunterMemory?.b4ChallengePending;
+  if (!panel) return;
+  const wasHidden = panel.hidden;
+  panel.hidden = state.activeHunterId !== "b4" || !state.hunterMemory?.b4ChallengePending;
+  if (wasHidden && !panel.hidden) panel.scrollIntoView({ block: "nearest" });
 }
 function resolveB4Challenge(success) {
   if (state.activeHunterId !== "b4" || !state.hunterMemory?.b4ChallengePending) return false;
@@ -1799,9 +2550,15 @@ function unitPosition(unitId = "primary") {
   if (unitId === "primary") return state.hunter;
   return state.hunterUnits.find((unit) => unit.unitId === unitId && unit.alive !== false)?.position || null;
 }
+function deathWillProtoAttack() {
+  const unitId = "death-will-proto";
+  if (state.activeHunterId !== "death-will" || !state.hunter || unitPosition(unitId) !== state.hunter) return null;
+  return { type: "attack", unitId, target: pursuitPlayer(), trigger: "death-will-proto-contact" };
+}
 function setUnitPosition(unitId, position) {
   if (!position) return;
   if (unitId === "primary") state.hunter = position;
+  else if (unitId === "ember-dog") sideRuntime().hunter = position;
   else {
     const unit = state.hunterUnits.find((candidate) => candidate.unitId === unitId);
     if (unit) unit.position = position;
@@ -1846,7 +2603,8 @@ function appendMapEffect(command) {
   return effect;
 }
 function floorMeta(floor = state.floor) { return state.catalog?.floors?.find((item) => item.id === floor) || null; }
-function nodeLabel(node) { if (!node) return "off-map"; const meta = floorMeta(); return `${meta?.name || `${ROMAN[state.floor - 1]}层`} · ${state.constructionId} · r${node.row} · c${node.column}`; }
+function mapDisplayName(map) { return map?.name || floorMeta(map?.floor)?.name || ""; }
+function nodeLabel(node) { if (!node) return "off-map"; return `${mapDisplayName(currentConstruction()) || `${ROMAN[state.floor - 1]}层`} · ${state.constructionId} · r${node.row} · c${node.column}`; }
 function typeLabel(type) { return ({ battle: "作战", battle_normal: "作战", battle_elite: "紧急作战", battle_boss: "险路恶敌", final: "险路尽头", door: "曲折密道", portal: "曲折密道", event: "不期而遇", shop: "诡意行商", secret_shop: "秘境行商", rest: "安全的角落", light: "羽瞰点", wish: "得偿所愿", loss_gain: "失与得", wonderland: "误入奇境", emergency_aid: "应急助力", resident: "“居民”据点", scout: "先行一步", fate: "命运所指", empty: "林间空地", unknown_fierce: "未知的凶戾", unknown_occult: "未知的诡秘", unknown: "未知节点", duel: "狭路相逢", exit_path: "险路小径" })[type] || "节点"; }
 const NODE_PICKER_TYPES = Object.freeze(["empty", "battle_normal", "battle_elite", "final", "door", "event", "shop", "secret_shop", "rest", "light", "wish", "loss_gain", "wonderland", "emergency_aid", "resident", "scout", "fate", "unknown_fierce", "unknown_occult", "unknown", "duel", "exit_path", "battle_boss"]);
 // The six entries below are verified asset variants, not verified enemy identities.
@@ -1878,10 +2636,37 @@ function assetUrl(section, key) {
   const revision = String(asset.revision || state.assets?.assetRevision || "").trim();
   return `${basePath}/${relativePath}${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
 }
+function hunterMusicTrack(id) {
+  const intro = assetUrl("sounds", `hunterMusic.${id}.intro`);
+  const loop = assetUrl("sounds", `hunterMusic.${id}.loop`);
+  return loop ? { key: `${state.floor}:${id}`, title: id === "s" ? "追击音乐" : "背景音乐", intro, loop } : null;
+}
+function syncHunterMusic(options) {
+  const revealed = state.gacha.pendingResult?.musicRevealed && $("#hunterGachaDialog").open;
+  const id = revealed ? state.gacha.pendingResult.definition.id
+    : state.hunterPreparation && !hunterPreparationRevealed() ? "" : state.activeHunterId;
+  hunterMusic?.select(hunterMusicTrack(id), options);
+}
 function svgAsset(section, key, x, y, width, height, className = "asset-image") {
   const href = assetUrl(section, key); if (!href) return "";
   const fit = assetDefinition(section, key)?.fit === "cover" ? "xMidYMid slice" : "xMidYMid meet";
   return `<image class="${className}" href="${href}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="${fit}" aria-hidden="true"/>`;
+}
+function intrusiveCallRevealed() {
+  return state.activeHunterId === "s" && (!state.hunterPreparation || hunterPreparationRevealed());
+}
+function intrusivePortraitUrl() {
+  return intrusiveCallRevealed() ? assetUrl("enemies", "s.avatar") : "";
+}
+function syncMapBackground() {
+  const stage = $("#mapStage");
+  const intrusive = intrusivePortraitUrl() && assetUrl("backgrounds", "intrusiveCall");
+  const treehole = state.activeMapLayer === "treehole";
+  const source = intrusive || assetUrl("backgrounds", treehole ? "treehole" : `floor.${state.floor}`)
+    || assetUrl("backgrounds", "map");
+  if (source) stage.style.setProperty("--map-art", `url("${source.replaceAll('"', "%22")}")`);
+  else stage.style.removeProperty("--map-art");
+  stage.style.setProperty("--map-art-opacity", intrusive ? "1" : treehole ? ".96" : ".78");
 }
 function createNodeTypeIcon(type, assetKey = "") {
   const key = assetKey || resolveNodeAssetKey({ type }, state.floor);
@@ -1972,7 +2757,13 @@ function setNodeDebugMode(enabled) {
 function operatorDefinition() { return state.assets?.operators?.[state.operatorId] || null; }
 function operatorClip(definition, animation) {
   const clips = definition?.animations;
-  return clips?.[animation] || clips?.relax || clips?.idle || clips?.default || Object.values(clips || {})[0];
+  if (clips?.[animation]) return clips[animation];
+  const idle = clips?.idle || Object.entries(clips || {}).find(([key]) => /^idle_\d+$/.test(key))?.[1];
+  if (animation === "move") {
+    const move = Object.entries(clips || {}).find(([key]) => /^move_\d+$/.test(key))?.[1];
+    if (move || idle) return move || idle;
+  }
+  return clips?.relax || idle || clips?.default || Object.values(clips || {})[0];
 }
 function operatorAssetUrl(animation = state.operatorAnimation) {
   const definition = operatorDefinition(); const asset = operatorClip(definition, animation);
@@ -1994,7 +2785,8 @@ function registerStoredOperatorAnimation(record) {
     const definition = state.assets.operators[operatorId] ||= { displayName: `${record.characterName} · ${record.skinName}`, characterName: record.characterName, skinName: record.skinName, animations: {} };
     definition.characterName = record.characterName; definition.skinName = record.skinName;
     definition.displayName = `${record.characterName} · ${record.skinName}`;
-    definition.animations[record.animation] = { path: `local/${record.key}`, mime: "video/webm", loop: ["relax", "sit", "sleep", "idle"].includes(record.animation), outlineProcessed: true, localStorageKey: record.key };
+    const randomIdle = isRandomOperatorAnimation(record.animation);
+    definition.animations[record.animation] = { path: `local/${record.key}`, mime: "video/webm", loop: !randomIdle && !/^move/.test(record.animation), randomIdle, outlineProcessed: true, localStorageKey: record.key };
 }
 async function restoreStoredOperatorAssets() {
   for (const record of await listOperatorAnimations()) registerStoredOperatorAnimation(record);
@@ -2010,10 +2802,11 @@ function releaseVideoElement(video, { remove = true } = {}) {
   if (remove) video.remove();
 }
 function setOperatorAnimation(animation, { resetIdle = true } = {}) {
-  const definition = operatorDefinition(); const next = definition?.animations?.[animation] ? animation : "relax";
+  const definition = operatorDefinition();
+  const next = animation === "move" || definition?.animations?.[animation] ? animation : "relax";
   window.clearTimeout(state.operatorHoldTimer); state.operatorHoldTimer = null;
   state.operatorAnimation = next;
-  if (next === "sit" || next === "sleep") {
+  if ((next === "sit" || next === "sleep") && !definition.animations[next].randomIdle) {
     // The clips themselves may be shorter than the intended idle pose. Hold it
     // for the gameplay duration before allowing the normal relax loop again.
     state.operatorHoldTimer = window.setTimeout(() => { if (!state.moving && state.operatorAnimation === next) { setOperatorAnimation("relax"); drawMap(); } }, 8000 + Math.random() * 2000);
@@ -2126,7 +2919,10 @@ function disposeVideoElement(video) {
   releaseVideoElement(video);
 }
 function disposeAnimationResources({ removeVisible = false } = {}) {
+  pendingTotemImpact = null;
   cancelPlayerMotion();
+  counterPlacementEffects.cancelWaterShot();
+  movingHunterUnits.clear();
   woodsplitAfterimages.clear();
   if (state.hunterMotionFrame !== null) window.cancelAnimationFrame(state.hunterMotionFrame);
   state.hunterMotionFrame = null;
@@ -2205,7 +3001,10 @@ function scheduleOperatorIdle() {
   window.clearTimeout(state.operatorIdleTimer);
   if (state.operatorAnimation !== "relax") return;
   state.operatorIdleTimer = window.setTimeout(() => {
-    const choices = ["sit", "sleep", "special"].filter((key) => operatorDefinition()?.animations?.[key]);
+    if (state.moving || state.operatorAnimation !== "relax") return;
+    const choices = Object.entries(operatorDefinition()?.animations || {})
+      .filter(([key, asset]) => asset.randomIdle || ["sit", "sleep", "special"].includes(key))
+      .map(([key]) => key);
     if (!choices.length) return;
     setOperatorAnimation(choices[Math.floor(Math.random() * choices.length)], { resetIdle: false }); drawMap();
   }, 6000);
@@ -2214,6 +3013,10 @@ function handleOperatorVideoEnded(event) {
   const video = event.currentTarget;
   const animation = video?.dataset?.animation;
   if (animation !== state.operatorAnimation || video.getAttribute("src") !== operatorAssetUrl()) return;
+  if (operatorDefinition()?.animations?.[animation]?.randomIdle || (animation === "move" && !state.moving)) {
+    setOperatorAnimation("relax"); drawMap();
+    return;
+  }
   if (animation === "sit" || animation === "sleep") {
     // Embedded WebM loops can occasionally dispatch ended without Chromium
     // wrapping the timeline. Explicitly seek and resume instead of keeping the
@@ -2224,7 +3027,7 @@ function handleOperatorVideoEnded(event) {
     return;
   }
   if (animation === "move" && state.moving) return;
-  if (animation === "special" || animation === "move" || animation === "interact") {
+  if (animation === "special" || animation === "interact") {
     setOperatorAnimation("relax"); drawMap();
   }
 }
@@ -2238,8 +3041,8 @@ function operatorAnimationMarkup(point) {
   const url = operatorAssetUrl();
   // Character sprites are bottom-aligned to their map anchor. Put the compact
   // hit target over the torso, not the head/top half of the animation.
-  const hitY = url ? point.y - 32 : point.y;
-  const hitTarget = `<circle class="actor-context-hit" data-actor-context="player" data-operator-ground-y="${point.y}" cx="${point.x}" cy="${hitY}" r="16" tabindex="0" role="button" aria-label="玩家操作菜单"/>`;
+  const hitY = url ? point.y - OPERATOR_HIT_Y : point.y;
+  const hitTarget = `<circle class="actor-context-hit" data-actor-context="player" data-prep-player="${state.hunterPreparation}" data-operator-ground-y="${point.y}" cx="${point.x}" cy="${hitY}" r="16" tabindex="0" role="button" aria-label="玩家操作菜单"/><circle class="player-foot-hit" data-player-skip="" cx="${point.x}" cy="${point.y}" r="15" aria-hidden="true"/>`;
   if (!url) return `<text class="player-glyph" x="${point.x}" y="${point.y}">♟</text>${hitTarget}`;
   const loop = asset?.loop || state.operatorAnimation === "relax" ? " loop" : "";
   const facing = state.operatorFacing < 0 ? " operator-facing-left" : "";
@@ -2315,7 +3118,7 @@ function playWangAnimation(animation, loop = false) {
   const anchor = asset.groundAnchor;
   next.style.setProperty("--wang-x", (anchor ? anchor.x / anchor.width * -100 : -50) + "%");
   next.style.setProperty("--wang-y", (anchor ? anchor.y / anchor.height * -100 : -90) + "%");
-  next.style.setProperty("--wang-scale", hunterSpriteScale(asset));
+  next.style.setProperty("--wang-scale", hunterSpriteScale(asset) * 1.7);
   next.loop = loop;
   next.dataset.animation = animation;
   next.onended = null;
@@ -2335,7 +3138,7 @@ function playWangAnimation(animation, loop = false) {
 function syncWangHunterDisplay() {
   const display = $("#wangHunterDisplay");
   if (!display) return;
-  const active = state.floor !== 1 && state.activeHunterId === "a4"
+  const active = state.activeMapLayer !== "treehole" && state.floor !== 1 && state.activeHunterId === "a4"
     && (!state.hunterPreparation || hunterPreparationRevealed());
   display.hidden = !active;
   const video = $("#wangHunterVideo");
@@ -2349,7 +3152,8 @@ function syncWangHunterDisplay() {
 function hunterAnimationForUnit(unitId = "primary") {
   if (unitId === "ember-dog") return sideRuntime()?.animation || "idle";
   if (state.hunterPreparation && state.activeHunterId === "a3" && unitId === "primary") return "skill_idle_a";
-  const animation = state.hunterUnitAnimations?.[unitId] || state.hunterAnimation;
+  const animation = state.hunterUnitAnimations?.[unitId]
+    || (unitId === "primary" ? state.hunterAnimation : hunterRestAnimationForUnit(unitId));
   const mapped = unitId === "primary" && state.activeHunterId === "knight"
     ? createHunter("knight").animationFor(animation)
     : animation;
@@ -2588,7 +3392,10 @@ function setHunterAnimation(animation, { restart = false } = {}) {
 }
 function setHunterUnitAnimation(unitId = "primary", animation = "idle", { restart = false } = {}) {
   const definition = hunterUnitDefinition(unitId);
-  const selected = resolveHunterAnimationName(definition?.animations, animation);
+  const requested = unitId === "primary" && state.activeHunterId === "knight"
+    ? createHunter("knight").animationFor(animation)
+    : animation;
+  const selected = resolveHunterAnimationName(definition?.animations, requested);
   state.hunterUnitAnimations[unitId] = selected;
   preloadHunterAnimations();
   let selectedVideo = null;
@@ -2599,7 +3406,7 @@ function setHunterUnitAnimation(unitId = "primary", animation = "idle", { restar
       const url = hunterAnimationUrl(selected, unitId);
       if (!url) return;
       const sameSource = video.getAttribute("src") === url && video.dataset.animation === selected;
-      const activeVideo = sameSource ? video : setHunterVideoSource(video, url, definition?.animations?.[selected]);
+      const activeVideo = setHunterVideoSource(video, url, definition?.animations?.[selected]);
       selectedVideo = activeVideo;
       if ((!sameSource || restart) && activeVideo.getAttribute("src") === url) {
         try { activeVideo.currentTime = 0; } catch { /* media metadata may still be loading */ }
@@ -2614,10 +3421,12 @@ function setHunterUnitAnimation(unitId = "primary", animation = "idle", { restar
   return selectedVideo;
 }
 function resetHunterVisualState() {
+  summonerMinesVisible = false;
   // Resetting or switching hunters must also invalidate any in-flight player
   // movement callback; otherwise a stale move can be applied after a reset.
   if (state.sPursuitFrame !== null) window.cancelAnimationFrame(state.sPursuitFrame);
   state.sPursuitFrame = null; state.sPursuit = null;
+  stopSPursuitCountdown();
   lorentzLaserTransition = null;
   a2SlamVisual = null;
   blackSnakeFireballMotion = null;
@@ -2680,12 +3489,13 @@ function syncCressonEyeFrame(video, pixels, sampleSize) {
   }
   const style = video.style;
   const preview = video.classList.contains("hunter-preview-video");
+  const staging = video.closest(".staging-token");
   const modelScale = Number(style.getPropertyValue(preview ? "--hunter-preview-scale" : "--hunter-scale"));
   const pixelsToSprite = 160 * modelScale / sampleSize;
   const groundX = parseFloat(style.getPropertyValue("--hunter-ground-x")) || 0;
   const groundY = parseFloat(style.getPropertyValue("--hunter-ground-y")) || 0;
   const x = (sumX / area - sampleSize * (.5 + .015 * size)) * pixelsToSprite - groundX;
-  const y = (sumY / area - sampleSize * (1 - .031 * size)) * pixelsToSprite + groundY + (preview ? 23 : 36);
+  const y = (sumY / area - sampleSize * (1 - .031 * size)) * pixelsToSprite + groundY + (staging ? 31 : preview ? 23 : 36);
   eye.style.setProperty("--cresson-eye-x", x.toFixed(2) + "px");
   eye.style.setProperty("--cresson-eye-y", y.toFixed(2) + "px");
   eye.style.setProperty("--cresson-eye-scale", size.toFixed(2));
@@ -2704,7 +3514,7 @@ function hunterAnimationMarkup(point, unitId = "primary", definitionOverride = n
   const loop = definition?.animations?.[selectedAnimation]?.loop ? " loop" : "";
   const facing = hunterFacingForUnit(unitId) < 0 ? " hunter-facing-left" : "";
   const outlined = asset?.outlineProcessed ? " hunter-video-outlined" : "";
-  const box = colossalA3 ? a3ColossalBox(point) : hunterViewport(definition);
+  const box = colossalA3 ? a3ColossalBox(point) : `${hunterViewport(definition)} transform="scale(${MAP_HUNTER_SCALE})"`;
   const ground = hunterGroundOffset(definition, asset);
   const eye = cressonEyeMarkup(definition);
   return `<foreignObject class="hunter-foreign hunter-foreign-padded${colossalA3 ? " hunter-foreign-colossal" : ""}" ${box}><video class="hunter-video${facing}${outlined}" style="--hunter-scale:${hunterSpriteScale(asset)};--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px" data-animation="${selectedAnimation}" data-unit-id="${unitId}" src="${url}" autoplay muted playsinline${loop}></video>${eye}</foreignObject>`;
@@ -2746,30 +3556,6 @@ function weatherEyeMarkup(map) {
 // state.mapEffects; this adapter only resolves geometry and draw order.
 function mapEffectAnchor(effect, map = currentConstruction()) {
   const nodes = nodeMap(map);
-  if (["bolivar-warning", "bolivar-seal", "bolivar-lock"].includes(effect.effect)) {
-    const centerNode = nodes.get(effect.nodeId);
-    if (!centerNode) return null;
-    const center = nodePoint(centerNode, map);
-    const horizontal = []; const vertical = [];
-    for (const node of map.nodes) {
-      if (Number(node.row) === Number(centerNode.row) && Math.abs(Number(node.column) - Number(centerNode.column)) === 1) {
-        horizontal.push(Math.abs(nodePoint(node, map).x - center.x));
-      }
-      if (Number(node.column) === Number(centerNode.column) && Math.abs(Number(node.row) - Number(centerNode.row)) === 1) {
-        vertical.push(Math.abs(nodePoint(node, map).y - center.y));
-      }
-    }
-    const median = (values) => {
-      const sorted = values.filter((value) => value > 0).sort((a, b) => a - b);
-      return sorted.length ? sorted[Math.floor(sorted.length / 2)] : 58;
-    };
-    const stepX = median(horizontal); const stepY = median(vertical);
-    const nodeIds = [...new Set(effect.nodeIds || [centerNode.id])].filter((id) => nodes.has(id));
-    const points = nodeIds.map((id) => nodePoint(nodes.get(id), map));
-    const extent = fitBolivarRangeEllipse(points, stepX, stepY, effect.radius, center);
-    if (!extent) return null;
-    return { shape: "ellipse", x: extent.cx - extent.rx, y: extent.cy - extent.ry, width: extent.rx * 2, height: extent.ry * 2, ...extent };
-  }
   const anchorType = effect.anchor || (effect.nodeIds?.length > 1 || effect.columns?.length ? "node-set" : "node");
   if (anchorType === "world" && Number.isFinite(Number(effect.x)) && Number.isFinite(Number(effect.y))) {
     return { shape: "rect", x: Number(effect.x), y: Number(effect.y), width: Number(effect.width || 58), height: Number(effect.height || 58) };
@@ -2804,77 +3590,113 @@ function mapEffectAnchor(effect, map = currentConstruction()) {
     const nextRow = node ? nodePoint({ row: Number(node.row) + 1, column: node.column }, map) : points[0];
     const nextColumn = node ? nodePoint({ row: node.row, column: Number(node.column) + 1 }, map) : points[0];
     const step = Math.min(Math.abs(nextRow.y - points[0].y) || 58, Math.abs(nextColumn.x - points[0].x) || 58);
-    // Bolivar's seal grows by one complete node spacing per round. Keep the
-    // older, tighter extent for unrelated radius effects so their existing
-    // visuals do not change when this effect is rendered.
-    const extentScale = effect.effect === "bolivar-lock" ? 1 : 0.55;
-    const extent = Math.max(25, Number(effect.radius) * step * extentScale);
+    const extent = Math.max(25, Number(effect.radius) * step * .55);
     return { shape: "circle", points, x: points[0].x - extent, y: points[0].y - extent, width: extent * 2, height: extent * 2 };
   }
   return { shape: anchorType === "node-set" ? "rect" : "circle", points, x: minX, y: minY, width: Math.max(58, maxX - minX), height: Math.max(58, maxY - minY) };
 }
 const BLACK_SNAKE_FIREBALL_MOVE_MS = 380;
 let blackSnakeFireballMotion = null;
+const blackSnakeFireballImpacts = new WeakMap();
+const mechanistStarBursts = new WeakMap();
 
-function startBlackSnakeFireballMotion(previous, effect, map) {
-  blackSnakeFireballMotion = null;
-  if (!previous?.lanes?.length || !effect.lanes?.length) return;
-  const nodes = nodeMap(map);
-  // Match each fireball to its own wave and row across the two islands.
-  const laneColumn = (node) => Number(node.column) - Number(node.mapLayer === "ember");
-  const previousColumns = new Map(previous.lanes.map((lane) => [lane.id, lane.position]));
-  const laneByColumn = new Map(effect.lanes.map((lane) => [lane.position, lane]));
-  const oldNodes = new Map();
-  for (const id of previous.nodeIds || []) {
-    const node = nodes.get(id);
-    if (node) oldNodes.set(`${laneColumn(node)}:${node.row}`, node);
-  }
-  const origins = new Map();
-  for (const id of effect.nodeIds || []) {
-    const node = nodes.get(id);
-    if (!node) continue;
-    const lane = laneByColumn.get(laneColumn(node));
-    const from = oldNodes.get(`${previousColumns.get(lane?.id)}:${node.row}`);
-    if (from && from.id !== id && (state.activeMapLayer !== "treehole" || from.mapLayer === node.mapLayer)) {
-      origins.set(id, from);
-    }
-  }
-  if (origins.size) blackSnakeFireballMotion = { effect, map, origins, startedAt: performance.now() };
+function effectMapClips(main, side, sharedLayout, mainLayer = "main") {
+  const pointAt = mainLayer === "treehole" ? treeholeNodePoint : nodePoint;
+  const boards = [[mainLayer, main, (cell) => pointAt(cell, main), sharedLayout || mapGridLayout(main)]];
+  if (sharedLayout) boards.push(["ember", side, (cell) => sideNodePoint(cell, side), sharedLayout]);
+  const rectangles = boards.map(([layer, map, pointAt, layout]) => {
+    const { x, y, width, height } = mapGridBounds(map, pointAt, layout);
+    return [layer, `<rect x="${x}" y="${y}" width="${width}" height="${height}"/>`];
+  });
+  const clips = rectangles.map(([layer, rect]) => `<clipPath id="effect-map-${layer}">${rect}</clipPath>`).join("");
+  return clips + `<clipPath id="effect-map-visible">${rectangles.map(([, rect]) => rect).join("")}</clipPath>` + FIREBALL_FRAME_CLIP;
 }
 
-function blackSnakeFireballMarkup(map, pointAt = (node) => nodePoint(node, map)) {
+function blackSnakeFireCells(effect, map, layer, main = currentConstruction()) {
+  const activeColumns = new Set(effect.lanes?.map(({ position }) => Number(position)));
+  const occupied = new Set(effect.nodeIds);
+  const columnOffset = layer === "ember" ? main.columns : 0;
+  return mapGridCells(map).filter(({ column, node }) =>
+    activeColumns.has(column + columnOffset) || occupied.has(node?.id));
+}
+
+function startBlackSnakeFireballMotion(previous, effect) {
+  blackSnakeFireballMotion = null;
+  if (!effect.lanes?.length) return;
+  const previousColumns = new Map((previous?.lanes || []).map((lane) => [lane.id, lane.position]));
+  const origins = new Map(effect.lanes.flatMap(({ id, position }) => {
+    const origin = previousColumns.get(id) ?? (effect.spawned ? position - 1 : null);
+    return origin != null && origin !== position ? [[position, origin]] : [];
+  }));
+  if (origins.size) blackSnakeFireballMotion = { effect, origins, startedAt: performance.now() };
+}
+
+function markBlackSnakeFireballImpact(nodeId) {
   const effect = state.mapEffects.find((item) => item?.effect === "black-snake-fire");
-  if (!effect?.nodeIds?.length) return "";
-  const nodes = nodeMap(map);
+  if (!effect) return;
+  const motion = blackSnakeFireballMotion?.effect === effect ? blackSnakeFireballMotion : null;
+  const startedAt = Math.max(performance.now(), (motion?.startedAt ?? -Infinity) + BLACK_SNAKE_FIREBALL_MOVE_MS);
+  blackSnakeFireballImpacts.set(effect, { nodeId, startedAt });
+  svg.dataset.lcbStaticRenderKey = "";
+}
+
+function blackSnakeFireballMarkup(map, layer = "main") {
+  const effect = state.mapEffects.find((item) => item?.effect === "black-snake-fire");
+  if (!effect) return "";
+  const main = currentConstruction();
+  const side = currentSideConstruction();
+  const layout = sharedBackgroundLayout(main, side);
+  const pointAt = (cell) => layer === "ember" ? sideNodePoint(cell, map) : nodePoint(cell, map);
+  const columnOffset = layer === "ember" ? main.columns : 0;
   const motion = blackSnakeFireballMotion?.effect === effect ? blackSnakeFireballMotion : null;
   const elapsed = motion ? performance.now() - motion.startedAt : BLACK_SNAKE_FIREBALL_MOVE_MS;
-  const artwork = svgAsset("effects", "blackSnakeFireball", -39, -15, 78, 30, "black-snake-fireball");
-  if (!artwork) return "";
+  const textureUrl = assetUrl("effects", "blackSnakeFireball");
+  if (!textureUrl) return "";
   const fireballs = [];
-  for (const id of effect.nodeIds) {
-    const node = nodes.get(id);
-    if (!node) continue;
-    const { x, y } = pointAt(node);
-    const from = elapsed < BLACK_SNAKE_FIREBALL_MOVE_MS ? motion.origins.get(id) : null;
-    let image = artwork;
-    if (from) {
-      const origin = nodePoint(from, motion.map);
+  for (const cell of blackSnakeFireCells(effect, map, layer, main)) {
+    const { x, y } = pointAt(cell);
+    const from = elapsed < BLACK_SNAKE_FIREBALL_MOVE_MS ? motion.origins.get(cell.column + columnOffset) : null;
+    let image = fireballMarkup(escapeHtml(textureUrl), cell);
+    if (from != null) {
+      const fromSide = from > main.columns;
+      const originMap = fromSide ? side : main;
+      const row = cell.row + (originMap.rows - map.rows) / 2;
+      const originCell = { row, column: fromSide ? from - main.columns : from };
+      const origin = fromSide && layout ? layout.sidePoint(originCell) : nodePoint(originCell, main);
       const style = `--fireball-dx:${origin.x - x}px;--fireball-dy:${origin.y - y}px;animation-duration:${BLACK_SNAKE_FIREBALL_MOVE_MS}ms;animation-delay:${-elapsed}ms`;
-      image = `<g class="black-snake-fireball-glide" style="${style}">${artwork}</g>`;
+      image = `<g class="black-snake-fireball-glide" style="${style}">${image}</g>`;
     }
-    fireballs.push(`<g data-black-snake-fireball-node="${escapeHtml(id)}" transform="translate(${x} ${y})">${image}</g>`);
+    fireballs.push(`<g data-black-snake-fireball-node="${escapeHtml(cell.node?.id || cell.key)}" data-effect-cell="${layer}:${cell.key}" transform="translate(${x} ${y})">${image}</g>`);
   }
+  const impact = blackSnakeFireballImpacts.get(effect);
+  const target = impact && nodeMap(map).get(impact.nodeId);
+  const burst = target ? fireballImpactMarkup(pointAt(target), performance.now() - impact.startedAt) : "";
+  if (burst) fireballs.push(`<g clip-path="url(#effect-map-visible)">${burst}</g>`);
+  // Allow trailing fire to spill into the stage margins without clipping it at a cell boundary.
   return fireballs.length ? `<g class="map-effect black-snake-fireball-layer" aria-hidden="true">${fireballs.join("")}</g>` : "";
 }
 function summonerRevealMarkup(map) {
-  return state.mapEffects.filter((effect) => effect.effect === "summoner-reveal").map((effect) => {
-      const nodes = nodeMap(map);
-      return `<g class="summoner-reveal" data-effect="summoner-reveal" aria-label="已揭露高能源石虫数量">${(effect.nodeIds || []).map((nodeId) => {
-        const node = nodes.get(nodeId); if (!node) return "";
-        const point = nodePoint(node, map); const count = Number(effect.counts?.[nodeId] ?? 0);
-        return `<text class="summoner-reveal-count" data-summoner-node="${nodeId}" x="${point.x}" y="${point.y}">${count}</text>`;
-      }).join("")}</g>`;
-  }).join("");
+  const nodes = nodeMap(map);
+  const mines = state.activeHunterId === "summoner" && summonerMinesVisible
+    ? (state.hunterMemory.hiddenMineNodeIds || []).map((id) => {
+      const node = nodes.get(id);
+      if (!node) return "";
+      const { x, y } = nodePoint(node, map);
+      return `<g data-summoner-mine="${escapeHtml(id)}" aria-label="高能源石虫地雷">
+        <circle cx="${x}" cy="${y}" r="13" fill="#432914a6" stroke="#ffd277" stroke-width="2"/>
+        ${counterMineMarkup({ x, y: y - 19 })}
+      </g>`;
+    }).join("") : "";
+  const counts = state.mapEffects.filter((effect) => effect.effect === "summoner-reveal").flatMap((effect) =>
+    (effect.nodeIds || []).map((nodeId) => {
+      const node = nodes.get(nodeId);
+      if (!node) return "";
+      const { x, y } = nodePoint(node, map);
+      const count = Number(effect.counts?.[nodeId] ?? 0);
+      return `<text class="summoner-reveal-count" data-summoner-node="${escapeHtml(nodeId)}" x="${x}" y="${y}">${count}</text>`;
+    }),
+  ).join("");
+  return mines || counts ? `<g class="summoner-reveal" data-effect="summoner-reveal" aria-label="召毁者扫雷">${mines}${counts}</g>` : "";
 }
 function a3WarningRangeMarkup(map, pointAt = (node) => nodePoint(node, map)) {
   if (state.activeHunterId !== "a3") return "";
@@ -2968,49 +3790,85 @@ function b6TearMarkup(effect) {
         <g class="b6-tear-idle">${artwork}</g>
       </g>
     </g>
-    </g><text class="b6-tear-label" y="-43">伊莎玛拉之泪 · 还剩${remaining}回合</text>`;
+    </g><text class="b6-tear-label" y="36">还剩${remaining}回合</text>`;
 }
 
-function routeEntersFloorLock(route, map, columnOffset = 0) {
-  const effect = state.mapEffects.find((item) => item?.effect === "floor-lock");
+function hunterSummonMarkup(nodes, pointAt) {
+  return state.mapEffects.filter((effect) => effect.effect === "summon" && nodes.has(effect.nodeId)).map((effect) => {
+    const point = pointAt(nodes.get(effect.nodeId));
+    const isTear = effect.summonId === "b6-summon";
+    const artwork = isTear ? b6TearMarkup(effect) : '<circle r="19"/><text y="6">☼</text>';
+    return `<g class="hunter-summon${isTear ? " b6-tear-marker" : ""}" data-summon-id="${effect.summonId || ""}" data-summon-node="${effect.nodeId}" transform="translate(${point.x} ${point.y})">${artwork}</g>`;
+  }).join("");
+}
+
+function enteredSeal(nodeIds, map, columnOffset = 0) {
   const nodes = nodeMap(map);
-  return Boolean(effect && route.some((id) => floorLockCovers(effect, nodes.get(id), columnOffset)));
+  for (const nodeId of nodeIds) {
+    const node = nodes.get(nodeId);
+    if (!node) continue;
+    if (state.activeHunterId === "c2" && state.hunterMemory.visitedNodes?.includes(nodeId)) {
+      return { node, reason: "c2-frozen-trail" };
+    }
+    for (const effect of state.mapEffects) {
+      if (effect.effect === "floor-lock") {
+        if (floorLockCovers(effect, node, columnOffset)) return { node, reason: "floor-lock" };
+      } else if (["seal", "flame-mark", "bolivar-lock", "bolivar-seal"].includes(effect.effect)
+        && (effect.nodeId === nodeId || effect.nodeIds?.includes(nodeId))) {
+        return { node, reason: effect.effect === "bolivar-seal" ? "bolivar-seal-ring" : effect.effect };
+      }
+    }
+  }
+  return null;
+}
+
+function resolveSealPursuit(nodeIds, map, columnOffset = 0) {
+  const seal = enteredSeal(nodeIds, map, columnOffset);
+  if (!seal || !triggerPursuit(seal.reason)) return false;
+  addLog(`玩家进入已封印节点 ${nodeLabel(seal.node)}，触发追猎。`, "danger");
+  return true;
 }
 
 function amiyaSealMarkup(effect, map, {
-  nodes = map.nodes, columnOffset = 0, pointAt = (node) => nodePoint(node, map),
+  layer = "main", columnOffset = 0, pointAt = (node) => nodePoint(node, map),
   layout = sharedBackgroundLayout(map) || mapGridLayout(map),
+  variant = "",
 } = {}) {
-  const source = assetUrl("effects", "amiyaSeal.idle");
+  const isBolivar = variant === "bolivar";
+  const assetKey = isBolivar ? "bolivarSeal" : "amiyaSeal";
+  const source = assetUrl("effects", `${assetKey}.idle`);
   if (!source) return "";
   const { columnStep, rowStep } = layout;
   const regularSize = Math.min(columnStep || rowStep || 72, rowStep || columnStep || 72) * .95;
   const arrival = amiyaSealArrivals.get(effect);
-  const intro = assetUrl("effects", "amiyaSeal.intro");
-  const emptyIdle = assetUrl("effects", "amiyaSeal.emptyIdle");
-  const emptyIntro = assetUrl("effects", "amiyaSeal.emptyIntro");
+  const intro = assetUrl("effects", `${assetKey}.intro`);
+  const emptyIdle = assetUrl("effects", `${assetKey}.emptyIdle`);
+  const emptyIntro = assetUrl("effects", `${assetKey}.emptyIntro`);
   const now = performance.now();
-  const tiles = nodes.filter((node) => floorLockCovers(effect, node, columnOffset)).map((node) => {
+  const tiles = map.nodes
+    .filter((node) => floorLockCovers(effect, node, columnOffset)).map((node) => {
     const point = pointAt(node);
     const compact = node.type === "empty";
-    const size = compact ? Math.min(regularSize * .58, 36) : regularSize;
+    const size = (compact ? Math.min(regularSize * .58, 36) : regularSize) * (isBolivar ? 1.3 : 1);
     const idleSource = compact && emptyIdle ? emptyIdle : source;
     const introSource = compact && emptyIntro ? emptyIntro : intro;
     const x = point.x - size / 2;
     const y = point.y - size / 2;
     const rotation = ((Number(node.row) * 3 + Number(node.column)) % 4) * 90;
-    const startedAt = arrival?.get(floorLockColumn(node, columnOffset));
+    const startedAt = arrival?.get(isBolivar ? node.id : floorLockColumn(node, columnOffset));
     const elapsed = startedAt === undefined ? null : now - startedAt;
-    const forming = introSource && elapsed !== null && elapsed < AMIYA_SEAL_INTRO_MS;
+    const forming = (isBolivar || introSource) && elapsed !== null && elapsed < AMIYA_SEAL_INTRO_MS;
     const idleElapsed = elapsed === null ? now : Math.max(0, elapsed - AMIYA_SEAL_INTRO_MS);
     const idleDelay = forming ? AMIYA_SEAL_INTRO_MS - elapsed : -(idleElapsed % AMIYA_SEAL_LOOP_MS);
     const introStyle = forming ? `--seal-intro-duration:${AMIYA_SEAL_INTRO_MS}ms;--seal-intro-delay:${-elapsed}ms;` : "";
-    const track = forming
+    const shard = isBolivar
+      ? `<image class="bolivar-seal-shard" href="${escapeHtml(idleSource)}" width="${AMIYA_SEAL_FRAME_SIZE}" height="${AMIYA_SEAL_FRAME_SIZE}"/>`
+      : `<image class="amiya-seal-idle" href="${escapeHtml(idleSource)}" width="${30 * AMIYA_SEAL_FRAME_SIZE}" height="${AMIYA_SEAL_FRAME_SIZE}"/>`;
+    const track = !isBolivar && forming
       ? `<image class="amiya-seal-intro" href="${escapeHtml(introSource)}" width="${25 * AMIYA_SEAL_FRAME_SIZE}" height="${AMIYA_SEAL_FRAME_SIZE}"/>` : "";
-    const idle = `<image class="amiya-seal-idle" href="${escapeHtml(idleSource)}" width="${30 * AMIYA_SEAL_FRAME_SIZE}" height="${AMIYA_SEAL_FRAME_SIZE}"/>`;
-    return `<g class="amiya-seal-tile${forming ? " is-forming" : ""}" data-amiya-seal-node="${escapeHtml(node.id)}" transform="translate(${x} ${y}) rotate(${rotation} ${size / 2} ${size / 2})" style="${introStyle}--seal-idle-duration:${AMIYA_SEAL_LOOP_MS}ms;--seal-idle-delay:${idleDelay}ms"><svg width="${size}" height="${size}" viewBox="0 0 ${AMIYA_SEAL_FRAME_SIZE} ${AMIYA_SEAL_FRAME_SIZE}" overflow="hidden">${idle}${track}</svg></g>`;
+    return `<g class="amiya-seal-tile${forming ? " is-forming" : ""}" data-amiya-seal-node="${escapeHtml(node.id)}" transform="translate(${x} ${y}) rotate(${rotation} ${size / 2} ${size / 2})" style="${introStyle}--seal-idle-duration:${AMIYA_SEAL_LOOP_MS}ms;--seal-idle-delay:${idleDelay}ms"><svg width="${size}" height="${size}" viewBox="0 0 ${AMIYA_SEAL_FRAME_SIZE} ${AMIYA_SEAL_FRAME_SIZE}" overflow="hidden">${shard}${track}</svg></g>`;
   }).join("");
-  return tiles ? `<g class="map-effect amiya-seal-layer" data-effect="floor-lock" aria-hidden="true">${tiles}</g>` : "";
+  return tiles ? `<g class="map-effect amiya-seal-layer${variant ? ` amiya-seal-layer--${variant}` : ""}" data-effect="floor-lock" clip-path="url(#effect-map-${layer})" aria-hidden="true">${tiles}</g>` : "";
 }
 
 let theresisSlash = null;
@@ -3106,27 +3964,47 @@ function kingdomNodeIds(map) {
 }
 
 function kingdomMarkup(map, nodeIds) {
-  if (!nodeIds.size) return "";
+  if (!["b1", "b3"].includes(state.activeHunterId) || !state.hunterStarted || state.hunterPreparation) return "";
   const centerId = state.activeHunterId === "b1" ? state.hunter : state.hunterMemory.kingdomCenter;
-  const coveredNodes = map.nodes.filter((node) => nodeIds.has(node.id));
-  if (!coveredNodes.length) return "";
-  const points = coveredNodes.map((node) => nodePoint(node, map));
-  const { columnStep, rowStep } = sharedBackgroundLayout(map) || mapGridLayout(map);
+  const side = currentSideConstruction();
+  const shared = sharedBackgroundLayout(map, side);
+  const combined = shared ? hunterTurnMap(map) : map;
+  const center = nodeMap(combined).get(centerId);
+  if (!center) return "";
+  const range = state.activeHunterId === "b1" ? 8 : 12;
+  const { columnStep, rowStep } = shared || mapGridLayout(map);
   const cellWidth = columnStep || rowStep || 76;
   const cellHeight = rowStep || columnStep || 76;
   const edgeScale = Math.min(1, Math.min(cellWidth, cellHeight) / 60);
   // One joined mask keeps internal cell boundaries out of the blur and warp.
   const halfWidth = cellWidth / 2 + .5;
   const halfHeight = cellHeight / 2 + .5;
-  const outline = points.map(({ x, y }) =>
-    `M${x - halfWidth},${y - halfHeight}H${x + halfWidth}V${y + halfHeight}H${x - halfWidth}Z`).join("");
+  const boards = [{ layer: "main", map, pointAt: (cell) => nodePoint(cell, map), columnOffset: 0 }];
+  if (shared) boards.push({ layer: "ember", map: side, pointAt: (cell) => sideNodePoint(cell, side), columnOffset: map.columns + 1 });
+  const outlines = boards.map(({ layer, map, pointAt, columnOffset }) => {
+    const rowOffset = (combined.rows - map.rows) / 2;
+    const cells = mapGridCells(map).filter(({ row, column, node }) => {
+      const dy = Math.abs(row + rowOffset - center.row);
+      const dx = Math.abs(column + columnOffset - center.column);
+      return nodeIds.has(node?.id) || (range === 8 ? Math.max(dx, dy) <= 1 : dx + dy <= 2);
+    });
+    return { layer, points: cells.map(pointAt) };
+  });
+  const points = outlines.flatMap((outline) => outline.points);
+  if (!points.length) return "";
+  const paths = outlines.map(({ layer, points }) => {
+    if (!points.length) return "";
+    const outline = points.map(({ x, y }) =>
+      `M${x - halfWidth},${y - halfHeight}H${x + halfWidth}V${y + halfHeight}H${x - halfWidth}Z`).join("");
+    return `<g clip-path="url(#effect-map-${layer})"><path d="${outline}" filter="url(#kingdom-smoke-edge)"/></g>`;
+  }).join("");
   const padding = 52;
   const left = Math.min(...points.map(({ x }) => x)) - halfWidth - padding;
   const right = Math.max(...points.map(({ x }) => x)) + halfWidth + padding;
   const top = Math.min(...points.map(({ y }) => y)) - halfHeight - padding;
   const bottom = Math.max(...points.map(({ y }) => y)) + halfHeight + padding;
   const bounds = `x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"`;
-  const coveredIds = coveredNodes.map(({ id }) => id).join(" ");
+  const coveredIds = combined.nodes.filter(({ id }) => nodeIds.has(id)).map(({ id }) => id).join(" ");
   return `<g class="kingdom-layer" data-kingdom="${state.activeHunterId}" data-kingdom-center="${escapeHtml(centerId)}"
     data-kingdom-nodes="${escapeHtml(coveredIds)}" aria-hidden="true">
     <defs>
@@ -3137,7 +4015,7 @@ function kingdomMarkup(map, nodeIds) {
         <feDisplacementMap in="feather" in2="roughness" scale="${32 * edgeScale}" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
       <mask id="kingdom-smoke-region" maskUnits="userSpaceOnUse" mask-type="alpha" ${bounds}>
-        <path d="${outline}" filter="url(#kingdom-smoke-edge)"/>
+        ${paths}
       </mask>
       <filter id="kingdom-smoke-density" filterUnits="userSpaceOnUse" ${bounds} color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency=".013 .021" numOctaves="4" seed="29" result="clouds"/>
@@ -3157,60 +4035,72 @@ function kingdomMarkup(map, nodeIds) {
   </g>`;
 }
 
+function terminalWaveOverlayMarkup(map) {
+  const effect = state.mapEffects.find((effect) => effect?.effect === "terminal-wave");
+  if (!effect) return "";
+  const side = currentSideConstruction();
+  const shared = sharedBackgroundLayout(map, side);
+  const { columnStep, rowStep } = shared || mapGridLayout(map);
+  const motion = terminalWaveMotions.get(effect);
+  const rows = effect.lanes && new Set(effect.lanes.map(({ position }) => Number(position)));
+  const occupied = new Set(effect.nodeIds);
+  const firstRowY = nodePoint({ row: 1, column: 1 }, map).y;
+  const boards = [[map, "main", (cell) => nodePoint(cell, map)]];
+  if (shared) boards.push([side, "ember", (cell) => sideNodePoint(cell, side)]);
+  const cells = boards.flatMap(([board, layer, pointAt]) => {
+    const legacyRows = !rows && new Set(board.nodes.filter(({ id }) => occupied.has(id)).map(({ row }) => row));
+    return mapGridCells(board).flatMap((cell) => {
+      const point = pointAt(cell);
+      const row = terminalWaveRow(1 + (point.y - firstRowY) / rowStep);
+      if (!(rows?.has(row) ?? legacyRows.has(cell.row))) return [];
+      const y = firstRowY + (row - 1) * rowStep;
+      return [{ id: cell.node?.id || `${layer}:${cell.key}`, row, column: cell.column, layer,
+        x: point.x, y, nodeOffsetY: point.y - y }];
+    });
+  });
+  if (shared) {
+    const mainRows = new Set(cells.filter(({ layer }) => layer === "main").map(({ row }) => row));
+    const gapCells = cells.filter(({ layer, column, row }) => layer === "ember" && column === 1 && mainRows.has(row))
+      .map(({ row, y }) => ({ id: `gap:${row}`, row, column: shared.mainColumns + 1, x: shared.gapCenterX, y }));
+    cells.push(...gapCells);
+  }
+  if (motion && cells.length) motion.startedAt ??= performance.now();
+  const elapsed = motion?.startedAt === undefined ? TERMINAL_WAVE_MOVE_MS : performance.now() - motion.startedAt;
+  if (elapsed < TERMINAL_WAVE_MOVE_MS) {
+    for (const cell of cells) cell.offsetY = (motion.rowOffsets.get(cell.row) || 0) * rowStep;
+  }
+  return terminalWaveMarkup(cells, columnStep || rowStep || 80,
+    assetUrl("effects", "terminalWaveWake"), elapsed, rowStep || columnStep || 80);
+}
+
 function mapEffectMarkup(map = currentConstruction()) {
   const effects = state.mapEffects.filter((effect) => effect && !["summon", "flowerbed", "kingdom"].includes(effect.effect));
   const markup = effects.map((effect) => {
-    if (effect.effect === "floor-lock") return "";
-    if (["bolivar-warning", "bolivar-seal", "bolivar-lock"].includes(effect.effect)) {
-      const anchor = mapEffectAnchor(effect, map); if (!anchor) return "";
-      const type = effect.effect === "bolivar-lock" ? "bolivar-seal" : effect.effect;
-      const label = effect.label || (type === "bolivar-warning" ? "预警范围" : "封印范围");
-      const nodeLookup = nodeMap(map);
-      const nodeIds = [...new Set(effect.nodeIds || (effect.nodeId ? [effect.nodeId] : []))]
-        .filter((nodeId) => nodeLookup.has(nodeId));
-      if (!nodeIds.length) return "";
-      const rangeRing = `<ellipse class="bolivar-range-ring" cx="${anchor.cx}" cy="${anchor.cy}" rx="${anchor.rx}" ry="${anchor.ry}"/>`;
-      return `<g class="map-effect map-effect-${type}" data-effect="${type}" data-radius="${Number(effect.radius || 0)}" aria-label="${label}" aria-hidden="true">${rangeRing}<text class="bolivar-range-label" x="${anchor.cx}" y="${anchor.cy - anchor.ry - 8}">${label}</text></g>`;
-    }
+    if (["floor-lock", "terminal-wave", "bolivar-warning", "bolivar-seal", "bolivar-lock", "artillery-impact"].includes(effect.effect)) return "";
     if (effect.effect === "artillery-lock") return a3WarningRangeMarkup(map);
-    if (effect.effect === "artillery-impact") {
-      const nodes = nodeMap(map);
-      if (!nodes.has(effect.nodeId)) return "";
-      const cells = effect.nodeIds || gridRangeNodes(map.nodes, effect.nodeId, 20).map((node) => node.id);
-      const marks = cells.map((id) => {
-        const node = nodes.get(id); if (!node) return "";
-        const point = nodePoint(node, map);
-        return `<rect class="a3-impact-cell" x="${point.x - 29}" y="${point.y - 29}" width="58" height="58" rx="8"/>`;
-      }).join("");
-      return `<g class="map-effect map-effect-artillery-impact" data-effect="artillery-impact" aria-label="砸落范围" aria-hidden="true">${marks}</g>`;
-    }
     if (effect.effect === "lorentz-laser") return "";
     if (effect.effect === "summoner-reveal") return "";
     if (effect.effect === "black-snake-fire") return "";
-    if (effect.effect === "terminal-wave") {
-      const waveMap = hunterTurnMap(map);
-      const nodes = nodeMap(waveMap);
-      const { columnStep, rowStep } = sharedBackgroundLayout(map) || mapGridLayout(map);
-      const motion = terminalWaveMotions.get(effect);
-      const cells = [...new Set(effect.nodeIds || [])].flatMap((id) => {
-        const node = nodes.get(id);
-        return node ? [{ id, row: Number(node.row), column: Number(node.localColumn ?? node.column), ...nodePoint(node, waveMap) }] : [];
-      });
-      if (motion && cells.length) motion.startedAt ??= performance.now();
-      const elapsed = motion?.startedAt === undefined ? TERMINAL_WAVE_MOVE_MS : performance.now() - motion.startedAt;
-      if (elapsed < TERMINAL_WAVE_MOVE_MS) {
-        for (const cell of cells) cell.offsetY = (motion.rowOffsets.get(cell.row) || 0) * rowStep;
-      }
-      return terminalWaveMarkup(cells, columnStep || rowStep || 80, assetUrl("effects", "terminalWaveWake"), elapsed);
-    }
     if (effect.effect === "mechanist-star") {
-      const target = nodeMap(map).get(effect.nodeId); if (!target) return "";
-      const point = nodePoint(target, map);
-      const row = map.nodes.filter((node) => Number(node.row) === Number(target.row));
-      const column = map.nodes.filter((node) => Number(node.column) === Number(target.column));
-      const horizontal = row.length ? `<line x1="${Math.min(...row.map((node) => nodePoint(node, map).x))}" y1="${point.y}" x2="${Math.max(...row.map((node) => nodePoint(node, map).x))}" y2="${point.y}"/>` : "";
-      const vertical = column.length ? `<line x1="${point.x}" y1="${Math.min(...column.map((node) => nodePoint(node, map).y))}" x2="${point.x}" y2="${Math.max(...column.map((node) => nodePoint(node, map).y))}"/>` : "";
-      return `<g class="map-effect map-effect-mechanist-star${effect.active ? " is-active" : " is-warning"}" data-effect="mechanist-star" data-target-node="${target.id}" aria-label="工程学十字星${effect.active ? "攻击" : "预警"} · ${nodeLabel(target)}">${horizontal}${vertical}<circle cx="${point.x}" cy="${point.y}" r="7"/></g>`;
+      const startedAt = mechanistStarBursts.get(effect);
+      if (effect.active && startedAt === undefined) return "";
+      const side = currentSideConstruction();
+      const shared = sharedBackgroundLayout(map, side);
+      const mainTarget = nodeMap(map).get(effect.nodeId);
+      const target = mainTarget || (shared && nodeMap(side).get(effect.nodeId));
+      if (!target) return "";
+      const mainBounds = mapGridBounds(map, (cell) => nodePoint(cell, map), shared || mapGridLayout(map));
+      const sideBounds = shared && mapGridBounds(side, (cell) => sideNodePoint(cell, side), shared);
+      const rowEnd = sideBounds || mainBounds;
+      const columnBounds = mainTarget ? mainBounds : sideBounds;
+      return mechanistStarMarkup({
+        point: mainTarget ? nodePoint(target, map) : sideNodePoint(target, side),
+        bounds: { left: mainBounds.x, right: rowEnd.x + rowEnd.width,
+          top: columnBounds.y, bottom: columnBounds.y + columnBounds.height },
+        nodeId: escapeHtml(target.id),
+        label: escapeHtml(nodeLabel(target)),
+        elapsed: startedAt == null ? null : performance.now() - startedAt,
+      });
     }
     if (effect.effect === "flame-mark") {
       const wall = (effect.wallEdges || state.hunterMemory?.firewallEdges || []).map(([from, to]) => {
@@ -3231,9 +4121,7 @@ function mapEffectMarkup(map = currentConstruction()) {
     const type = String(effect.effect || "custom");
     const geometry = effect.anchor || (effect.nodeIds?.length > 1 || effect.columns?.length ? "node-set" : "node");
     const cx = anchor.x + anchor.width / 2; const cy = anchor.y + anchor.height / 2;
-    const radius = type === "bolivar-lock"
-      ? Math.max(25, Math.min(anchor.width, anchor.height) / 2)
-      : Math.max(25, Math.min(47, Math.min(anchor.width, anchor.height) * .38));
+    const radius = Math.max(25, Math.min(47, Math.min(anchor.width, anchor.height) * .38));
     const label = effect.label ? `<text class="map-effect-label" x="${cx}" y="${anchor.y - 8}">${effect.label}</text>` : "";
     const body = anchor.shape === "line"
       ? `<line class="map-effect-surface map-effect-${type}" x1="${anchor.a.x}" y1="${anchor.a.y}" x2="${anchor.b.x}" y2="${anchor.b.y}"/>`
@@ -3256,16 +4144,97 @@ function mapEffectMarkup(map = currentConstruction()) {
     }).join("");
     return `<g class="map-effect map-effect-${type} geometry-${geometry} phase-${phase}" data-effect="${type}" data-anchor="${geometry}" aria-hidden="true"><g class="map-effect-underlay">${body}</g><g class="map-effect-surface-assets">${assets}</g><g class="map-effect-edge">${edge}</g>${label}</g>`;
   }).join("");
-  const renderPoints = state.activeHunterId === "lorentz" ? map.nodes.map((node) => nodePoint(node, map)) : [];
-  const angle = lorentzLaserAngleAt();
-  const lorentzMarkup = lorentzLaserMarkup(pointsCenter(renderPoints), renderPoints, angle);
-  return `<g class="map-effect-layer" aria-label="场地特效">${markup}${lorentzMarkup}</g>`;
+  return `<g class="map-effect-layer" aria-label="场地特效">${markup}</g>`;
+}
+
+function lorentzLaserLayerMarkup(map) {
+  if (!state.hunterMemory.lorentzLaserActive || !state.hunter) return "";
+  const center = state.hunterRenderPoint || lorentzLaserCenter(map);
+  if (!center) return "";
+  const renderPoints = map.nodes.map((node) => nodePoint(node, map));
+  return `<g class="lorentz-laser-world" data-origin-node="${escapeHtml(state.hunter)}">${lorentzLaserMarkup(center, renderPoints, lorentzLaserAngleAt())}</g>`;
+}
+
+function bolivarStrikeMarkup(effect, map, layout) {
+  const nodeLookup = nodeMap(map);
+  const centerNode = nodeLookup.get(effect.nodeId);
+  if (!centerNode) return "";
+  const center = nodePoint(centerNode, map);
+  const transform = `translate(${center.x} ${center.y})`;
+  const target = '<g class="bolivar-strike-target"><circle r="11"/><circle r="5"/><path d="M-15 0H-5M5 0H15M0-15V-5M0 5V15"/></g>';
+  if (effect.effect === "bolivar-warning") {
+    return `<g class="bolivar-strike" transform="${transform}" aria-hidden="true">${target}</g>`;
+  }
+  const points = (effect.nodeIds || [effect.nodeId]).filter((nodeId) => nodeLookup.has(nodeId))
+    .map((id) => nodePoint(nodeLookup.get(id), map));
+  const { columnStep, rowStep } = layout;
+  const { rx, ry } = fitBolivarRangeEllipse(points, columnStep, rowStep, effect.radius, center) || {};
+  if (!rx || !ry) return "";
+  const period = Math.max(2.2, Math.max(rx, ry) / 76);
+  const beamTop = Math.max(-420, -center.y - 40);
+  return `<g class="bolivar-strike" transform="${transform}" aria-hidden="true" style="--bolivar-wave-period:${period}s">
+    <path class="bolivar-strike-beam" d="M0 ${beamTop}V-11"/>
+    <path class="bolivar-strike-core" d="M0 ${beamTop}V-5"/>
+    <ellipse class="bolivar-strike-wave" rx="${rx}" ry="${ry}" vector-effect="non-scaling-stroke"/>
+    <ellipse class="bolivar-strike-wave bolivar-strike-wave--delay" rx="${rx}" ry="${ry}" vector-effect="non-scaling-stroke"/>
+    ${target}
+  </g>`;
+}
+function lorentzNodeIdForMap(map = currentConstruction()) {
+  if (state.activeHunterId !== "lorentz" || !map?.nodes?.length) return null;
+  const rows = map.nodes.map((node) => Number(node.row));
+  const columns = map.nodes.map((node) => Number(node.column));
+  const centerRow = (Math.min(...rows) + Math.max(...rows)) / 2;
+  const centerColumn = (Math.min(...columns) + Math.max(...columns)) / 2;
+  // Keep a real main-map node for road-based effects such as the water cannon.
+  const candidates = map.mainMap ? map.nodes.filter(({ mapLayer }) => mapLayer === "main") : map.nodes;
+  return candidates.reduce((best, node) => {
+    const distance = Math.hypot(Number(node.row) - centerRow, Number(node.column) - centerColumn);
+    return !best || distance < best.distance ? { id: node.id, distance } : best;
+  }, null)?.id || null;
+}
+function lorentzLaserCenter(map, originId = state.hunter, memory = state.hunterMemory) {
+  const atStart = memory.lorentzAtStartingPosition ?? (originId === lorentzNodeIdForMap(map.mainMap || map));
+  if (atStart && map.mainMap) {
+    const main = map.mainMap;
+    const side = currentSideConstruction();
+    const shared = sharedBackgroundLayout(main, side);
+    if (shared) return pointsCenter([
+      shared.mainPoint({ row: 1, column: 1 }),
+      shared.mainPoint({ row: main.rows, column: main.columns }),
+      shared.sidePoint({ row: 1, column: 1 }),
+      shared.sidePoint({ row: side.rows, column: side.columns }),
+    ]);
+  }
+  const origin = nodeMap(map).get(originId);
+  return origin ? nodePoint(origin, map) : null;
+}
+function initializeLorentzStartingLaser(map) {
+  if (state.activeHunterId !== "lorentz" || !state.hunterStarted || state.hunterPreparation
+    || state.hunterMemory.lorentzLaserActive || !state.hunter) return;
+  const points = Object.fromEntries(map.nodes.map((node) => [node.id, nodePoint(node, map)]));
+  if (!points[state.hunter]) return;
+  const angle = -Math.PI / 2;
+  const beam = lorentzLaserSweep(map.nodes, points, angle, angle, state.hunter, lorentzLaserCenter(map));
+  if (!beam) return;
+  state.hunterMemory.lorentzAngle = angle;
+  state.hunterMemory.lorentzNodeId = state.hunter;
+  state.hunterMemory.lorentzLaserNodeId = state.hunter;
+  state.hunterMemory.lorentzLaserActive = true;
+  state.hunterMemory.lorentzSweepNodeIds = [];
+  state.hunterMemory.lorentzBeamNodeIds = beam.beamNodeIds;
 }
 function pointsCenter(points) {
   return points.length ? {
     x: (Math.min(...points.map((point) => point.x)) + Math.max(...points.map((point) => point.x))) / 2,
     y: (Math.min(...points.map((point) => point.y)) + Math.max(...points.map((point) => point.y))) / 2,
   } : null;
+}
+function updateLorentzLaserPosition(point) {
+  const laser = svg.querySelector(".lorentz-laser-world");
+  const rotor = laser?.querySelector(".lorentz-laser-rotor");
+  if (!rotor || !point) return;
+  laser.setAttribute("transform", `translate(${point.x - Number(rotor.dataset.cx)} ${point.y - Number(rotor.dataset.cy)})`);
 }
 const LORENTZ_LASER_FRAMES = 36; // Unity export at 30 fps.
 function lorentzLaserSprite(key, x, y, width, height) {
@@ -3279,7 +4248,7 @@ function lorentzLaserSprite(key, x, y, width, height) {
 }
 function lorentzLaserMarkup(center, points, angle = -Math.PI / 2) {
   if (!center || !points.length) return "";
-  const beamLength = Math.max(...points.map((point) => Math.hypot(point.x - center.x, point.y - center.y))) + 36;
+  const beamLength = lorentzLaserLength(center, points);
   const x2 = center.x + beamLength;
   const y2 = center.y;
   const degrees = Number(angle) * 180 / Math.PI;
@@ -3342,34 +4311,38 @@ function plantCressonFlowerbed(map, landingId) {
   const command = cressonFlowerbedCommand(map.nodes, landingId, map.floor);
   if (!command) return;
   const previous = currentFlowerbedEffect();
-  const planted = new Set(previous?.nodeIds);
-  const fresh = command.nodeIds.filter((nodeId) => !planted.has(nodeId));
-  if (!fresh.length) return;
+  if (previous?.centerIds?.includes(landingId)) return;
+  const landing = nodeMap(map).get(landingId);
+  const layer = landing.mapLayer || "main";
+  const board = layer === "ember" ? currentSideConstruction() : currentConstruction();
+  const covered = new Set(flowerbedCoverageCells(board, previous).map(({ key }) => key));
   const now = performance.now();
   const arrivals = new Map([...(flowerbedArrivals.get(previous?.nodeIds) || [])]
     .filter(([, start]) => now - start < FLOWERBED_BLOOM_MS));
-  for (const nodeId of fresh) {
-    arrivals.set(nodeId, now + (nodeId === landingId ? 0 : FLOWERBED_NEIGHBOUR_DELAY_MS));
+  for (const cell of flowerbedCoverageCells(board, { centerIds: [landingId] })) {
+    if (!covered.has(cell.key)) {
+      arrivals.set(`${layer}:${cell.key}`, now + (cell.node?.id === landingId ? 0 : FLOWERBED_NEIGHBOUR_DELAY_MS));
+    }
   }
-  state.mapEffects = mergeFlowerbedEffect(state.mapEffects, command, mapLayerKey(currentConstruction()));
+  state.mapEffects = mergeFlowerbedEffect(state.mapEffects, {
+    ...command, centerIds: [...new Set([...(previous?.centerIds || []), landingId])],
+  }, mapLayerKey(currentConstruction()));
   flowerbedArrivals.set(currentFlowerbedEffect().nodeIds, arrivals);
   addLog("地图效果：flowerbed", "danger");
   drawMap();
 }
 
-function queueCressonFlowerbedMoves(path) {
-  if (state.activeHunterId !== "b5" || state.hunterPreparation || !state.hunterStarted) return false;
-  const hit = triggerFlowerbedFlash(state.mapEffects, path, mapLayerKey(currentConstruction()), { flash: false });
-  if (!hit.nodeIds.length) return false;
+function queueCressonFlowerbedMoves(landingId) {
+  if (state.activeHunterId !== "b5" || state.hunterPreparation || !state.hunterStarted || hunterCounterStun("primary")) return false;
+  if (!landsInCressonFlowerbed(currentFlowerbedEffect(), landingId)) return false;
   state.pendingHunterAdvances = Math.max(Number(state.pendingHunterAdvances || 0), 2);
-  addLog("玩家踩入克雷松花圃：追猎者将连续随机移动三步，每步分别结算追猎。", "danger");
+  addLog("玩家落在克雷松的花圃上，克雷松将连续随机移动三次，每次分别结算追猎。", "danger");
   return true;
 }
 
-function flowerbedMarkup(map, pointAt = nodePoint, layout = sharedBackgroundLayout(map) || mapGridLayout(map)) {
+function flowerbedMarkup(map, pointAt = nodePoint, layout = sharedBackgroundLayout(map) || mapGridLayout(map), layer = "main") {
   const effect = currentFlowerbedEffect();
   if (!effect?.nodeIds?.length) return "";
-  const nodes = nodeMap(map);
   const { columnStep, rowStep } = layout;
   // Overlap the texture's transparent falloff to keep the mist continuous across cells.
   const overlapScale = 1.16;
@@ -3377,22 +4350,23 @@ function flowerbedMarkup(map, pointAt = nodePoint, layout = sharedBackgroundLayo
   const height = (rowStep || columnStep || 80) * overlapScale;
   const now = performance.now();
   const arrivals = flowerbedArrivals.get(effect.nodeIds);
-  const markings = effect.nodeIds.map((nodeId) => {
-    const node = nodes.get(nodeId);
-    if (!node) return "";
-    const point = pointAt(node, map);
+  const cells = flowerbedCoverageCells(map, effect);
+  const markings = cells.map((cell) => {
+    const nodeId = cell.node?.id || cell.key;
+    const point = pointAt(cell, map);
     const flashing = (effect.flashNodeIds || []).includes(nodeId) ? " is-flashing" : "";
-    const rotation = ((Number(node.row) * 3 + Number(node.column)) % 4) * 90;
+    const rotation = ((cell.row * 3 + cell.column) % 4) * 90;
     const mist = svgAsset("effects", "cressonFlowerbed", -width / 2, -width / 2, width, width, "flowerbed-mist");
     const visual = mist ? `<g transform="scale(1 ${height / width}) rotate(${rotation})">${mist}</g>`
       : `<rect class="flowerbed-square" x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}" rx="${Math.min(width, height) * .06}"/>`;
-    const delay = (arrivals?.get(nodeId) ?? -Infinity) - now;
+    const cellKey = `${layer}:${cell.key}`;
+    const delay = (arrivals?.get(cellKey) ?? -Infinity) - now;
     const content = delay > -FLOWERBED_BLOOM_MS
       ? `<g class="flowerbed-bloom" style="--flowerbed-duration:${FLOWERBED_BLOOM_MS}ms;--flowerbed-delay:${delay}ms">${visual}</g>`
       : visual;
-    return `<g class="flowerbed-mark${flashing}" data-flowerbed-node="${escapeHtml(nodeId)}" data-flash-token="${Number(effect.flashToken || 0)}" transform="translate(${point.x} ${point.y})" aria-hidden="true">${content}</g>`;
+    return `<g class="flowerbed-mark${flashing}" data-flowerbed-node="${escapeHtml(nodeId)}" data-effect-cell="${cellKey}" data-flash-token="${Number(effect.flashToken || 0)}" transform="translate(${point.x} ${point.y})" aria-hidden="true">${content}</g>`;
   }).join("");
-  return markings ? `<g class="map-flowerbeds" aria-label="克雷松花圃">${markings}</g>` : "";
+  return markings ? `<g class="map-flowerbeds" clip-path="url(#effect-map-${layer})" aria-label="克雷松花圃">${markings}</g>` : "";
 }
 window.LCBAssets = Object.freeze({
   manifest: () => state.assets,
@@ -3416,7 +4390,7 @@ window.LCBRecognition = Object.freeze({
   }
 });
 window.LCBHunter = Object.freeze({
-  getState: () => ({ pursuit: state.sPursuit ? structuredClone(state.sPursuit) : null, activeHunterId: state.activeHunterId, hunterControlMode: state.hunterControlMode, player: state.player, hunter: state.hunter, units: hunterUnitsSnapshot(), memory: state.hunterMemory, animations: { ...state.hunterUnitAnimations }, effects: state.mapEffects, c2PlayerSteps: state.c2PlayerSteps, pendingHunterAdvances: state.pendingHunterAdvances, hunterSteps: state.hunterSteps, hunterAnimating: state.hunterAnimating, playerMoving: state.moving, hunterPreparation: state.hunterPreparation, hunterStarted: state.hunterStarted, manualHunterTurn: state.manualHunterTurn }),
+  getState: () => ({ floor: state.floor, constructionId: state.constructionId, pursuit: state.sPursuit ? structuredClone(state.sPursuit) : null, activeHunterId: state.activeHunterId, hunterControlMode: state.hunterControlMode, player: state.player, hunter: state.hunter, units: hunterUnitsSnapshot(), memory: state.hunterMemory, animations: { ...state.hunterUnitAnimations }, effects: state.mapEffects, c2PlayerSteps: state.c2PlayerSteps, pendingHunterAdvances: state.pendingHunterAdvances, hunterSteps: state.hunterSteps, hunterAnimating: state.hunterAnimating, playerMoving: state.moving, hunterPreparation: state.hunterPreparation, hunterStarted: state.hunterStarted, manualHunterTurn: state.manualHunterTurn }),
   advance: (options = {}) => advanceHunter(options),
   setPlayerItems: (items) => { state.playerItems = Array.isArray(items) ? [...items] : []; drawMap(); },
   guessFlowerbed: () => {
@@ -3426,10 +4400,18 @@ window.LCBHunter = Object.freeze({
     drawMap();
   },
   usePlayerItem: (itemId, path = []) => {
+    const artifact = resolveMovementArtifact(itemId);
+    if (intrusiveCallRevealed()) return false;
     if (playerKingdomMovement().artifactsBlocked && itemId !== "foot") { addLog(`${hunterDisplayName()}国度内不能用加工品移动。`, "danger"); return false; }
     const burned = state.hunterMemory.burnedNodes || [];
     if (burned.includes(state.player) || path.some((nodeId) => burned.includes(nodeId))) { addLog(`${hunterDisplayName(hunterDefinition("a9"))}标记阻止道具移动。`, "danger"); return false; }
     if (!state.playerItems.includes(itemId)) return false;
+    if (artifact) {
+      if (!playerCanUseMovementArtifact(artifact)) return false;
+      state.playerItemUse = artifact.id;
+      drawMap();
+      return true;
+    }
     state.playerItems.splice(state.playerItems.indexOf(itemId), 1); state.playerItemUse = itemId; addLog(`玩家使用道具：${itemId}`, "good"); drawMap(); return true;
   }
 });
@@ -3494,190 +4476,255 @@ function nodePoint(node, map = currentConstruction()) {
   if (layout) return layout.mainPoint(node);
   return mapGridLayout(map).point(node);
 }
-function currentSPursuitPlayerPoint(map = currentConstruction()) {
-  if (state.activeMapLayer === "ember") return hunterPointAt(pursuitPlayer(), map);
-  const point = nodePoint(nodeMap(map).get(state.player), map);
-  const playerToken = svg?.querySelector("[data-player-token]");
+function currentSPursuitPlayerFoot(map = currentConstruction()) {
+  const onEmber = state.activeMapLayer === "ember";
+  const point = onEmber ? hunterPointAt(pursuitPlayer(), map) : nodePoint(nodeMap(map).get(state.player), map);
+  const playerToken = svg?.querySelector(onEmber ? ".side-player-token" : "[data-player-token]");
   const liveMapKey = `${state.floor}:${state.constructionId}`;
-  const tokenMatchesCurrentPlayer = playerToken?.dataset.playerMapKey === liveMapKey
+  const tokenMatchesCurrentPlayer = onEmber ? Boolean(playerToken) : playerToken?.dataset.playerMapKey === liveMapKey
     && playerToken?.dataset.playerNode === state.player;
-  const video = tokenMatchesCurrentPlayer ? playerToken.querySelector(".operator-video") : null;
-  const box = video?.getBoundingClientRect?.();
-  if (box?.width && box?.height && svg?.createSVGPoint && svg?.getScreenCTM) {
-    const videoWidth = Number(video.videoWidth) || box.width;
-    const videoHeight = Number(video.videoHeight) || box.height;
-    const center = bottomAlignedContentCenter(box, videoWidth, videoHeight);
-    if (center) {
-      const screenPoint = svg.createSVGPoint();
-      screenPoint.x = center.x;
-      screenPoint.y = center.y;
-      const matrix = svg.getScreenCTM?.();
-      if (matrix) {
-        const local = screenPoint.matrixTransform(matrix.inverse());
-        return { x: local.x, y: local.y };
-      }
-    }
-  }
-  const foreign = tokenMatchesCurrentPlayer ? playerToken?.querySelector(".operator-foreign") : null;
-  if (foreign && svg?.createSVGPoint && svg?.getScreenCTM?.()) {
-    const box = foreign.getBoundingClientRect();
-    const screenPoint = svg.createSVGPoint();
-    screenPoint.x = box.left + box.width / 2;
-    screenPoint.y = box.top + box.height / 2;
-    const local = screenPoint.matrixTransform(svg.getScreenCTM().inverse());
-    return { x: local.x, y: local.y };
-  }
-  return { x: point.x, y: point.y - 89 };
+  const hit = tokenMatchesCurrentPlayer && playerToken.querySelector("[data-operator-ground-y]");
+  if (!hit) return point;
+  const foot = new DOMPoint(hit.cx.baseVal.value, Number(hit.dataset.operatorGroundY));
+  const matrix = playerToken.transform.baseVal.consolidate()?.matrix;
+  const { x, y } = matrix ? foot.matrixTransform(matrix) : foot;
+  return { x, y };
 }
 function updateSPursuitLabel() {
-  const group = svg?.querySelector(".s-hunter-countdown");
-  const text = group?.querySelector("text");
-  if (!group || !text) return;
-  const pursuit = state.activeHunterId === "s" ? state.sPursuit : null;
+  const badge = $("#sPursuitCountdown");
+  const pursuit = state.activeHunterId === "s" && state.activeMapLayer !== "treehole" && !fullyManualControl() ? state.sPursuit : null;
   const label = pursuit?.status === "countdown"
     ? String(countdownSeconds(pursuit.countdownEndsAt, performance.now()))
-    : pursuit?.status === "paused" ? "暂停" : "";
-  const display = label ? "" : "none";
-  if (group.getAttribute("display") !== display) group.setAttribute("display", display);
-  if (text.textContent !== label) text.textContent = label;
+    : "";
+  if (badge.hidden !== !label) badge.hidden = !label;
+  if (badge.dataset.seconds === label) return;
+  badge.dataset.seconds = label;
+  badge.setAttribute("aria-label", label ? `侵入式调用倒计时 ${label} 秒` : "侵入式调用倒计时");
+  badge.replaceChildren();
+  if (!label) return;
+
+  const map = $("#mapViewport");
+  const bounds = map.getBoundingClientRect();
+  const columns = Math.max(1, Math.ceil(bounds.width / 34));
+  const rows = Math.max(1, Math.ceil(bounds.height / 58));
+  const fontSize = Math.max(20, Math.floor(Math.min(bounds.height / rows * .94, bounds.width / columns * 1.7)));
+  badge.style.setProperty("--countdown-columns", columns);
+  badge.style.setProperty("--countdown-rows", rows);
+  badge.style.setProperty("--countdown-font-size", `${fontSize}px`);
+  const digits = document.createDocumentFragment();
+  for (let index = 0; index < columns * rows; index += 1) {
+    const digit = document.createElement("span");
+    digit.textContent = label;
+    digit.setAttribute("aria-hidden", "true");
+    digits.append(digit);
+  }
+  badge.append(digits);
 }
+function stopSPursuitCountdown() {
+  if (!sCountdownAudio) return;
+  sCountdownAudio.pause();
+  sCountdownAudio.currentTime = 0;
+}
+
+function playSPursuitCountdown(pursuit) {
+  const remaining = pursuit.countdownEndsAt - performance.now();
+  if (!sCountdownMusicEnabled || remaining <= 0) return;
+  const url = assetUrl("sounds", "intrusiveCall.countdown");
+  if (!url) return;
+  stopSPursuitCountdown();
+  const audio = sCountdownAudio ||= new Audio(url);
+  audio.currentTime = Math.max(0, S_PURSUIT_COUNTDOWN_MS - remaining) / 1000;
+  audio.play().catch(() => {});
+}
+
+function bindSPursuitCountdownMusic() {
+  const checkbox = $("#sPursuitCountdownMusic");
+  try { sCountdownMusicEnabled = localStorage.getItem(S_COUNTDOWN_MUSIC_KEY) !== "off"; } catch { /* optional browser storage */ }
+  checkbox.checked = sCountdownMusicEnabled;
+  window.addEventListener("resize", () => {
+    const badge = $("#sPursuitCountdown");
+    if (badge.hidden) return;
+    badge.dataset.seconds = "";
+    updateSPursuitLabel();
+  });
+  checkbox.addEventListener("change", () => {
+    sCountdownMusicEnabled = checkbox.checked;
+    try { localStorage.setItem(S_COUNTDOWN_MUSIC_KEY, sCountdownMusicEnabled ? "on" : "off"); } catch { /* optional browser storage */ }
+    if (!sCountdownMusicEnabled) stopSPursuitCountdown();
+    else if (state.sPursuit?.status === "countdown" && !fullyManualControl()) playSPursuitCountdown(state.sPursuit);
+  });
+  const speed = $("#sPursuitSpeed");
+  const readout = $("#sPursuitSpeedValue");
+  try {
+    const saved = Number(localStorage.getItem(S_PURSUIT_SPEED_KEY));
+    if (Number.isFinite(saved) && saved >= Number(speed.min) && saved <= Number(speed.max)) sPursuitSpeed = saved;
+  } catch { /* optional browser storage */ }
+  speed.value = String(sPursuitSpeed);
+  readout.value = String(sPursuitSpeed);
+  readout.textContent = String(sPursuitSpeed);
+  speed.addEventListener("input", () => {
+    sPursuitSpeed = Number(speed.value);
+    readout.value = String(sPursuitSpeed);
+    readout.textContent = String(sPursuitSpeed);
+    try { localStorage.setItem(S_PURSUIT_SPEED_KEY, String(sPursuitSpeed)); } catch { /* optional browser storage */ }
+  });
+}
+
 function updateSPursuitControls() {
   const controls = $("#sPursuitControls");
-  const button = $("#sPursuitPauseButton");
+  const button = $("#sPursuitSlowButton");
+  const pauseButton = $("#sPursuitPauseButton");
   const statusText = $("#sPursuitStatus");
   if (!controls || !button) return;
-  const enabled = state.activeHunterId === "s";
+  const enabled = state.activeHunterId === "s" && !fullyManualControl();
   const pursuit = enabled ? state.sPursuit : null;
   controls.hidden = !enabled;
-  const labels = { chasing: "追逐中", grabbing: "抓取开始", countdown: "接触倒计时", releasing: "抓取结束", angry: "愤怒中", paused: "已暂停", caught: "已追猎" };
+  const labels = { chasing: pursuit?.paused ? "移动已暂停" : pursuit?.slowed ? "减速追逐中" : "追逐中", grabbing: "抓取开始", countdown: "接触倒计时", releasing: "抓取结束", angry: "愤怒中", caught: "已追猎" };
   if (statusText) statusText.textContent = labels[pursuit?.status] || "追逐待命";
   button.disabled = !pursuit || pursuit.status === "caught";
-  button.textContent = pursuit?.status === "paused" ? "继续追逐" : pursuit?.status === "caught" ? "已被追猎" : "暂停追逐";
-  button.setAttribute("aria-pressed", String(pursuit?.status === "paused"));
+  button.textContent = pursuit?.slowed ? "恢复正常速度" : "追逐减速（−98%）";
+  button.setAttribute("aria-pressed", String(Boolean(pursuit?.slowed)));
+  if (pauseButton) {
+    pauseButton.disabled = !pursuit || pursuit.status !== "chasing" && !pursuit.paused;
+    pauseButton.textContent = pursuit?.paused ? "继续移动" : "暂停移动";
+    pauseButton.setAttribute("aria-pressed", String(Boolean(pursuit?.paused)));
+  }
 }
 function updateHunterArtifactControls(message = "") {
   if (message && $("#artifactChoiceStatus")) $("#artifactChoiceStatus").textContent = message;
 }
+let beastDraw = null;
+const BEAST_DRAW_STEP_MS = 48;
+
+function beastArtifactName(id) {
+  return id === BEAST_FOOT ? "徒步" : resolveMovementArtifact(id)?.name || "";
+}
+
+function beastDrawInProgress() {
+  return beastDraw?.memory === state.hunterMemory && state.activeHunterId === "beast";
+}
+
+function prepareBeastDraw() {
+  const memory = state.hunterMemory;
+  if (state.activeHunterId !== "beast" || fullyManualControl() || state.hunterPreparation || !state.hunterStarted
+    || !state.hunter || memory.pursuitTriggered || memory.beastNextArtifact || mapActionInProgress()) return;
+  const result = rollBeastArtifact(Math.random);
+  memory.beastNextArtifact = result;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    addLog(`熔火蜗已抽取：${beastArtifactName(result)}。`, "good");
+    return;
+  }
+  const order = [...BEAST_ARTIFACT_IDS, BEAST_FOOT];
+  const stop = order.length + order.indexOf(result);
+  const draw = beastDraw = { memory, index: 0, id: order[0] };
+  clearHunterPreview();
+  state.hoverPreviewCache = null;
+  const sweep = () => {
+    if (beastDraw !== draw || !beastDrawInProgress()) return;
+    draw.index += 1;
+    if (draw.index > stop) {
+      beastDraw = null;
+      addLog(`熔火蜗已抽取：${beastArtifactName(result)}。`, "good");
+      drawMap();
+      return;
+    }
+    draw.id = order[draw.index % order.length];
+    updateBeastArtifactControls();
+    window.setTimeout(sweep, BEAST_DRAW_STEP_MS + Math.max(0, 3 - (stop - draw.index)) * 30);
+  };
+  window.setTimeout(sweep, BEAST_DRAW_STEP_MS);
+}
+
 function updateBeastArtifactControls() {
   const panel = $("#beastArtifactControls");
-  const select = $("#beastArtifactSelect");
-  if (!panel || !select) return;
-  panel.hidden = state.activeHunterId !== "beast";
+  panel.hidden = state.activeHunterId !== "beast" || fullyManualControl();
   if (panel.hidden) return;
-  const rates = beastArtifactProbabilities();
-  if (!select.options.length) {
-    select.replaceChildren(new Option("按概率随机抽取", "@random"), ...rates.map((rate) => {
-      const item = MOVEMENT_ARTIFACTS.find((candidate) => candidate.id === rate.id);
-      return new Option(`${item.name} · ${(rate.probability * 100).toFixed(2)}%`, rate.id);
-    }));
+  const grid = $("#beastArtifactGrid");
+  if (!grid.childElementCount) {
+    const rates = new Map(beastArtifactProbabilities().map(({ id, probability }) => [id, probability]));
+    grid.innerHTML = [...BEAST_ARTIFACT_IDS, BEAST_FOOT].map((id) => {
+      const label = `${beastArtifactName(id)} · ${(rates.get(id) * 100).toFixed(2)}%`;
+      const icon = id === BEAST_FOOT ? '<span class="beast-foot-glyph" aria-hidden="true">徒步</span>'
+        : `<img src="${escapeHtml(artifactIconUrl(id))}" alt="">`;
+      return `<div class="artifact-option-button beast-artifact-tile" data-artifact-id="${id}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon}</div>`;
+    }).join("");
   }
-  const manual = state.hunterControlMode === "manual";
-  const ready = Boolean(state.hunterMemory.artifactTurnReady && state.selectedHunterArtifact);
-  const hunterTurn = manual && state.manualHunterTurn === "hunter" && !state.hunterPreparation && state.hunterStarted;
-  const busy = state.hunterAnimating || state.moving;
-  const selected = MOVEMENT_ARTIFACTS.find((item) => item.id === (ready ? state.selectedHunterArtifact : select.value));
-  select.disabled = !manual || ready || busy;
-  const icon = $("#beastArtifactIcon");
-  icon.hidden = !selected;
-  if (selected) { icon.src = artifactIconUrl(selected.id); icon.alt = selected.name; }
-  $("#beastArtifactRule").textContent = selected ? ARTIFACT_RANGE_LABELS[selected.range] : "按加工品稀有度随机抽取。抽取后可手动选择落点，也可自动移动。";
-  const pending = state.pendingArtifactChoice?.kind === "random-beast";
-  const button = $("#beastArtifactConfirm");
-  button.hidden = !manual;
-  button.disabled = !hunterTurn || ready || busy || Boolean(state.pendingArtifactChoice && !pending);
-  button.textContent = !manual ? "自动抽取并移动" : ready ? "本回合加工品已确定" : selected ? "确认本次加工品" : "抽取本次加工品";
-  $("#beastArtifactMoveActions").hidden = !hunterTurn || !ready;
+  const drawing = beastDrawInProgress();
+  const result = state.hunterMemory.beastNextArtifact;
+  const name = beastArtifactName(result);
+  for (const tile of grid.children) {
+    tile.classList.toggle("is-sweeping", drawing && tile.dataset.artifactId === beastDraw.id);
+    tile.classList.toggle("is-result", !drawing && tile.dataset.artifactId === result);
+  }
+  const hunterTurn = state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter";
+  const busy = mapActionInProgress();
+  const canChooseMove = hunterTurn && Boolean(result) && !drawing && !state.hunterMemory.pursuitTriggered;
+  const moveActions = $("#beastArtifactMoveActions");
+  moveActions.hidden = !canChooseMove;
+  moveActions.toggleAttribute("data-hunter-input", canChooseMove && !busy && !state.hunterMoveMode);
+  $("#beastArtifactManualMove").hidden = result === "m07";
   $("#beastArtifactManualMove").disabled = busy;
+  $("#beastArtifactManualMove").textContent = state.hunterMoveMode ? "取消选点" : "手动移动";
   $("#beastArtifactAutoMove").disabled = busy;
-  const last = MOVEMENT_ARTIFACTS.find((item) => item.id === state.hunterMemory.lastRandomArtifact);
-  $("#beastArtifactStatus").textContent = hunterTurn
-    ? ready ? `本次加工品：${selected.name}。请选择手动移动或自动移动。` : "轮到熔火蜗行动，请先抽取或确认本次加工品。"
-    : (last ? `上次使用：${last.name}。${manual ? "等待下一回合。" : "轮到行动时将自动抽取并移动。"}` : manual ? "等待熔火蜗的行动回合。" : "轮到行动时将自动抽取并移动。");
+  $("#beastArtifactAutoMove").textContent = result === "m07" ? "随机传送" : "自动移动";
+  const status = $("#beastArtifactStatus");
+  const message = drawing ? "正在抽取本回合行动…" : name ? `本回合：${name}${result === BEAST_FOOT ? " · 沿道路移动一格" : ""}` : "正式开始后抽取本回合行动。";
+  if (status.textContent !== message) status.textContent = message;
 }
-function confirmBeastArtifact() {
-  if (state.activeHunterId !== "beast" || state.hunterControlMode !== "manual" || state.manualHunterTurn !== "hunter"
-    || state.hunterPreparation || !state.hunterStarted || state.hunterMemory.artifactTurnReady || state.hunterAnimating || state.moving) return;
-  if (!state.pendingArtifactChoice) requestHunterArtifactForAction();
-  const pending = state.pendingArtifactChoice;
-  if (pending?.kind !== "random-beast" || state.hunterAnimating || state.moving) return;
-  if (pending.contextKey !== `${state.floor}:${state.constructionId}:${state.activeHunterId}:${state.hunterSteps}`) { cancelArtifactChoice(); return; }
-  const selected = $("#beastArtifactSelect").value;
-  const artifact = selected === "@random" ? rollBeastArtifact(Math.random) : selected;
-  if (!BEAST_ARTIFACT_IDS.includes(artifact)) { updateBeastArtifactControls(); return; }
-  state.pendingArtifactChoice = null;
-  state.hunterMemory.artifactTurnReady = true;
-  state.selectedHunterArtifact = artifact;
-  state.mimicArtifact = artifact;
-  state.hunterMemory.lastRandomArtifact = artifact;
-  addLog(`熔火蜗${selected === "@random" ? "随机抽取" : "选择"}加工品：${MOVEMENT_ARTIFACTS.find((item) => item.id === artifact).name}`, "warning");
-  updateBeastArtifactControls();
-  updateTurnIndicator();
-}
+
 function beginBeastManualMove() {
-  if (state.activeHunterId !== "beast" || state.hunterControlMode !== "manual" || !state.hunterMemory.artifactTurnReady) return;
+  if (state.activeHunterId !== "beast" || state.hunterControlMode !== "manual" || !state.hunterMemory.beastNextArtifact) return;
+  if (state.hunterMoveMode) { cancelManualHunterMoveSelection(); return; }
   beginManualHunterMoveSelection("primary");
 }
 function automateBeastManualMove() {
-  if (state.activeHunterId !== "beast" || state.hunterControlMode !== "manual" || !state.hunterMemory.artifactTurnReady) return;
-  if (state.manualHunterTurn !== "hunter" || state.moving || state.hunterAnimating || state.pendingHunterAdvances > 0) return;
+  if (state.activeHunterId !== "beast" || state.hunterControlMode !== "manual" || !state.hunterMemory.beastNextArtifact) return;
+  if (state.manualHunterTurn !== "hunter" || mapActionInProgress()) return;
   state.hunterMoveMode = false;
   state.hunterMoveReachable = [];
   advanceHunter({ force: true, manualAuto: true });
 }
-function openArtifactChoice({ kind, title, description, artifactIds = [], selected = "", allowRandom = false, allowDecline = false, confirmLabel = "确认", onConfirm, onDecline } = {}) {
+function openArtifactChoice({ kind, title, description, artifactIds = [], declineLabel = "拒绝", confirmLabel = "确认", onConfirm, onDecline }) {
   const card = $("#artifactChoiceCard");
-  const select = $("#artifactChoiceSelect");
-  if (!card || !select || state.pendingArtifactChoice) return false;
-  const items = artifactIds.map((entry) => {
-    if (typeof entry === "object" && entry) {
-      const artifact = MOVEMENT_ARTIFACTS.find((item) => item.id === entry.name || item.name.replace(/[“”]/g, "") === String(entry.name).replace(/[“”]/g, ""));
-      return artifact ? { ...entry, name: artifact.name, number: artifact.number, range: artifact.range, bonus: artifact.bonus, artifactId: artifact.id } : entry;
-    }
-    return MOVEMENT_ARTIFACTS.find((item) => item.id === entry) || { id: String(entry), name: String(entry), range: "custom" };
-  });
+  if (state.pendingArtifactChoice) return false;
+  const items = artifactIds.map(resolveMovementArtifact).filter(Boolean);
   const fangChoice = kind === "hunter-steal";
-  const options = fangChoice ? [] : items.map((item) => new Option(`${item.number ? `${item.number}. ` : ""}${item.name}${item.range ? ` · ${ARTIFACT_RANGE_LABELS[item.range] || item.range}` : ""}`, item.id));
-  if (allowRandom) options.unshift(new Option("随机选择", "@random"));
-  select.replaceChildren(...options);
-  select.value = selected || (allowRandom ? "@random" : (items[0]?.id || ""));
   $("#artifactChoiceTitle").textContent = title || "选择加工品";
   $("#artifactChoiceDescription").textContent = description || "";
-  $("#artifactChoiceField").hidden = fangChoice || (!items.length && !allowRandom);
-  $("#fangArtifactField").hidden = !fangChoice;
+  $("#artifactOptionField").hidden = !items.length;
+  $("#artifactOptionLegend").textContent = fangChoice ? "已交付的加工品" : "刚刚使用的加工品";
   $("#artifactChoiceUsesField").hidden = !fangChoice;
   $("#artifactChoiceCard .artifact-choice-preview").hidden = items.length === 0;
-  $("#artifactChoiceDeclineButton").hidden = !allowDecline;
+  $("#artifactChoiceDeclineButton").textContent = declineLabel;
   $("#artifactChoiceConfirmButton").textContent = confirmLabel;
-  $("#artifactChoiceConfirmButton").disabled = fangChoice;
+  $("#artifactChoiceConfirmButton").disabled = Boolean(items.length);
   $("#artifactChoiceStatus").textContent = "";
-  state.pendingArtifactChoice = { kind, items, allowRandom, onConfirm, onDecline,
+  state.pendingArtifactChoice = { kind, items, onConfirm, onDecline,
     contextKey: `${state.floor}:${state.constructionId}:${state.activeHunterId}:${state.hunterSteps}` };
-  if (fangChoice) renderFangArtifactButtons(items);
-  $("[data-close-artifact-choice]").hidden = allowDecline;
+  if (items.length) renderArtifactOptionButtons(items);
   for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
   updateArtifactChoicePreview();
   card.hidden = false;
   card.scrollIntoView({ block: "nearest" });
-  (card.querySelector(".artifact-choice-field:not([hidden]) button, .artifact-choice-field:not([hidden]) select, #artifactChoiceConfirmButton:not(:disabled)") || card).focus({ preventScroll: true });
+  (card.querySelector("#artifactOptionField:not([hidden]) button, #artifactChoiceConfirmButton:not(:disabled)") || card).focus({ preventScroll: true });
   updateTurnIndicator();
   return true;
 }
 function updateArtifactChoicePreview() {
   const pending = state.pendingArtifactChoice;
-  const select = $("#artifactChoiceSelect");
   const icon = $("#artifactChoiceIcon");
   const rule = $("#artifactChoiceRule");
   const fangChoice = pending?.kind === "hunter-steal";
-  const id = fangChoice ? (pending.selectedArtifactId || "") : (select?.value || "");
-  if (id === "@random") {
-    if (icon) icon.hidden = true;
-    if (rule) rule.textContent = `随机从 ${pending?.items.length || 0} 种加工品中抽取`;
-    return;
-  }
+  const id = pending?.selectedArtifactId || "";
   const item = pending?.items.find((candidate) => candidate.id === id);
   const uses = $("#artifactChoiceUses");
+  const confirm = $("#artifactChoiceConfirmButton");
+  if (pending?.items.length) confirm.disabled = !item;
+  $("#artifactOptionField").toggleAttribute("data-hunter-input", Boolean(pending?.items.length && !item));
+  $("#artifactChoiceUsesField").toggleAttribute("data-hunter-input", Boolean(fangChoice && item));
+  confirm.toggleAttribute("data-hunter-input", Boolean(pending && (item || !pending.items.length)));
+  $("#artifactChoiceDeclineButton").toggleAttribute("data-hunter-input", pending?.kind === "mimic" && !item);
   if (fangChoice) {
-    $("#artifactChoiceConfirmButton").disabled = !item;
     uses.disabled = !item;
     if (uses.dataset.artifactId !== id || !id) {
       uses.dataset.artifactId = id;
@@ -3685,17 +4732,15 @@ function updateArtifactChoicePreview() {
       uses.value = uses.max;
     }
   }
-  const iconId = item?.artifactId || id;
-  const isEngine = MOVEMENT_ARTIFACTS.some((candidate) => candidate.id === iconId);
-  if (icon) { icon.hidden = !item || !isEngine; icon.alt = item?.name || ""; icon.src = item && isEngine ? artifactIconUrl(iconId) : ""; }
-  if (rule) rule.textContent = item ? (isEngine ? `${ARTIFACT_RANGE_LABELS[item.range]}${item.bonus?.hope ? `；希望 +${item.bonus.hope}` : ""}${item.bonus?.ingots ? `；源石锭 +${item.bonus.ingots}` : ""}${item.bonus?.actionPoints ? `；行动力 +${item.bonus.actionPoints}` : ""}` : (item.range || "按追猎者规则选择")) : "选择加工品查看移动规则";
+  if (icon) { icon.hidden = !item; icon.alt = item?.name || ""; icon.src = item ? artifactIconUrl(id) : ""; }
+  if (rule) rule.textContent = item ? `${item.name} · ${ARTIFACT_RANGE_LABELS[item.range]}` : "选择加工品查看移动规则";
   if (fangChoice && item && rule) rule.textContent = `${item.name} · ${rule.textContent}`;
 }
-function renderFangArtifactButtons(items) {
-  $("#fangArtifactGrid").replaceChildren(...items.map((item) => {
+function renderArtifactOptionButtons(items) {
+  $("#artifactOptionGrid").replaceChildren(...items.map((item) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "fang-artifact-option";
+    button.className = "artifact-option-button";
     button.dataset.artifactId = item.id;
     button.setAttribute("aria-label", item.name);
     button.setAttribute("aria-pressed", "false");
@@ -3707,11 +4752,11 @@ function renderFangArtifactButtons(items) {
     return button;
   }));
 }
-function selectFangArtifact(itemId) {
+function selectArtifactOption(itemId) {
   const pending = state.pendingArtifactChoice;
-  if (pending?.kind !== "hunter-steal" || !pending.items.some((item) => item.id === itemId)) return;
+  if (!pending?.items.some((item) => item.id === itemId)) return;
   pending.selectedArtifactId = itemId;
-  $("#fangArtifactGrid").querySelectorAll("[data-artifact-id]").forEach((button) => {
+  $("#artifactOptionGrid").querySelectorAll("[data-artifact-id]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.artifactId === itemId));
   });
   $("#artifactChoiceStatus").textContent = "";
@@ -3721,29 +4766,19 @@ function confirmArtifactChoice() {
   const pending = state.pendingArtifactChoice;
   if (!pending) return;
   if (pending.contextKey !== `${state.floor}:${state.constructionId}:${state.activeHunterId}:${state.hunterSteps}`) { cancelArtifactChoice(); return; }
-  let selected = $("#artifactChoiceSelect")?.value || "";
+  const selected = pending.selectedArtifactId;
+  const artifact = pending.items.find((item) => item.id === selected);
+  if (pending.items.length && !artifact) return;
   let remainingUses;
   if (pending.kind === "hunter-steal") {
-    const artifact = pending.items.find((item) => item.id === pending.selectedArtifactId);
-    if (!artifact) return;
-    selected = artifact.id;
     remainingUses = $("#artifactChoiceUses").valueAsNumber;
     if (!Number.isInteger(remainingUses) || remainingUses < 0 || remainingUses > artifact.uses) {
       $("#artifactChoiceStatus").textContent = `请输入 0 到 ${artifact.uses} 之间的整数。`;
       return;
     }
   }
-  if (selected === "@random") {
-    selected = pending.items[Math.floor(Math.random() * pending.items.length)]?.id || "";
-  }
-  if (pending.items.length && !pending.items.some((item) => item.id === selected)) return;
   state.pendingArtifactChoice = null;
   if ($("#artifactChoiceCard")) $("#artifactChoiceCard").hidden = true;
-  if (["mimic", "random-beast"].includes(pending.kind)) {
-    state.hunterMemory.artifactTurnReady = true;
-    state.selectedHunterArtifact = selected;
-    if (pending.kind === "mimic" || pending.kind === "random-beast") state.mimicArtifact = selected || "";
-  }
   if (pending.kind === "hunter-steal") pending.onConfirm?.(selected, remainingUses);
   else pending.onConfirm?.(selected);
 }
@@ -3758,8 +4793,34 @@ function cancelArtifactChoice() {
 function mimicMovePending() {
   return state.activeHunterId === "a8" && state.manualHunterTurn === "hunter";
 }
+function mimicArtifactReportPending() {
+  return state.activeHunterId === "a8" && !state.hunterMemory.artifactTurnReady
+    && Boolean(state.hunterMemory.mimicReportPending || state.hunterMemory.mimicPlayerArtifact);
+}
+function finishMimicArtifactReport(itemId = "") {
+  delete state.hunterMemory.mimicReportPending;
+  delete state.hunterMemory.mimicPlayerArtifact;
+  if (itemId) {
+    state.hunterMemory.artifactTurnReady = true;
+    state.selectedHunterArtifact = itemId;
+    state.mimicArtifact = itemId;
+    addLog(`玩家报告使用了${resolveMovementArtifact(itemId).name}，拟态机械可复制该加工品。`, "good");
+  }
+  if (state.hunterControlMode === "manual") drawMap();
+  else advanceHunter({ manualAuto: true });
+}
+function beginMimicHunterTurn() {
+  if (state.activeHunterId !== "a8" || !state.hunterStarted || state.hunterPreparation) return false;
+  state.manualHunterTurn = "hunter";
+  if (hunterCounterStun("primary") || Number(state.hunterMemory.sleepUntil || 0) >= state.hunterSteps + 1) advanceHunter({ manualAuto: true });
+  else {
+    state.hunterMemory.mimicReportPending = true;
+    drawMap();
+  }
+  return true;
+}
 function requestHunterArtifactForAction({ selectingTarget = false } = {}) {
-  if (state.hunterMemory.artifactTurnReady) return false;
+  if (hunterCounterStun("primary") || state.hunterMemory.artifactTurnReady) return false;
   const nextHunterTurn = state.hunterSteps + 1;
   if (selectingTarget && state.activeHunterId === "fang"
     && createHunter("fang", state.hunter).shouldSteal(nextHunterTurn, state.hunterMemory)) {
@@ -3770,34 +4831,12 @@ function requestHunterArtifactForAction({ selectingTarget = false } = {}) {
     : state.activeHunterId === "b7" ? "m05"
       : state.activeHunterId === "c7" ? "m01"
         : state.activeHunterId === "jet" && nextHunterTurn % 3 === 0 ? "m08" : "";
-  const copiedArtifact = state.hunterMemory.mimicPlayerArtifact;
-  if (state.activeHunterId === "a8" && copiedArtifact && !state.mimicArtifact) {
+  if (mimicArtifactReportPending()) {
     state.manualHunterTurn = "hunter";
-    const copiedItem = MOVEMENT_ARTIFACTS.find((item) => item.id === copiedArtifact);
-    if (!copiedItem) {
-      delete state.hunterMemory.mimicPlayerArtifact;
-      return false;
-    }
-    const opened = openArtifactChoice({ kind: "mimic", title: "拟态机械 · 选择加工品",
-      description: `本回合玩家使用了${copiedItem.name}。拟态机械本回合只能复制这一件。`,
-      artifactIds: [copiedItem.id], selected: copiedItem.id,
-      confirmLabel: "确认本次加工品", onConfirm: updateTurnIndicator });
-    if (opened) $("[data-close-artifact-choice]").hidden = true;
-    return opened;
-  }
-  if (state.activeHunterId === "beast" && !state.mimicArtifact) {
-    if (state.hunterControlMode !== "manual") {
-      const artifact = rollBeastArtifact(Math.random);
-      state.mimicArtifact = artifact;
-      state.selectedHunterArtifact = artifact;
-      state.hunterMemory.artifactTurnReady = true;
-      state.hunterMemory.lastRandomArtifact = artifact;
-      addLog(`熔火蜗自动抽取加工品：${MOVEMENT_ARTIFACTS.find((item) => item.id === artifact).name}`, "warning");
-      return false;
-    }
-    state.pendingArtifactChoice = { kind: "random-beast",
-      contextKey: `${state.floor}:${state.constructionId}:${state.activeHunterId}:${state.hunterSteps}` };
-    updateBeastArtifactControls();
+    if (!state.pendingArtifactChoice) openArtifactChoice({ kind: "mimic", title: "拟态机械 · 报告加工品",
+      description: "请选择玩家刚才实际使用的加工品。未使用时，拟态机械沿道路走一格。",
+      artifactIds: MOVEMENT_ARTIFACTS.map((item) => item.id), declineLabel: "未使用加工品",
+      confirmLabel: "确认使用", onConfirm: finishMimicArtifactReport, onDecline: finishMimicArtifactReport });
     return true;
   }
   if (fixedArtifactId) {
@@ -3814,51 +4853,50 @@ function declineArtifactChoice() {
   pending.onDecline?.();
 }
 function playerArtifactTargetIds(map, position) {
-  return new Set(state.playerItemUse
-    ? artifactMoveCandidates({ nodes: map.nodes, position, artifact: state.playerItemUse, memory: state.hunterMemory }).map((node) => node.id)
-    : []);
+  if (intrusiveCallRevealed() || !state.playerItemUse) return new Set();
+  return new Set(playerArtifactCandidates(playerArtifactMap(map), position, state.playerItemUse).map((node) => node.id));
 }
-function updatePlayerArtifactControls() {
-  const panel = $("#playerArtifactControls");
-  const picker = $("#playerArtifactPicker");
-  panel.hidden = state.activeHunterId !== "a8";
-  const movement = playerKingdomMovement();
-  if (movement.artifactsBlocked) state.playerItemUse = null;
-  picker.disabled = movement.artifactsBlocked || state.moving || state.hunterAnimating
-    || state.pendingHunterAdvances > 0 || Boolean(state.pendingArtifactChoice);
-  if (panel.hidden) return;
-  for (const button of picker.children) {
-    const item = MOVEMENT_ARTIFACTS.find(({ id }) => id === button.dataset.playerArtifact);
-    const remaining = state.artifactUsesRemaining[item.id] ?? item.uses;
-    const count = button.querySelector("span");
-    if (count.textContent !== String(remaining)) count.textContent = remaining;
-    const selected = state.playerItemUse === item.id;
-    button.setAttribute("aria-pressed", String(selected));
-    const insufficientAp = item.requiresActionPoints && state.ap < 1;
-    button.disabled = remaining <= 0 || insufficientAp;
-    const label = `${item.name} · 剩余 ${remaining} 次${insufficientAp ? " · 行动力不足" : ""}`;
-    button.setAttribute("aria-label", label);
-    button.title = `${label} · ${ARTIFACT_RANGE_LABELS[item.range]}`;
+function playerArtifactMap(map = currentConstruction()) {
+  const side = currentSideConstruction();
+  return state.activeMapLayer !== "treehole" && state.sideVisible && side?.nodes.length
+    ? joinPursuitMaps(currentConstruction(), side, { sideVerticalOffset: sideRuntime(side)?.verticalOffset })
+    : map;
+}
+function playerArtifactCandidates(map, position, artifact) {
+  return artifactMoveCandidates({ nodes: map.nodes, position, artifact, memory: state.hunterMemory });
+}
+function playerCanUseMovementArtifact(artifact) {
+  return (state.artifactUsesRemaining[artifact.id] ?? artifact.uses) > 0
+    && (!artifact.requiresActionPoints || state.ap > 0);
+}
+function consumePlayerMovementArtifact(artifact, destination) {
+  state.artifactUsesRemaining[artifact.id] = Math.max(0, (state.artifactUsesRemaining[artifact.id] ?? artifact.uses) - 1);
+  const { hope = 0, ingots = 0, actionPoints = 0 } = artifact.bonus || {};
+  if (hope || ingots) {
+    const bonuses = state.hunterMemory.artifactBonuses ||= { hope: 0, ingots: 0 };
+    bonuses.hope += hope;
+    bonuses.ingots += ingots;
   }
-  const item = resolveMovementArtifact(state.playerItemUse);
-  const status = $("#playerArtifactStatus");
-  const message = movement.artifactsBlocked
-    ? (movement.footOnly ? "光环内可沿道路徒步移动，中途只可经过空地。" : "国度内不能使用加工品移动。")
-    : item ? [
-      `${item.name} · ${ARTIFACT_RANGE_LABELS[item.range]}`,
-      item.bonus?.hope && `希望 +${item.bonus.hope}`,
-      item.bonus?.ingots && `源石锭 +${item.bonus.ingots}`,
-      item.bonus?.actionPoints && `行动力 +${item.bonus.actionPoints}`,
-      "点击地图选择落点",
-    ].filter(Boolean).join(" · ") : "点击加工品，再选择地图落点。";
-  if (status.textContent !== message) status.textContent = message;
+  if (actionPoints) {
+    state.ap += actionPoints;
+    state.apMax = Math.max(state.apMax, state.ap);
+  }
+  if (artifact.id === "m16") {
+    const shopNodes = state.hunterMemory.artifactShopNodeIds ||= [];
+    if (!shopNodes.includes(destination)) shopNodes.push(destination);
+  }
+  if (!state.artifactUsesRemaining[artifact.id]) {
+    state.playerItems = state.playerItems.filter((item) => resolveMovementArtifact(item)?.id !== artifact.id);
+  }
+  state.playerItemUse = null;
 }
+
 function playerKingdomMovement(map = currentConstruction()) {
   const hunterId = state.activeHunterId;
   return kingdomPlayerMovement({ hunterId, player: state.player, kingdomNodes: kingdomNodeIds(map),
     nodes: map?.nodes || [], edges: map?.edges || [], twistedLinks: state.twistedLinks,
-    activeLayer: state.pendingCrossLayerPlayerStart ? "ember" : state.activeMapLayer,
-    started: state.hunterStarted && !state.hunterPreparation });
+    activeLayer: state.activeMapLayer,
+    started: state.hunterStarted && !state.hunterPreparation && !fullyManualControl() });
 }
 function updateKingdomPlayerNodeControls(map = currentConstruction()) {
   const movement = playerKingdomMovement(map);
@@ -3905,23 +4943,58 @@ function showHunterArtifactIcon(unitId, itemId) {
   image.setAttribute("width", "30"); image.setAttribute("height", "30"); image.setAttribute("preserveAspectRatio", "xMidYMid meet");
   group.append(backing, image); token.append(group);
 }
-function hunterArtifactTokenMarkup(unitId) {
+function visibleBeastResult() {
+  return state.activeHunterId === "beast" && !fullyManualControl() && !beastDrawInProgress()
+    ? state.hunterMemory.beastNextArtifact : null;
+}
+function visibleDiceRoll() {
+  return state.activeHunterId === "dice" && !fullyManualControl() && !state.hunterPreparation
+    && !state.hunterMemory.pursuitTriggered ? state.hunterMemory.diceNextSteps : null;
+}
+function hunterTurnBadgeMarkup(unitId) {
+  const diceRoll = visibleDiceRoll();
+  if (unitId === "primary" && diceRoll != null) {
+    return `<g class="dice-steps-badge" data-dice-steps="${diceRoll}" aria-label="本回合移动 ${diceRoll} 格"><text y="-31">${diceRoll}</text></g>`;
+  }
+  if (state.activeHunterId === "beast" && unitId === "primary") {
+    const result = visibleBeastResult();
+    const name = beastArtifactName(result);
+    if (name) {
+      const icon = result === BEAST_FOOT ? '<text x="44" y="-58">徒步</text>'
+        : `<image href="${escapeHtml(artifactIconUrl(result))}" x="30" y="-79" width="28" height="28"/>`;
+      return `<g class="beast-artifact-bubble" data-beast-draw-result="${result}" aria-label="本回合：${escapeHtml(name)}"><title>${escapeHtml(name)}</title><path d="M26 -82 H62 Q66 -82 66 -78 V-51 Q66 -47 62 -47 H40 L29 -39 L31 -47 H26 Q22 -47 22 -51 V-78 Q22 -82 26 -82 Z"/>${icon}</g>`;
+    }
+    return "";
+  }
   const itemId = state.hunterMemory?.activeArtifactByUnit?.[unitId];
   const href = artifactIconUrl(itemId);
   if (!href) return "";
   const name = MOVEMENT_ARTIFACTS.find((item) => item.id === itemId)?.name || "追猎者加工品";
   return `<g class="hunter-artifact-use" aria-label="${name}"><circle cx="30" cy="-42" r="18"/><image href="${href}" x="15" y="-57" width="30" height="30" preserveAspectRatio="xMidYMid meet"/></g>`;
 }
+function animateDiceRollBadge(finalValue) {
+  const animationDuration = 1000;
+  window.clearTimeout(diceRollAnimationTimer);
+  const startedAt = performance.now();
+  const animate = () => {
+    const badge = svg.querySelector(".dice-steps-badge text");
+    if (!badge || state.activeHunterId !== "dice") return;
+    const elapsed = performance.now() - startedAt;
+    badge.textContent = elapsed >= animationDuration ? String(finalValue) : String(Math.floor(Math.random() * 5));
+    if (elapsed < animationDuration) diceRollAnimationTimer = window.setTimeout(animate, 48);
+  };
+  diceRollAnimationTimer = window.setTimeout(animate, 0);
+}
 function updateC4ItemDemandControls(message = "") {
   if (state.activeHunterId !== "c4" || !state.hunterMemory?.itemDemandPending) return;
-  if (!state.pendingArtifactChoice) openArtifactChoice({ kind: "hunter-demand", title: "三头犬 · 索要加工品", description: "接受后原地休眠三回合；拒绝将触发追猎。无需选择具体物品。", artifactIds: [], allowDecline: true, confirmLabel: "确认接受", onConfirm: giveItemToC4, onDecline: declineC4ItemDemand });
+  if (!state.pendingArtifactChoice) openArtifactChoice({ kind: "hunter-demand", title: "三头犬 · 索要加工品", description: "接受后原地休眠三回合；拒绝将触发追猎。无需选择具体物品。", confirmLabel: "确认接受", onConfirm: giveItemToC4, onDecline: declineC4ItemDemand });
   if (message && $("#artifactChoiceStatus")) $("#artifactChoiceStatus").textContent = message;
 }
 function updateFangItemDemandControls(message = "") {
   const pending = state.activeHunterId === "fang" && Boolean(state.hunterMemory?.fangItemDemandPending);
   if (!pending) return;
   if (pending && !state.pendingArtifactChoice) {
-    openArtifactChoice({ kind: "hunter-steal", title: "“老尖牙” · 夺取加工品", description: "选择已交付的加工品，填写剩余次数。老尖牙会用它规划最接近玩家的落点。", artifactIds: MOVEMENT_ARTIFACTS.map((item) => item.id), allowDecline: true, confirmLabel: "确认已交付并移动", onConfirm: giveSelectedItemToFang, onDecline: declineFangItemDemand });
+    openArtifactChoice({ kind: "hunter-steal", title: "“老尖牙” · 夺取加工品", description: "选择已交付的加工品，填写剩余次数。老尖牙会用它规划最接近玩家的落点。", artifactIds: MOVEMENT_ARTIFACTS.map((item) => item.id), confirmLabel: "确认已交付并移动", onConfirm: giveSelectedItemToFang, onDecline: declineFangItemDemand });
   }
 }
 function giveSelectedItemToFang(itemId, remainingUses) {
@@ -3962,18 +5035,23 @@ function useFangStolenArtifact() {
   drawMap();
   commands.forEach((command) => applyHunterCommand(command, map));
   const to = nodePoint(nodeMap(map).get(state.hunter), map);
-  state.undoStack.push(before); state.redoStack = [];
-  if (state.undoStack.length > 20) state.undoStack.shift();
+  recordUndo(before);
   animateHunterTrajectories([{ unitId: "primary", points: [from, to] }], "move", () => {
     const attacks = hunter.attack({ ...context, hunter: state.hunter });
-    attacks.forEach((command) => applyHunterCommand(command, map));
+    let totemImpact;
+    const attacked = attacks.map((command) => applyHunterCommand(command, map, {
+      deferTotemImpact: (impact) => { totemImpact = impact; },
+    })).some((result) => result.attack);
     const finish = () => {
       state.hunterAnimating = false; state.hunterRenderPoint = null;
       completeManualHunterTurn();
       delete state.hunterMemory.activeArtifactByUnit?.primary;
       setHunterAnimation("idle"); drawMap();
     };
-    if (attacks.length) playHunterSequence([{ animation: "attack", duration: 1000 }], finish);
+    if (attacked) playHunterUnitSequenceIndependent([{
+      unitId: "primary", animation: "attack", duration: 1000,
+      ...attackImpactStep("primary", "attack", totemImpact),
+    }], finish);
     else finish();
   });
 }
@@ -4003,77 +5081,160 @@ function declineC4ItemDemand() {
   updateC4ItemDemandControls("已拒绝交付加工品");
   drawMap();
 }
+const sFingertipPoints = new WeakMap();
+const S_HAND_SIZE = 180;
+
 function sPursuitAnimationMarkup() {
   // This actor owns its media lifecycle; normal hunter facing and action
   // sequences must never rotate, mirror or override its grab animations.
-  return `<foreignObject class="s-pursuit-foreign" x="-90" y="-90" width="180" height="180"><div xmlns="http://www.w3.org/1999/xhtml" class="s-pursuit-media"><video class="s-pursuit-video" muted playsinline preload="auto"></video><img class="s-pursuit-still" src="${hunterAnimationUrl("grab_loop")}" alt="" hidden></img></div></foreignObject>`;
+  const halfSize = S_HAND_SIZE / 2;
+  return `<line class="s-pursuit-line" aria-hidden="true" visibility="hidden"/><foreignObject class="s-pursuit-foreign" x="${-halfSize}" y="${-halfSize}" width="${S_HAND_SIZE}" height="${S_HAND_SIZE}"><div xmlns="http://www.w3.org/1999/xhtml" class="s-pursuit-media"><video class="s-pursuit-video" muted playsinline preload="auto"></video></div></foreignObject>`;
+}
+
+function updateSPursuitLine(playerPoint) {
+  const line = svg.querySelector(".s-pursuit-line");
+  if (!line) return;
+  const token = line.parentElement;
+  const video = token.querySelector(".s-pursuit-video");
+  const tip = sFingertipPoints.get(video) || sPursuitFingertipOffset(video, pursuitFingertip("idle"));
+  const matrix = token.transform.baseVal.consolidate()?.matrix;
+  if (!tip || !matrix) { line.setAttribute("visibility", "hidden"); return; }
+  const player = playerPoint || currentSPursuitPlayerFoot();
+  line.setAttribute("x1", tip.x.toFixed(2));
+  line.setAttribute("y1", tip.y.toFixed(2));
+  line.setAttribute("x2", (player.x - matrix.e).toFixed(2));
+  line.setAttribute("y2", (player.y - matrix.f).toFixed(2));
+  line.removeAttribute("visibility");
+}
+
+function syncMapSpriteFrame(video, pixels, size) {
+  if (!video.classList.contains("s-pursuit-video")) {
+    syncCressonEyeFrame(video, pixels, size);
+    return;
+  }
+  const tip = pursuitFingertip(video.dataset.animation, video.currentTime, pixels, size);
+  storeSPursuitFingertip(video, tip);
+}
+
+function sPursuitFingertipOffset(video, tip) {
+  if (!tip) return null;
+  const scale = Number(video?.style.scale) || 1;
+  return {
+    x: (tip.x - .5) * S_HAND_SIZE * scale,
+    y: (tip.y - .5) * S_HAND_SIZE * scale,
+  };
+}
+
+function storeSPursuitFingertip(video, tip) {
+  const offset = sPursuitFingertipOffset(video, tip);
+  if (offset) sFingertipPoints.set(video, offset);
+  updateSPursuitLine();
+}
+function holdSPursuitFrame(video) {
+  const media = video.parentElement;
+  media.querySelector(".s-pursuit-held-frame")?.remove();
+  const surface = video.nextElementSibling?.matches(".sprite-frame") ? video.nextElementSibling : null;
+  const frame = document.createElement("canvas");
+  frame.className = "s-pursuit-held-frame";
+  const image = new Image();
+  const draw = (source) => {
+    if (!video.isConnected || media.querySelector(".s-pursuit-held-frame") !== frame) return;
+    frame.width = source.width;
+    frame.height = source.height;
+    frame.getContext("2d").drawImage(source, 0, 0);
+  };
+  frame.dataset.animation = video.dataset.animation || "";
+  frame.style.scale = video.style.scale;
+  media.appendChild(frame);
+  const painted = spriteSurface(video);
+  if (painted) {
+    draw(painted);
+    state.sPursuit.lastGrabFrame = painted.toDataURL("image/png");
+  } else if (state.sPursuit.lastGrabFrame) {
+    image.onload = () => {
+      draw(image);
+      storeSPursuitFingertip(video, pursuitFingertip("grab_begin", Infinity));
+    };
+    image.src = state.sPursuit.lastGrabFrame;
+  } else frame.remove();
+  if (frame.isConnected) {
+    video.hidden = true;
+    video.style.display = "none";
+    if (surface) surface.style.display = "none";
+  }
 }
 function syncSPursuitAnimation() {
   const pursuit = state.sPursuit;
   const video = svg?.querySelector(".s-pursuit-video");
-  const still = svg?.querySelector(".s-pursuit-still");
-  if (state.activeHunterId !== "s" || !pursuit || !video || !still) return;
-  const animation = pursuitAnimation(pursuit);
-  const hold = animation === "grab_loop";
+  if (state.activeHunterId !== "s" || !pursuit || !video) return;
+  const manual = fullyManualControl();
+  const animation = manual ? "idle" : pursuitAnimation(pursuit);
+  const hold = !manual && (pursuit.status === "countdown" || pursuit.status === "caught");
   const previousAnimation = video.dataset.animation;
   const url = hunterAnimationUrl(animation);
   const changed = previousAnimation !== animation;
   const media = video.parentElement;
-  if (hold) {
-    video.pause();
-    video.hidden = true;
-    still.hidden = false;
-    media.querySelector(".s-pursuit-held-frame")?.remove();
-    return;
-  }
+  const surface = video.nextElementSibling?.matches(".sprite-frame") ? video.nextElementSibling : null;
+  media.querySelector(".s-pursuit-held-frame")?.remove();
+  video.hidden = false;
+  video.style.removeProperty("display");
+  if (surface) surface.style.removeProperty("display");
   if (changed || video.getAttribute("src") !== url) {
     const painted = spriteSurface(video);
-    if (!video.hidden && painted) {
-      const frame = media.querySelector(".s-pursuit-held-frame") || document.createElement("canvas");
+    if (painted && !media.querySelector(".s-pursuit-held-frame")) {
+      const frame = document.createElement("canvas");
       frame.className = "s-pursuit-held-frame";
       frame.width = painted.width;
       frame.height = painted.height;
+      frame.dataset.animation = previousAnimation || "";
       frame.getContext("2d").drawImage(painted, 0, 0);
       frame.style.scale = video.style.scale;
       media.appendChild(frame);
     }
-    video.hidden = false;
     video.style.scale = hunterSpriteScale(state.assets.enemies.s.animations[animation]) / hunterSpriteScale(state.assets.enemies.s.animations.idle);
     video.onended = null;
+    video.onloadedmetadata = null;
+    video.hidden = false;
     video.src = url;
     video.dataset.animation = animation;
     video.loop = animation === "idle";
     video.load();
     onSpriteFrame(video, () => {
-      if (video.dataset.animation !== animation || pursuitAnimation(pursuit) === "grab_loop") return;
-      still.hidden = true;
-      media.querySelector(".s-pursuit-held-frame")?.remove();
+      if (video.dataset.animation === animation) media.querySelector(".s-pursuit-held-frame")?.remove();
     });
   }
+  if (hold) {
+    video.pause();
+    video.onended = null;
+    holdSPursuitFrame(video);
+    return;
+  }
+  video.onloadedmetadata = null;
   video.onended = () => {
-    if (state.activeHunterId !== "s" || state.sPursuit !== pursuit || video.dataset.animation !== animation) return;
+    if (fullyManualControl() || state.activeHunterId !== "s" || state.sPursuit !== pursuit || video.dataset.animation !== animation) return;
     if (["grabbing", "countdown"].includes(pursuit.status)
-      && (state.moving || pointDistance(pursuit.position, currentSPursuitPlayerPoint()) > S_PURSUIT_CATCH_DISTANCE)) {
+      && (state.moving || pointDistance(pursuit.position, currentSPursuitPlayerFoot()) > S_PURSUIT_CATCH_DISTANCE)) {
       releaseSPursuitGrab();
       return;
     }
     if (!completePursuitAnimation(pursuit, animation, performance.now())) return;
+    if (pursuit.status === "countdown") playSPursuitCountdown(pursuit);
     updateSPursuitStatus();
     syncSPursuitAnimation();
     scheduleSPursuitFrame();
   };
-  if (pursuit.status === "paused") video.pause();
-  else if (video.paused) video.play().catch(() => {});
+  if (video.paused) video.play().catch(() => {});
 }
 function releaseSPursuitGrab() {
   if (!resetContactCountdown(state.sPursuit)) return false;
+  stopSPursuitCountdown();
   addLog("玩家离开接触点，倒计时已清零；侵入式调用依次播放抓取结束与愤怒后恢复追逐。", "warning");
   syncSPursuitAnimation();
   updateSPursuitStatus();
   scheduleSPursuitFrame();
   return true;
 }
-function updateSHandVisual() {
+function updateSHandVisual(playerPoint) {
   const token = svg?.querySelector('.s-pursuit-layer [data-hunter-unit="primary"]');
   const point = state.sPursuit?.position;
   if (!token || state.activeHunterId !== "s" || !point) return;
@@ -4081,33 +5242,49 @@ function updateSHandVisual() {
   token.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
   token.classList.toggle("is-moving", state.sPursuit?.status === "chasing");
   syncSPursuitAnimation();
+  updateSPursuitLine(playerPoint);
   updateSPursuitLabel();
 }
 function updateSPursuitStatus() {
+  scheduleSessionSave();
+  syncHunterMusic();
   updateSPursuitControls();
   updateSPursuitLabel();
   updateReadout();
   updateTurnIndicator();
 }
 function scheduleSPursuitFrame() {
-  if (state.sPursuitFrame !== null || state.activeHunterId !== "s") return;
-  if (hunterCounterStun("primary")) return;
+  if (fullyManualControl() || state.sPursuitFrame !== null || state.activeHunterId !== "s") return;
+  if (state.sPursuit?.status === "chasing" && state.sPursuit.paused) return;
   if (!["chasing", "grabbing", "countdown"].includes(state.sPursuit?.status)) return;
   state.sPursuitFrame = window.requestAnimationFrame(stepSPursuitFrame);
+}
+function toggleSPursuitPause() {
+  if (fullyManualControl() || state.activeHunterId !== "s") return false;
+  const pursuit = state.sPursuit;
+  if (!pursuit || pursuit.status !== "chasing" && !pursuit.paused) return false;
+  pursuit.paused = !pursuit.paused;
+  pursuit.lastFrameAt = 0;
+  if (state.sPursuitFrame !== null) window.cancelAnimationFrame(state.sPursuitFrame);
+  state.sPursuitFrame = null;
+  updateSPursuitControls();
+  updateReadout();
+  if (!pursuit.paused) scheduleSPursuitFrame();
+  return true;
 }
 function startSPursuit() {
   if (state.hunterPreparation || !state.hunterStarted) return;
   if (state.activeHunterId !== "s" || !state.player) return;
   if (!state.sPursuit) {
     const map = currentConstruction();
-    const playerPoint = currentSPursuitPlayerPoint(map);
-    const nodes = map.nodes.map((node) => ({ node, point: nodePoint(node, map) }));
-    const farNode = farthestMapNode(nodes, playerPoint);
-    const spawnPoint = state.hunterMemory.sPlacementPoint || farNode?.point || playerPoint;
+    const playerPoint = currentSPursuitPlayerFoot(map);
+    const automatic = state.hunterMemory.sAutoPlacement || !state.hunterMemory.sPlacementPoint;
+    const offscreen = automatic ? sPursuitOffscreenSpawn(playerPoint) : null;
+    const spawnPoint = offscreen || state.hunterMemory.sPlacementPoint || playerPoint;
     const initialDirection = movePointToward(spawnPoint, playerPoint, 1);
     const initialDistance = pointDistance(spawnPoint, initialDirection) || 1;
     state.sPursuit = {
-      status: "chasing", position: { ...spawnPoint }, lastFrameAt: 0,
+      status: "chasing", position: { x: spawnPoint.x, y: spawnPoint.y }, lastFrameAt: 0,
       lastDirection: { x: (initialDirection.x - spawnPoint.x) / initialDistance, y: (initialDirection.y - spawnPoint.y) / initialDistance },
       countdownEndsAt: 0, shownSeconds: 0
     };
@@ -4118,32 +5295,32 @@ function startSPursuit() {
 }
 function beginSPursuitGrab() {
   const pursuit = state.sPursuit;
-  if (!pursuit || state.moving || counterProtectionActive(state.countermeasures)
-    || pointDistance(pursuit.position, currentSPursuitPlayerPoint()) > S_PURSUIT_CATCH_DISTANCE) return;
+  if (!pursuit || state.moving
+    || pointDistance(pursuit.position, currentSPursuitPlayerFoot()) > S_PURSUIT_CATCH_DISTANCE) return;
   if (!beginContactGrab(pursuit)) return;
-  addLog("侵入式调用已接触玩家中心：抓取开始动画播完后倒计时 3 秒。", "danger");
+  addLog(`抓取开始动画播放结束后，侵入式调用将倒计时 ${S_PURSUIT_COUNTDOWN_MS / 1000} 秒。`, "danger");
   syncSPursuitAnimation();
   updateSPursuitStatus();
 }
 function catchBySPursuit() {
   const pursuit = state.sPursuit;
   if (!pursuit || pursuit.status !== "countdown") return;
-  if (state.moving || pointDistance(pursuit.position, currentSPursuitPlayerPoint()) > S_PURSUIT_CATCH_DISTANCE) { releaseSPursuitGrab(); return; }
+  if (state.moving || pointDistance(pursuit.position, currentSPursuitPlayerFoot()) > S_PURSUIT_CATCH_DISTANCE) { releaseSPursuitGrab(); return; }
   if (!triggerPursuit("contact-countdown")) { releaseSPursuitGrab(); return; }
   pursuit.status = "caught";
+  stopSPursuitCountdown();
   addLog("倒计时结束：玩家被侵入式调用追猎。", "danger");
   updateSPursuitStatus();
 }
 function stepSPursuitFrame(now) {
   state.sPursuitFrame = null;
   const pursuit = state.sPursuit;
-  if (state.activeHunterId !== "s" || !pursuit || !["chasing", "grabbing", "countdown"].includes(pursuit.status)) return;
-  if (hunterCounterStun("primary")) { pursuit.lastFrameAt = 0; return; }
+  if (fullyManualControl() || state.activeHunterId !== "s" || !pursuit || !["chasing", "grabbing", "countdown"].includes(pursuit.status)) return;
   const map = currentConstruction();
   if (!map || !pursuit.position) return;
   const elapsed = pursuit.lastFrameAt ? Math.min(64, Math.max(0, now - pursuit.lastFrameAt)) : 16;
   pursuit.lastFrameAt = now;
-  const target = currentSPursuitPlayerPoint(map);
+  const target = currentSPursuitPlayerFoot(map);
   if (pursuit.status === "chasing") {
     const distance = pointDistance(pursuit.position, target);
     if (distance <= S_PURSUIT_CATCH_DISTANCE && !state.moving) {
@@ -4152,18 +5329,8 @@ function stepSPursuitFrame(now) {
     }
     else {
       const previous = pursuit.position;
-      const next = movePointToward(previous, target, S_PURSUIT_SPEED * elapsed / 1000);
-      const mineIds = state.countermeasures.mines[`main:${mapLayerKey(map)}`];
-      const main = mineIds && counterMaps().find(({ layer }) => layer === "main");
-      const mine = mineIds?.map((id) => counterMapForNode(id, [main]))
-        .find((entry) => entry && pointDistance(next, entry.pointAt(entry.node)) <= S_PURSUIT_CATCH_DISTANCE);
-      if (mine) {
-        pursuit.position = mine.pointAt(mine.node);
-        detonateCounterMine(mine, "primary");
-        updateSHandVisual();
-        updateCounterControls();
-        return;
-      }
+      const speed = sPursuitSpeed * (pursuit.slowed ? S_PURSUIT_SLOW_MULTIPLIER : 1);
+      const next = movePointToward(previous, target, speed * elapsed / 1000);
       const moved = pointDistance(previous, next);
       if (moved > 0) pursuit.lastDirection = { x: (next.x - previous.x) / moved, y: (next.y - previous.y) / moved };
       pursuit.position = next;
@@ -4184,34 +5351,21 @@ function stepSPursuitFrame(now) {
         updateSPursuitLabel();
         updateReadout();
       }
-      if (seconds === 0 && pointDistance(pursuit.position, currentSPursuitPlayerPoint(map)) <= S_PURSUIT_CATCH_DISTANCE) {
+      if (seconds === 0 && pointDistance(pursuit.position, currentSPursuitPlayerFoot(map)) <= S_PURSUIT_CATCH_DISTANCE) {
         pursuit.position = { ...target };
         catchBySPursuit();
       }
     }
   }
-  updateSHandVisual();
+  updateSHandVisual(target);
   scheduleSPursuitFrame();
 }
-function toggleSPursuitPause() {
-  if (state.activeHunterId !== "s" || state.hunterMemory.pursuitTriggered) return false;
+function toggleSPursuitSlow() {
+  if (fullyManualControl() || state.activeHunterId !== "s" || state.hunterMemory.pursuitTriggered) return false;
   startSPursuit();
   const pursuit = state.sPursuit;
-  if (!pursuit) return false;
-  const resume = pursuit.status === "paused";
-  if (!setPursuitPaused(pursuit, !resume)) return false;
-  // A paused countdown restarts Grab_Begin on resume, then earns a fresh
-  // three seconds. Other clips continue from their paused frame.
-  if (resume && pursuit.status === "grabbing") {
-    const video = svg.querySelector(".s-pursuit-video");
-    if (video?.dataset.animation === "grab_begin") video.currentTime = 0;
-  }
-  syncSPursuitAnimation();
-  if (resume) scheduleSPursuitFrame();
-  else if (state.sPursuitFrame !== null) {
-    window.cancelAnimationFrame(state.sPursuitFrame);
-    state.sPursuitFrame = null;
-  }
+  if (!pursuit || pursuit.status === "caught") return false;
+  pursuit.slowed = !pursuit.slowed;
   updateSPursuitStatus();
   updateSHandVisual();
   return true;
@@ -4219,11 +5373,30 @@ function toggleSPursuitPause() {
 function handleSPursuitSpace(event) {
   if (event.code !== "Space" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return false;
   const target = event.target;
-  if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role='menuitem']")) return false;
+  if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role='menuitem'], #hunterMusicControls button")) return false;
   if (state.activeHunterId !== "s" || document.querySelector("dialog[open]")) return false;
   event.preventDefault();
   event.stopPropagation();
-  toggleSPursuitPause();
+  toggleSPursuitSlow();
+  return true;
+}
+const THREAD_DIRECTION_LABELS = { up: "上", right: "右", down: "下", left: "左" };
+function tongueTurnRoute(player, map) {
+  const lure = state.countermeasures.instinctTarget?.nodeId;
+  const target = nodeMap(map).has(lure) ? lure : player;
+  return hunterPathTowardTarget(state.hunter, target, map);
+}
+function tonguePlayerDirection(player = pursuitPlayer()) {
+  if (state.activeHunterId !== "b9" || fullyManualControl() || !state.hunterStarted || state.hunterPreparation
+    || state.countermeasures.instinctTarget || hunterCounterStun("primary")) return null;
+  const map = hunterTurnMap();
+  return requiredThreadDirection(map.nodes, tongueTurnRoute(player, map));
+}
+function resolveTongueDirection(from, to, direction) {
+  if (!direction || from === to || movementHasDirectionComponent(hunterTurnMap().nodes, from, to, direction)) return false;
+  if (!triggerPursuit("thread-direction-violation")) return false;
+  clearHunterPreview();
+  addLog(`玩家位移缺少向${THREAD_DIRECTION_LABELS[direction]}的分量，触发喉舌追猎。`, "danger");
   return true;
 }
 function threadControlMarkup() {
@@ -4235,7 +5408,7 @@ function updateThreadControlLine() {
   if (state.activeHunterId !== "b9") return;
   const layer = svg?.querySelector(".thread-control-layer");
   if (!layer) return;
-  if (state.activeMapLayer !== "main" || state.hunterPreparation || !state.hunterStarted || !state.hunter) {
+  if (state.activeMapLayer === "treehole" || fullyManualControl() || state.hunterPreparation || !state.hunterStarted || !state.hunter) {
     layer.setAttribute("display", "none"); return;
   }
   // Context hits already sit inside each model. Apply the token's live SVG
@@ -4249,13 +5422,22 @@ function updateThreadControlLine() {
     return matrix ? { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f } : { x, y };
   };
   const hunter = center('.actor-layer [data-hunter-unit="primary"]');
-  const player = center('.actor-layer [data-player-token]');
-  if (!hunter || !player) { layer.setAttribute("display", "none"); return; }
+  const lureId = state.countermeasures.instinctTarget?.nodeId;
+  const lureNode = lureId && hunterNode(lureId);
+  const target = lureNode ? nodePoint(lureNode)
+    : center(state.activeMapLayer === "ember" ? ".side-player-token" : '.actor-layer [data-player-token]');
+  if (!hunter || !target) { layer.setAttribute("display", "none"); return; }
   const line = layer.querySelector("line");
-  for (const [name, value] of Object.entries({ x1: hunter.x, y1: hunter.y, x2: player.x, y2: player.y })) {
+  for (const [name, value] of Object.entries({ x1: hunter.x, y1: hunter.y, x2: target.x, y2: target.y })) {
     line.setAttribute(name, value.toFixed(3));
   }
-  layer.dataset.direction = state.hunterMemory.threadRequiredDirection || "";
+  if (!state.moving && !state.hunterAnimating) {
+    const required = tonguePlayerDirection();
+    layer.dataset.direction = required || "";
+    layer.setAttribute("aria-label", required
+      ? `喉舌丝线要求玩家位移包含向${THREAD_DIRECTION_LABELS[required]}的分量`
+      : lureNode ? "喉舌正被本能的召唤吸引" : "喉舌与玩家之间的丝线");
+  }
   layer.removeAttribute("display");
 }
 function hunterPreviewMarkup(map = currentConstruction()) {
@@ -4265,7 +5447,7 @@ function hunterPreviewMarkup(map = currentConstruction()) {
     ? state.hoverPreviewUnits
     : (state.hoverPreviewNode ? [{ unitId: "primary", nodeId: state.hoverPreviewNode }] : []);
   return previewUnits.map((unit, index) => {
-    const previewNode = nodes.get(unit.nodeId); if (!previewNode) return "";
+    const previewNode = nodes.get(unit.nodeId) || deathWillVirtualNode(unit.nodeId); if (!previewNode) return "";
     // The marker is a forecast of a destination, not an actor duplicated on
     // its current square. Use that unit's actual idle clip as a light ghost.
     const stationary = unitPosition(unit.unitId) === unit.nodeId;
@@ -4274,7 +5456,7 @@ function hunterPreviewMarkup(map = currentConstruction()) {
     // A-2's two kings can usually preview different landing nodes. The old
     // shared-unit spacing shifted each marker sideways, so neither marker sat
     // on the node it represented. Keep those forecast centers exact.
-    const alignPreviewToNode = state.activeHunterId === "a2";
+    const alignPreviewToNode = ["a2", "death-will", "b9"].includes(state.activeHunterId);
     const offsetX = alignPreviewToNode ? 0 : (index % 3) * 9 - (Math.min(previewUnits.length, 3) - 1) * 4.5;
     // Keep the forecast token on the same baseline and in the same canvas as
     // the real hunter.  Previously the preview used a smaller 96px canvas and
@@ -4289,7 +5471,7 @@ function hunterPreviewMarkup(map = currentConstruction()) {
     const displayScale = hunterSpriteScale(previewAsset);
     const ground = hunterGroundOffset(previewDefinition, previewAsset, { bottom: 23, displayScale });
     const ghost = idleUrl
-      ? `<foreignObject class="hunter-preview-foreign" ${hunterViewport(previewDefinition)}><video class="hunter-preview-video${facing}${outlined}" data-animation="${idleAnimation}" data-preview-unit="${unit.unitId}" src="${idleUrl}" style="--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px;--hunter-preview-scale:${displayScale}" autoplay muted playsinline loop preload="metadata"></video>${cressonEyeMarkup(previewDefinition)}</foreignObject>`
+      ? `<foreignObject class="hunter-preview-foreign" ${hunterViewport(previewDefinition)} transform="scale(${MAP_HUNTER_SCALE})"><video class="hunter-preview-video${facing}${outlined}" data-animation="${idleAnimation}" data-preview-unit="${unit.unitId}" src="${idleUrl}" style="--hunter-ground-x:${ground.x}px;--hunter-ground-y:${ground.y}px;--hunter-preview-scale:${displayScale}" autoplay muted playsinline loop preload="metadata"></video>${cressonEyeMarkup(previewDefinition)}</foreignObject>`
       : `<text class="hunter-preview-glyph" y="-17">✦</text>`;
     return `<g class="hunter-preview hunter-preview-unit${unit.random ? " hunter-preview-random" : ""}" data-preview-unit="${unit.unitId}" data-preview-node="${unit.nodeId}" data-preview-random="${unit.random ? "true" : "false"}" visibility="${stationary ? "hidden" : "visible"}" transform="translate(${point.x + offsetX} ${point.y + offsetY})">${ghost}</g>`;
   }).join("");
@@ -4307,7 +5489,7 @@ function renderHunterPreviewLayers() {
       if (randomUnits.length && currentRandomMarkers.length === randomUnits.length
         && randomUnits.every((unit) => currentRandomMarkers.some((marker) => marker.dataset.previewUnit === unit.unitId
           && marker.querySelector("video")?.getAttribute("src") === hunterAnimationUrl(hunterRestAnimationForUnit(unit.unitId), unit.unitId)))) {
-        const alignPreviewToNode = state.activeHunterId === "a2";
+        const alignPreviewToNode = state.activeHunterId === "a2" || state.activeHunterId === "b9";
         randomUnits.forEach((unit) => {
           const index = (state.hoverPreviewUnits || []).findIndex((candidate) => candidate.unitId === unit.unitId);
           const offsetX = alignPreviewToNode ? 0 : (index % 3) * 9 - (Math.min(state.hoverPreviewUnits.length, 3) - 1) * 4.5;
@@ -4335,6 +5517,7 @@ function renderHunterPreviewLayers() {
 }
 function mapStaticRenderKey(map) {
   return JSON.stringify({
+    summonerMines: state.activeHunterId === "summoner" && summonerMinesVisible ? state.hunterMemory.hiddenMineNodeIds : null,
     constructionId: state.constructionId,
     floor: state.floor,
     activeHunterId: state.activeHunterId,
@@ -4361,12 +5544,16 @@ function mapStaticRenderKey(map) {
       kingdomNodes: state.hunterMemory?.kingdomNodes || [],
       kingdomCenter: state.hunterMemory?.kingdomCenter || null,
       corpseRevealed: state.hunterMemory?.corpseRevealed === true,
+      lorentzLaserActive: state.activeHunterId === "lorentz" && state.hunterMemory.lorentzLaserActive === true,
+      lorentzAtStartingPosition: state.hunterMemory.lorentzAtStartingPosition,
       b6State: state.activeHunterId === "b6" ? [state.hunterMemory.enraged, state.hunterMemory.b6TransformPending, state.hunterMemory.summonNode, state.hunterMemory.summonUntil] : null,
       a2RangeVisible: state.hunterMemory?.a2RangeVisible || false,
       a2RangeNodeIds: state.hunterMemory?.a2RangeNodeIds || [],
       a2RangeCenter: state.hunterMemory?.a2RangeCenter || null,
       artifactShopNodeIds: state.hunterMemory?.artifactShopNodeIds || [],
       activeArtifactByUnit: state.hunterMemory?.activeArtifactByUnit || {},
+      beastDrawResult: visibleBeastResult(),
+      diceRoll: visibleDiceRoll(),
     },
   });
 }
@@ -4415,14 +5602,12 @@ function a3ArtilleryCenterMarkup(map) {
   if (!source || !target) return "";
   const layout = sharedBackgroundLayout(map) || mapGridLayout(displayedMap);
   const point = inTreehole ? treeholeNodePoint(target, displayedMap) : nodePoint(target, displayedMap);
-  // The 480 px clips use 71 px per grid interval and anchor at (240, 262).
   const columnStep = layout.columnStep || layout.rowStep || 72;
   const rowStep = layout.rowStep || columnStep;
-  const scale = Math.min(columnStep, rowStep) / 71;
-  const x = point.x - 240 * scale;
-  const y = point.y - 262 * scale;
-  const size = 480 * scale;
-  return `<foreignObject data-a3-artillery="${phase}" data-target-node="${escapeHtml(target.id)}" x="${x}" y="${y}" width="${size}" height="${size}"><video xmlns="http://www.w3.org/1999/xhtml" class="a3-artillery-video" src="${escapeHtml(source)}" muted playsinline autoplay${impact ? "" : " loop"}></video></foreignObject>`;
+  const size = Math.min(columnStep, rowStep) * .8;
+  const x = point.x - size / 2;
+  const y = point.y - size / 2;
+  return `<image data-a3-artillery="${phase}" data-target-node="${escapeHtml(target.id)}" href="${escapeHtml(source)}" x="${x}" y="${y}" width="${size}" height="${size}" />`;
 }
 function syncMapVideoLayer(selector, markup, previousLayer = null) {
   const layer = svg.querySelector(selector);
@@ -4455,7 +5640,9 @@ function playA2Impact(visual) {
 }
 function updateNodeVisuals(map, path) {
   const nodesById = nodeMap(map);
-  const hunterPositions = new Set([state.hunter, ...state.hunterUnits.filter((unit) => unit.alive !== false).map((unit) => unit.position)].filter(Boolean));
+  const hunterPositions = new Set([state.hunter, ...state.hunterUnits
+    .filter((unit) => unit.alive !== false && unit.hunterId !== "a4-pawn")
+    .map((unit) => unit.position)].filter(Boolean));
   svg.querySelectorAll("[data-node]").forEach((element) => {
     const node = nodesById.get(element.dataset.node); if (!node) return;
     const isPlayer = state.player === node.id;
@@ -4506,9 +5693,13 @@ function updateActorLayerLightweight(map) {
   }
   if (actorHit) {
     actorHit.setAttribute("cx", playerPoint.x);
-    actorHit.setAttribute("cy", operatorForeign ? playerPoint.y - 32 : playerPoint.y);
+    actorHit.setAttribute("cy", operatorForeign ? playerPoint.y - OPERATOR_HIT_Y : playerPoint.y);
     actorHit.dataset.operatorGroundY = playerPoint.y;
+    actorHit.dataset.prepPlayer = state.hunterPreparation;
   }
+  const footHit = playerToken?.querySelector("[data-player-skip]");
+  footHit?.setAttribute("cx", playerPoint.x);
+  footHit?.setAttribute("cy", playerPoint.y);
   const playerGlyph = playerToken?.querySelector(".player-glyph");
   if (playerGlyph) {
     playerGlyph.setAttribute("x", playerPoint.x);
@@ -4527,15 +5718,18 @@ function updateActorLayerLightweight(map) {
     primary.classList.toggle("is-moving", state.sPursuit.status === "chasing");
   } else if (primary && (state.hunter || (state.hunterPreparation && state.activeHunterId === "death-will"))) {
     const position = state.hunter || hunterSpawnPosition("death-will", map);
-    const point = state.hunterRenderPoint || hunterPointAt(position, hunterTurnMap(map));
+    const pursuitMap = hunterTurnMap(map);
+    const point = state.hunterRenderPoint || (state.activeHunterId === "lorentz" && lorentzLaserCenter(pursuitMap, position))
+      || hunterPointAt(position, pursuitMap);
     primary.setAttribute("transform", `translate(${point.x} ${point.y})`);
-    primary.classList.toggle("is-moving", state.hunterAnimating);
+    if (state.activeHunterId === "lorentz") updateLorentzLaserPosition(point);
+    primary.classList.toggle("is-moving", movingHunterUnits.has("primary"));
   }
   state.hunterUnits.filter((unit) => unit.alive !== false && unit.position).forEach((unit) => {
     const token = svg.querySelector(`[data-hunter-unit="${CSS.escape(unit.unitId)}"]`); if (!token) return;
     const point = state.hunterUnitRenderPoints[unit.unitId] || hunterPointAt(unit.position, hunterTurnMap(map));
     token.setAttribute("transform", `translate(${point.x} ${point.y})`);
-    token.classList.toggle("is-moving", state.hunterAnimating);
+    token.classList.toggle("is-moving", movingHunterUnits.has(unit.unitId));
   });
 }
 function woodsplitAfterimageMapKey() {
@@ -4552,7 +5746,7 @@ function updateLightweightMap(map, hunterRoute, path) {
   syncMapVideoLayer(".a3-artillery-center-layer", a3ArtilleryCenterMarkup(map));
   syncOperatorVideo();
   setHunterAnimation(state.hunterAnimation);
-  updateThreadControlLine(); updateReadout();
+  updateThreadControlLine(); updateSPursuitLine(); updateReadout();
   updateUndoControl();
   updateC4ItemDemandControls();
   updateFangItemDemandControls();
@@ -4561,27 +5755,59 @@ function updateLightweightMap(map, hunterRoute, path) {
   startSPursuit();
   syncSPursuitAnimation();
 }
+function applyUiStyle() {
+  const intrusion = intrusiveCallRevealed();
+  const style = intrusion ? "light" : uiStylePreference;
+  const root = document.documentElement;
+  if (style === "original") delete root.dataset.uiStyle;
+  else if (root.dataset.uiStyle !== style) root.dataset.uiStyle = style;
+  const select = $("#uiStyle");
+  select.disabled = intrusion;
+  $("#intrusiveUiStyle").hidden = !intrusion;
+  if (select.value !== style) select.value = style;
+}
 function drawMap() {
   // Focus/visibility callbacks can run while the asynchronous boot fetch is
   // still resolving.  Never let that transient state replace the SVG with an
   // empty map or throw before the catalog/current construction exist.
-  if (!svg || !state.catalog?.constructions?.length || !state.constructionId) return;
+  if (!svg || !state.catalog?.constructions?.length || !state.constructionId || $("#saveMenu").open) return;
+  scheduleSessionSave();
+  syncHunterMusic();
+  applyUiStyle();
+  svg.classList.toggle("is-full-manual", fullyManualControl() && !state.hunterPreparation);
+  syncMapBackground();
   updateHunterPathMenuLabels();
   const map = currentConstruction();
   if (!map?.nodes?.length) return;
-  initializeB6Encounter(map);
-  if (playerKingdomMovement(map).artifactsBlocked) state.playerItemUse = null;
-  if (state.activeMapLayer === "treehole") { updateZubaControls(); drawTreeholeScene(map); return; }
+  prepareBeastDraw();
+  initializeB6Encounter(state.activeHunterId === "b6" ? hunterTurnMap(map) : map);
+  let diceRollStarted = false;
+  if (state.activeHunterId === "dice" && state.hunterStarted && state.hunter && !fullyManualControl()
+    && !state.hunterPreparation && !state.hunterAnimating && !state.moving && !state.hunterMemory.pursuitTriggered) {
+    if (state.hunterMemory.diceNextSteps == null) {
+      state.hunterMemory.diceNextSteps = rollDiceMoveDistance();
+      diceRollStarted = true;
+    }
+  }
+  if (intrusiveCallRevealed() || playerKingdomMovement(map).artifactsBlocked) state.playerItemUse = null;
+  updateSummonerMineControls();
+  if (!fullyManualControl() && mimicArtifactReportPending()) requestHunterArtifactForAction();
+  if (state.activeMapLayer === "treehole") { updateSPursuitLabel(); updateZubaControls(); drawTreeholeScene(); return; }
   syncOffBoardHunterDisplay();
   if (state.activeHunterId === "s" && !state.hunterPreparation && state.hunterStarted) startSPursuit();
   const sideMap = currentSideConstruction();
-  const viewportWidth = resolveMapViewportWidth({ activeLayer: state.activeMapLayer, sideVisible: state.sideVisible, hasSideMap: Boolean(sideMap?.nodes?.length) });
   updateTurnIndicator();
   const pursuitMap = hunterTurnMap(map);
+  initializeLorentzStartingLaser(pursuitMap);
   const pursuitNodesById = nodeMap(pursuitMap);
-  const nodesById = nodeMap(map); const hunterRoute = ["s", "corpse"].includes(state.activeHunterId) ? [] : hunterPath(state.hunter, pursuitPlayer(), pursuitMap); const path = state.showHunterPath ? hunterRoute : [];
+  const nodesById = nodeMap(map);
+  const hunterRoute = ["s", "corpse"].includes(state.activeHunterId) ? []
+    : state.activeHunterId === "b9" ? tongueTurnRoute(pursuitPlayer(), pursuitMap)
+      : hunterPathTowardTarget(state.hunter, b6LureTarget(pursuitMap) || pursuitPlayer(), pursuitMap);
+  const routeForRender = fullyManualControl() ? [] : hunterRoute; const path = state.showHunterPath ? routeForRender : [];
   const sideRuntimeState = sideRuntime();
-  const renderKey = `${mapStaticRenderKey(map)}|active:${state.activeMapLayer}|hunter:${state.activeHunterId}|side:${currentSideConstruction()?.id || "none"}|sidePlayer:${sideRuntimeState?.player || "none"}|sideHunter:${sideRuntimeState?.hunter || "none"}|sideAnim:${sideRuntimeState?.animation || "idle"}|sideVisible:${state.sideVisible}`;
+  const intrusivePortrait = intrusivePortraitUrl();
+  const renderKey = `${mapStaticRenderKey(map)}|active:${state.activeMapLayer}|hunter:${state.activeHunterId}|portrait:${intrusivePortrait}|side:${sideMap?.id || "none"}|sidePlayer:${sideRuntimeState?.player || "none"}|sideHunter:${sideRuntimeState?.hunter || "none"}|sideAnim:${sideRuntimeState?.animation || "idle"}|sideVisible:${state.sideVisible}|sideOffset:${sideRuntimeState?.verticalOffset ?? 0}`;
   updateCorpseRevealControls();
   updateZubaControls();
   updateB4ChallengeControls();
@@ -4590,7 +5816,6 @@ function drawMap() {
     startZubaSkill();
     return;
   }
-  const oldB6BodyVideo = svg.querySelector(".b6-body-video");
   const oldOperatorLayer = svg.querySelector(".operator-foreign");
   const oldSPursuitVideo = svg.querySelector(".s-pursuit-video");
   const oldA2RangeLayer = svg.querySelector(".a2-range-layer");
@@ -4600,26 +5825,24 @@ function drawMap() {
     .filter((video) => !video.classList.contains("hunter-video-next"));
   // Release hunter decoders that won't be reused across the SVG rebuild.
   [...svg.querySelectorAll("video")].filter((video) =>
-    !oldOperatorLayer?.contains(video) && video !== oldSPursuitVideo && video !== oldB6BodyVideo
+    !oldOperatorLayer?.contains(video) && video !== oldSPursuitVideo
     && !oldA2RangeLayer?.contains(video) && !oldA3CenterLayer?.contains(video) && !oldHunterVideos.includes(video)).forEach(disposeVideoElement);
-  const edges = [...map.edges, ...(map.playerPassages || []), ...(map.hunterPassages || [])].map(([a, b], index) => {
+  const edges = map.edges.map(([a, b]) => {
     const from = nodesById.get(a); const to = nodesById.get(b);
     if (!from || !to) return "";
     const pa = nodePoint(from, map); const pb = nodePoint(to, map);
-    const passage = index >= map.edges.length ? ' stroke-dasharray="5 8"' : "";
-    const label = index >= map.edges.length + (map.playerPassages?.length || 0) ? "<title>猎犬通路</title>" : "";
-    return `<line class="map-edge"${passage} x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}">${label}</line>`;
+    return `<line class="map-edge" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`;
   }).join("");
   const route = path.length > 1 ? `<polyline class="route-line" points="${path.map((id) => { const p = nodePoint(pursuitNodesById.get(id), pursuitMap); return `${p.x},${p.y}`; }).join(" ")}"/>` : "";
   const twistedMarkup = state.twistedLinks.map(([a, b]) => {
     const pa = nodePoint(nodesById.get(a), map); const pb = nodePoint(nodesById.get(b), map);
     return `<line class="twisted-edge" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/><text class="twisted-label" x="${(pa.x + pb.x) / 2}" y="${(pa.y + pb.y) / 2 - 8}">曲折密道</text>`;
   }).join("");
-  const artifactTargets = playerArtifactTargetIds(map, state.player);
+  const artifactTargets = playerArtifactTargetIds(map, pursuitPlayer());
   const kingdomNodes = new Set(state.hunterStarted && !state.hunterPreparation ? kingdomNodeIds(map) : []);
   const nodeMarkup = map.nodes.map((node) => {
     const iconSize = node.type === "final" ? FINAL_ICON_SIZE : NODE_ICON_SIZE;
-    const point = nodePoint(node, map); const isPlayer = state.activeMapLayer === "main" && state.player === node.id; const isHunter = state.activeHunterId !== "s" && (state.activeHunterId !== "corpse" || state.hunterPreparation || corpseHuntersRevealed()) && (state.hunter === node.id || state.hunterUnits.some((unit) => unit.alive !== false && unit.position === node.id)); const isStart = map.start === node.id; const isRoute = path.includes(node.id); const effectsAtNode = state.mapEffects.filter((effect) => effect.nodeId === node.id || effect.nodeIds?.includes(node.id) || (effect.effect === "floor-lock" && effect.columns?.includes(Number(node.column)))); const isSealed = effectsAtNode.some((effect) => ["seal", "floor-lock", "flame-mark", "bolivar-lock", "bolivar-seal"].includes(effect.effect));
+    const point = nodePoint(node, map); const isPlayer = state.activeMapLayer === "main" && state.player === node.id; const isHunter = state.activeHunterId !== "s" && (state.activeHunterId !== "corpse" || state.hunterPreparation || corpseHuntersRevealed()) && (state.hunter === node.id || state.hunterUnits.some((unit) => unit.alive !== false && unit.hunterId !== "a4-pawn" && unit.position === node.id)); const isStart = map.start === node.id; const isRoute = path.includes(node.id); const effectsAtNode = state.mapEffects.filter((effect) => effect.nodeId === node.id || effect.nodeIds?.includes(node.id) || (effect.effect === "floor-lock" && effect.columns?.includes(Number(node.column)))); const isSealed = effectsAtNode.some((effect) => ["seal", "floor-lock", "flame-mark", "bolivar-lock", "bolivar-seal"].includes(effect.effect));
     const isC2Frozen = state.activeHunterId === "c2" && state.hunterMemory?.visitedNodes?.includes(node.id);
     const isB6WideRange = state.activeHunterId === "b6" && state.hunterMemory?.enraged && !state.hunterMemory?.b6TransformPending
       && Number(state.hunterMemory?.peaceUntil || 0) < Number(state.hunterSteps || 0)
@@ -4629,19 +5852,18 @@ function drawMap() {
     const isHunterReachable = isManualHunterTarget && state.hunterMoveReachable.includes(node.id);
     const inKingdom = kingdomNodes.has(node.id);
     const classes = `map-node ${node.type} ${isRoute ? "on-route" : ""} ${isPlayer ? "is-player" : ""} ${isHunter ? "is-hunter" : ""} ${isSealed ? "is-sealed" : ""} ${isC2Frozen ? "c2-frozen" : ""} ${isB6WideRange ? "b6-wide-range" : ""} ${isPlayerArtifactTarget ? "player-artifact-reachable" : ""} ${state.hunterPlacementMode && !isPlayer ? "hunter-spawn-candidate" : ""} ${isManualHunterTarget ? "hunter-move-candidate" : ""} ${isHunterReachable ? "hunter-move-reachable" : ""}`;
-    const unknownNode = (node.semanticType || node.type) === "unknown";
     const convertedToShop = (state.hunterMemory?.artifactShopNodeIds || []).includes(node.id);
-    const inner = unknownNode
-      ? `<g class="unknown-node-icon"><circle cx="${point.x}" cy="${point.y}" r="${Math.min(22, iconSize * .34)}"/><text x="${point.x}" y="${point.y + 7}">?</text></g>`
-      : svgAsset("nodes", convertedToShop ? resolveNodeAssetKey({ type: "shop" }, state.floor) : nodeAssetKey(node), point.x - iconSize / 2, point.y - iconSize / 2, iconSize, iconSize, "node-asset") || `<circle class="node-core" cx="${point.x}" cy="${point.y}" r="${node.type === "final" ? 24 : 18}"/>`;
+    const inner = mapNodeSymbol(node, point, iconSize, convertedToShop ? resolveNodeAssetKey({ type: "shop" }, state.floor) : nodeAssetKey(node));
     const displayName = convertedToShop ? "诡意行商" : (node.displayName || (Number(node.typeCode) === 3 ? "险路恶敌" : typeLabel(node.type)));
     // Recognition markers live in a separate upper-right layer so they never
     // compete with the node semantic icon.  An ambiguous result is rendered
     // as a visible question mark instead of being silently promoted to a
     // possibly wrong marker identity.
     const markerMarkup = nodeRecognitionMarkerMarkup(node, point, iconSize);
-    const hasAmiyaSeal = effectsAtNode.some((effect) => effect.effect === "floor-lock") && assetUrl("effects", "amiyaSeal.idle");
-    const sealedMarkup = isSealed && !hasAmiyaSeal ? `<text class="sealed-node-label" x="${point.x}" y="${point.y}" dominant-baseline="middle">封印</text>` : "";
+    const hasShardSeal = effectsAtNode.some((effect) =>
+      (effect.effect === "floor-lock" && assetUrl("effects", "amiyaSeal.idle"))
+      || (effect.effect === "bolivar-seal" && assetUrl("effects", "bolivarSeal.idle")));
+    const sealedMarkup = isSealed && !hasShardSeal ? `<text class="sealed-node-label" x="${point.x}" y="${point.y}" dominant-baseline="middle">封印</text>` : "";
     return `<g class="${classes}" data-node="${node.id}" tabindex="0" role="button" aria-label="${nodeLabel(node)} ${displayName}${isSealed ? " 已封印" : ""}${isC2Frozen ? " C-2 已冻结" : ""}${inKingdom ? " 国度内禁止使用加工品" : ""}${state.hunterPlacementMode && !isPlayer ? " 点击设置追猎者落点" : ""}${state.hunterMoveMode && node.id !== unitPosition(state.hunterMoveUnitId) ? " 点击移动追猎者至此处" : ""}"><circle class="node-hit" cx="${point.x}" cy="${point.y}" r="${iconSize / 2}"/>${isRoute && !isPlayer && !isHunter && node.type !== "empty" ? `<circle class="route-ring" cx="${point.x}" cy="${point.y}" r="${iconSize / 2 + 5}"/>` : ""}${inner}${counterPlacementRingMarkup(node, point)}${sealedMarkup}${markerMarkup}</g>`;
   }).join("");
   // Keep frozen art in a dedicated layer after all node graphics. This makes
@@ -4665,10 +5887,11 @@ function drawMap() {
     const point = nodePoint(nodesById.get(marker.nodeId), map); const markerOffset = MARKER_ICON_SIZE / 2; const markerAsset = svgAsset("markers", marker.type, -markerOffset, -markerOffset, MARKER_ICON_SIZE, MARKER_ICON_SIZE, "marker-asset"); return `<g class="debug-marker marker-${marker.type}" data-marker="${marker.id}" transform="translate(${point.x} ${point.y})">${markerAsset || `<text class="marker-icon" y="5">${markerIcon(marker.type)}</text>`}<text class="marker-label" y="${markerOffset + 17}">${markerLabel(marker.type)}</text></g>`;
   }).join("");
   const playerPoint = nodePoint(nodesById.get(state.player), map); const playerMarkup = state.activeMapLayer === "main" ? `<g class="player-token" data-player-token="true" data-player-node="${state.player || ""}" data-player-map-key="${state.floor}:${state.constructionId}" transform="translate(0 0)">${operatorAnimationMarkup(playerPoint)}</g>` : "";
-  const lorentzPoints = state.activeHunterId === "lorentz" ? map.nodes.map((node) => nodePoint(node, map)) : [];
-  const lorentzCenter = pointsCenter(lorentzPoints);
+  const lorentzCenterId = state.hunter || lorentzNodeIdForMap(pursuitMap);
+  const lorentzCenter = state.activeHunterId === "lorentz" && lorentzCenterId
+    ? state.hunterRenderPoint || lorentzLaserCenter(pursuitMap, lorentzCenterId, state.hunterPreparation ? { lorentzAtStartingPosition: true } : state.hunterMemory) : null;
   const preparationOrigin = state.hunterPreparation && !state.hunter && !["lorentz", "b6", "death-will"].includes(state.activeHunterId) && state.activeMapLayer === "main"
-    ? hunterPreparationOriginPoint(map, "primary", viewportWidth)
+    ? hunterPreparationOriginPoint()
     : null;
   const preparationMirror = state.hunterPreparation && state.activeHunterId === "death-will"
     ? hunterSpawnPosition("death-will", map)
@@ -4676,11 +5899,11 @@ function drawMap() {
   const hunter = activeHunter(); const isSPursuit = state.activeHunterId === "s"; const hunterPoint = lorentzCenter
     || (preparationMirror ? hunterPointAt(preparationMirror, map) : null)
     || (isSPursuit && !state.hunterPreparation
-    ? (state.sPursuit?.position || currentSPursuitPlayerPoint(map))
-    : (state.hunterPreparation && !state.hunter ? (state.hunterMemory.sPlacementPoint || preparationOrigin || { x: 0, y: 0 }) : (state.hunterRenderPoint || (state.hunter ? hunterPointAt(state.hunter, pursuitMap) : preparationOrigin || { x: 0, y: 0 })))); const hunterAsset = svgAsset("actors", `hunter.${hunter.id}`, -14, -14, 28, 28, "hunter-asset") || svgAsset("actors", "hunter.default", -14, -14, 28, 28, "hunter-asset"); const a3Visible = state.activeHunterId !== "a3" || state.hunterPreparation || Boolean(preparationOrigin || state.hunterMemory?.artilleryEnding || (state.hunterMemory?.artilleryFired && Number(state.hunterMemory?.artilleryFiredTurn) === Number(state.hunterSteps))); const animatedHunter = (isSPursuit && !state.hunterPreparation && !preparationOrigin) || !a3Visible ? "" : hunterAnimationMarkup(hunterPoint, "primary"); const hunterHitY = animatedHunter ? -34 : -17; const isPrimaryPrep = Boolean(state.hunterPreparation && preparationOrigin); const handMarkup = `${sPursuitAnimationMarkup()}<g class="s-hunter-countdown" display="none"><circle r="15" cy="-62"/><text y="-57"></text></g>`; const hunterVisualMarkup = (isPrimaryPrep || state.hunterPreparation) ? (animatedHunter || `<text class="hunter-prep-glyph" y="-12">✦</text>`) : isSPursuit ? handMarkup : (animatedHunter || `<text class="hunter-prep-glyph" y="-12">✦</text>`); const hunterMarkup = `<g class="hunter-token hunter-${hunter.color}${isSPursuit ? " hunter-s-pursuit" : ""}${state.hunterAnimating || (isSPursuit && ["chasing", "retreating"].includes(state.sPursuit?.status)) ? " is-moving" : ""}" data-hunter-unit="primary" transform="translate(${hunterPoint.x} ${hunterPoint.y})"${a3Visible ? "" : " display=\"none\""}>${hunterVisualMarkup}${hunterArtifactTokenMarkup("primary")}<circle class="actor-context-hit hunter-context-hit" data-actor-context="hunter" cy="${isPrimaryPrep ? 0 : (isSPursuit && !preparationOrigin ? 0 : hunterHitY)}" r="${isPrimaryPrep ? 60 : 16}" tabindex="0" role="button" aria-label="追猎者操作菜单"/></g>`;
+    ? (state.sPursuit?.position || currentSPursuitPlayerFoot(map))
+    : (state.hunterPreparation && !state.hunter ? (state.hunterMemory.sPlacementPoint || preparationOrigin || { x: 0, y: 0 }) : (state.hunterRenderPoint || (state.hunter ? hunterPointAt(state.hunter, pursuitMap) : preparationOrigin || { x: 0, y: 0 })))); const hunterAsset = svgAsset("actors", `hunter.${hunter.id}`, -14, -14, 28, 28, "hunter-asset") || svgAsset("actors", "hunter.default", -14, -14, 28, 28, "hunter-asset"); const a3Visible = state.activeHunterId !== "a3" || state.hunterPreparation || Boolean(preparationOrigin || state.hunterMemory?.artilleryEnding || (state.hunterMemory?.artilleryFired && Number(state.hunterMemory?.artilleryFiredTurn) === Number(state.hunterSteps))); const animatedHunter = (isSPursuit && !state.hunterPreparation && !preparationOrigin) || !a3Visible ? "" : hunterAnimationMarkup(hunterPoint, "primary"); const hunterHitY = animatedHunter ? MAP_HUNTER_HIT_Y : -17; const isPrimaryPrep = Boolean(state.hunterPreparation && preparationOrigin); const handMarkup = sPursuitAnimationMarkup(); const hunterVisualMarkup = (isPrimaryPrep || state.hunterPreparation) ? (animatedHunter || `<text class="hunter-prep-glyph" y="-12">✦</text>`) : isSPursuit ? handMarkup : (animatedHunter || `<text class="hunter-prep-glyph" y="-12">✦</text>`); const hunterMarkup = `<g class="hunter-token hunter-${hunter.color}${isSPursuit ? " hunter-s-pursuit" : ""}${movingHunterUnits.has("primary") || (isSPursuit && ["chasing", "retreating"].includes(state.sPursuit?.status)) ? " is-moving" : ""}" data-hunter-unit="primary" transform="translate(${hunterPoint.x} ${hunterPoint.y})"${a3Visible ? "" : " display=\"none\""}>${hunterVisualMarkup}${hunterTurnBadgeMarkup("primary")}<circle class="actor-context-hit hunter-context-hit" data-actor-context="hunter" cy="${isPrimaryPrep ? 0 : (isSPursuit && !preparationOrigin ? 0 : hunterHitY)}" r="${isPrimaryPrep ? 60 : 16}" tabindex="0" role="button" aria-label="追猎者操作菜单"/></g>`;
   const extraHunterMarkup = state.hunterUnits.filter((unit) => unit?.alive !== false && (!unit.hidden || state.hunterPreparation || corpseHuntersRevealed()) && ((state.hunterPreparation && !unit.position) || (unit.position && pursuitNodesById.has(unit.position))) && unit.hunterId !== "a4-pawn").map((unit, index) => {
     const point = state.hunterPreparation && !unit.position && state.activeMapLayer === "main"
-      ? hunterPreparationOriginPoint(map, unit.unitId, viewportWidth)
+      ? hunterPreparationOriginPoint(unit.unitId)
       : state.hunterUnitRenderPoints[unit.unitId] || nodePoint(pursuitNodesById.get(unit.position), pursuitMap);
     const color = unit.hunterId === "b10" ? "purple" : hunter.color;
     const glyph = unit.role === "partner" ? "Ⅱ" : unit.role === "second-king" ? "♔" : "✦";
@@ -4690,32 +5913,37 @@ function drawMap() {
     const offsetY = 0;
     const animatedUnit = hunterAnimationMarkup({ x: 0, y: 0 }, unit.unitId);
     const fallback = `<text class="hunter-prep-glyph" y="4">${glyph}</text>`;
-    const hunterHitY = state.hunterPreparation ? 0 : (animatedUnit ? -34 : offsetY);
+    const hunterHitY = state.hunterPreparation ? 0 : (animatedUnit ? MAP_HUNTER_HIT_Y : offsetY);
     const hunterHitRadius = state.hunterPreparation ? 60 : 16;
-    return `<g class="hunter-token hunter-unit hunter-${color}${state.hunterAnimating ? " is-moving" : ""}" data-hunter-unit="${unit.unitId}" transform="translate(${point.x} ${point.y})"><g transform="translate(${offsetX} ${offsetY})">${animatedUnit || fallback}</g>${hunterArtifactTokenMarkup(unit.unitId)}<circle class="actor-context-hit hunter-context-hit" data-actor-context="hunter" cy="${hunterHitY}" r="${hunterHitRadius}" tabindex="0" role="button" aria-label="追猎者操作菜单"/></g>`;
+    return `<g class="hunter-token hunter-unit hunter-${color}${movingHunterUnits.has(unit.unitId) ? " is-moving" : ""}" data-hunter-unit="${unit.unitId}" transform="translate(${point.x} ${point.y})"><g transform="translate(${offsetX} ${offsetY})">${animatedUnit || fallback}</g>${hunterTurnBadgeMarkup(unit.unitId)}<circle class="actor-context-hit hunter-context-hit" data-actor-context="hunter" cy="${hunterHitY}" r="${hunterHitRadius}" tabindex="0" role="button" aria-label="追猎者操作菜单"/></g>`;
   }).join("");
-  const summonMarkup = state.mapEffects.filter((effect) => effect.effect === "summon" && effect.nodeId && nodesById.has(effect.nodeId)).map((effect) => {
-    const point = nodePoint(nodesById.get(effect.nodeId), map);
-    const isTear = effect.summonId === "b6-summon";
-    const artwork = isTear ? b6TearMarkup(effect) : '<circle r="19"/><text y="6">☼</text>';
-    return `<g class="hunter-summon${isTear ? " b6-tear-marker" : ""}" data-summon-id="${effect.summonId || ""}" data-summon-node="${effect.nodeId}" transform="translate(${point.x} ${point.y})">${artwork}</g>`;
-  }).join("");
-  const mainStones = a4PawnMarkup(nodesById, (node) => nodePoint(node, map), "main");
-  const backgroundMarkup = svgAsset("backgrounds", `floor.${state.floor}`, 0, 0, viewportWidth, MAP_VIEWBOX_HEIGHT, "map-background-asset") || svgAsset("backgrounds", "map", 0, 0, viewportWidth, MAP_VIEWBOX_HEIGHT, "map-background-asset");
+  const summonMarkup = hunterSummonMarkup(nodesById, (node) => nodePoint(node, map));
+  const mainStoneCells = new Map(a4CellsForMap(map).map((cell) => [cell.id, cell]));
+  const mainStones = a4PawnMarkup(mainStoneCells, (node) => nodePoint(node, map), "main");
   const areaMarkup = weatherEyeMarkup(map);
   const mapEffectLayerMarkup = mapEffectMarkup(map);
   const floorLock = state.mapEffects.find((effect) => effect?.effect === "floor-lock");
-  const sealOverlayMarkup = floorLock ? amiyaSealMarkup(floorLock, map) : "";
+  const bolivarSeal = state.mapEffects.find((effect) => effect?.effect === "bolivar-seal");
+  const sealOverlayMarkup = (floorLock ? amiyaSealMarkup(floorLock, map) : "")
+    + (bolivarSeal ? amiyaSealMarkup(bolivarSeal, map, { variant: "bolivar" }) : "");
   const blackSnakeFireballs = blackSnakeFireballMarkup(map);
-  // The stage keeps the original map ratio; a combined main/ember view is
-  // uniformly letterboxed by xMidYMid meet instead of stretching the map.
   const showPreparationToken = Boolean(preparationOrigin);
-  const showOffNodeHunter = Boolean(lorentzCenter || preparationMirror);
+  const showOffNodeHunter = Boolean(preparationMirror);
   const showPreparationHunter = !state.hunterPreparation || hunterPreparationRevealed();
   const hideCorpseTokens = state.activeHunterId === "corpse" && !state.hunterPreparation && !corpseHuntersRevealed();
   const sideLayout = sharedBackgroundLayout(map, sideMap);
-  const flowerbeds = flowerbedMarkup(map) + (sideLayout ? flowerbedMarkup(sideMap, sideNodePoint, sideLayout) : "");
-  svg.setAttribute("viewBox", `0 0 ${viewportWidth} ${MAP_VIEWBOX_HEIGHT}`); svg.setAttribute("preserveAspectRatio", "xMidYMid meet"); svg.innerHTML = `<defs><filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${backgroundMarkup}${areaMarkup}${flowerbeds}<g class="a2-range-layer" aria-label="双王攻击范围"></g><g class="map-edges">${edges}</g>${twistedMarkup}${mapEffectLayerMarkup}<g class="hunter-route-layer" data-path="${path.join(",")}">${route}</g><g class="map-nodes">${nodeMarkup}</g>${sealOverlayMarkup}<g class="map-frozen-overlay">${frozenOverlayMarkup}</g>${blackSnakeFireballs}<g class="map-node-labels">${nodeLabelMarkup}</g><g class="map-effects">${summonMarkup}${mainStones}</g>${summonerRevealMarkup(map)}<g class="debug-markers">${markerMarkup}</g><g class="hunter-preview-layer">${hunterPreviewMarkup(map)}</g>${threadControlMarkup()}<g class="actor-layer">${b6BodyMarkup(map)}${playerMarkup}${(!isSPursuit || state.hunterPreparation) && showPreparationHunter ? ((state.hunter || showPreparationToken || showOffNodeHunter) ? hunterMarkup : "") : ""}${showPreparationHunter ? extraHunterMarkup : ""}</g>${sideMapMarkup(floorLock)}<g class="s-pursuit-layer" aria-label="侵入式调用追逐图层">${isSPursuit && state.sPursuit ? hunterMarkup : ""}</g>`;
+  const flowerbeds = flowerbedMarkup(map) + (sideLayout ? flowerbedMarkup(sideMap, sideNodePoint, sideLayout, "ember") : "");
+  const sideMarkup = sideMapMarkup(floorLock, bolivarSeal);
+  svg.innerHTML = `<defs>${effectMapClips(map, sideMap, sideLayout)}<filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${areaMarkup}${flowerbeds}<g class="a2-range-layer" aria-label="双王攻击范围"></g><g class="map-edges">${edges}</g>${twistedMarkup}${mapEffectLayerMarkup}<g class="hunter-route-layer" data-path="${path.join(",")}">${route}</g><g class="map-nodes">${nodeMarkup}</g>${sealOverlayMarkup}<g class="map-frozen-overlay">${frozenOverlayMarkup}</g>${blackSnakeFireballs}<g class="map-node-labels">${nodeLabelMarkup}</g><g class="map-effects">${summonMarkup}${mainStones}</g>${summonerRevealMarkup(map)}<g class="debug-markers">${markerMarkup}</g><g class="hunter-preview-layer">${hunterPreviewMarkup(map)}</g>${threadControlMarkup()}${sideMarkup.board}${terminalWaveOverlayMarkup(map)}<g class="actor-layer">${playerMarkup}${(!isSPursuit || state.hunterPreparation) && showPreparationHunter ? ((state.hunter || showPreparationToken || showOffNodeHunter) ? hunterMarkup : "") : ""}${showPreparationHunter ? extraHunterMarkup : ""}</g>${sideMarkup.actors}<g class="s-pursuit-layer" aria-label="侵入式调用追逐图层">${isSPursuit && state.sPursuit ? hunterMarkup : ""}</g>`;
+  if (state.activeHunterId === "lorentz") {
+    svg.querySelector(".actor-layer")?.insertAdjacentHTML("beforebegin", lorentzLaserLayerMarkup(pursuitMap));
+  }
+  const bolivarStrike = bolivarSeal || state.mapEffects.find((effect) => effect?.effect === "bolivar-warning");
+  if (bolivarStrike) {
+    const strike = bolivarStrikeMarkup(bolivarStrike, sideLayout ? pursuitMap : map, sideLayout || mapGridLayout(map));
+    svg.querySelector(".actor-layer")?.insertAdjacentHTML("beforebegin", strike);
+  }
+  if (diceRollStarted) animateDiceRollBadge(state.hunterMemory.diceNextSteps);
   woodsplitAfterimages.mount(svg, woodsplitAfterimageMapKey());
   svg.insertAdjacentHTML("beforeend", '<g class="a3-artillery-center-layer" aria-hidden="true"></g>');
   const primaryHunterToken = svg.querySelector('.actor-layer [data-hunter-unit="primary"]');
@@ -4730,7 +5958,7 @@ function drawMap() {
     if (state.hunterPreparation && !unitPosition(token.dataset.hunterUnit) && !(state.activeHunterId === "s" && state.hunterMemory.sPlacementPoint)) token.setAttribute("display", "none");
   });
   svg.dataset.lcbStaticRenderKey = renderKey;
-  const viewport = prepareMapViewport(viewportWidth);
+  prepareMapViewport();
   updateA2RangeLayer(map, oldA2RangeLayer);
   syncMapVideoLayer(".a3-artillery-center-layer", a3ArtilleryCenterMarkup(map), oldA3CenterLayer);
   syncHunterStagingScale();
@@ -4738,9 +5966,6 @@ function drawMap() {
   if (oldSPursuitVideo && nextSPursuitVideo) nextSPursuitVideo.parentElement.replaceWith(oldSPursuitVideo.parentElement);
   else if (oldSPursuitVideo) disposeVideoElement(oldSPursuitVideo);
   syncSPursuitAnimation();
-  const nextB6BodyVideo = svg.querySelector(".b6-body-video");
-  if (oldB6BodyVideo && nextB6BodyVideo && oldB6BodyVideo.getAttribute("src") === nextB6BodyVideo.getAttribute("src")) nextB6BodyVideo.replaceWith(oldB6BodyVideo);
-  else if (oldB6BodyVideo) disposeVideoElement(oldB6BodyVideo);
   restoreOperatorLayer(oldOperatorLayer);
   const nextHunterVideos = [...svg.querySelectorAll(".hunter-video")]
     .filter((video) => !video.classList.contains("hunter-video-next"));
@@ -4775,7 +6000,7 @@ function drawMap() {
   });
   frozenNodePlayer.sync();
   svg.querySelectorAll(".hunter-preview-video").forEach((video) => { video.playbackRate = hunterPlaybackRateForUnit(video.dataset.previewUnit || "primary"); });
-  updateThreadControlLine(); updateReadout(); updateUndoControl(); updateSPursuitControls(); updateHunterArtifactControls(); updateC4ItemDemandControls(); updateFangItemDemandControls(); updateSPursuitLabel(); startSPursuit();
+  updateThreadControlLine(); updateSPursuitLine(); updateReadout(); updateUndoControl(); updateSPursuitControls(); updateHunterArtifactControls(); updateC4ItemDemandControls(); updateFangItemDemandControls(); updateSPursuitLabel(); startSPursuit();
   startZubaSkill();
   // Paint the smoke after the actors and map overlays.
   svg.insertAdjacentHTML("beforeend", kingdomMarkup(map, kingdomNodes));
@@ -4793,7 +6018,7 @@ function c2PreviewTurns(assumedPlayer, map = currentConstruction()) {
 }
 function previewHunterDestination(assumedPlayer) {
   if (state.activeHunterId === "corpse") return null;
-  const map = currentConstruction();
+  const map = hunterTurnMap();
   const c2Turns = c2PreviewTurns(assumedPlayer, map);
   if (state.activeHunterId === "c2") {
     if (c2Turns < 1) return state.hunter;
@@ -4822,13 +6047,15 @@ function previewHunterDestination(assumedPlayer) {
   commands.forEach((command) => {
     if (command.type !== "move" || !command.to || (command.from && command.from !== position)) return;
     const portalTransition = twistedLinkBetween(position, command.to); position = command.to;
-    if (!portalTransition) position = twistedDestination(position) || position;
+    if (!command.artifactId && !portalTransition) position = twistedDestination(position) || position;
   });
   return position;
 }
 function previewHunterPlan(assumedPlayer) {
   if (state.activeHunterId === "corpse") return [];
-  const map = state.activeHunterId === "proto" ? hunterTurnMap() : currentConstruction();
+  const mirror = state.activeHunterId === "death-will";
+  const tongue = state.activeHunterId === "b9";
+  const map = hunterTurnMap();
   // A-4 stones are placed only after an actual player move. Never show a
   // hypothetical drop while the player is hovering a destination.
   if (state.activeHunterId === "a4") return [];
@@ -4841,29 +6068,31 @@ function previewHunterPlan(assumedPlayer) {
   const paths = new Map(units.map((unit) => [unit.unitId, [unit.position]]));
   const hunter = createHunter(state.activeHunterId, state.hunter); hunter.steps = state.hunterSteps;
   const memory = JSON.parse(JSON.stringify(state.hunterMemory || {}));
-  // B-2's marker is re-rolled for every visual blink. Do not call beginTurn
-  // here: that would advance the hunter's logical turn while merely hovering.
-  const diceBudget = state.activeHunterId === "dice" && typeof hunter.rollMoveDistance === "function"
-    ? hunter.rollMoveDistance()
-    : null;
+  const playerStart = pursuitPlayer();
+  const playerLanding = state.playerItemUse ? assumedPlayer : twistedDestination(assumedPlayer) || assumedPlayer;
   const context = buildHunterContext(map, hunter, assumedPlayer, {
     memory,
     units,
-    playerMoved: false,
-    playerPath: [],
-    ...(diceBudget !== null ? { moveBudget: diceBudget } : {})
+    playerMoved: mirror || (tongue && (playerLanding !== playerStart || Boolean(twistedDestination(assumedPlayer)))),
+    playerPath: mirror ? [playerStart, playerLanding] : [],
   });
-  if (diceBudget === null) context.moveBudget = hunter.beginTurn();
-  context.turn = diceBudget === null ? hunter.steps : state.hunterSteps + 1;
+  context.moveBudget = hunter.beginTurn(state.activeHunterId === "dice" ? memory.diceNextSteps ?? 0 : undefined);
+  context.turn = hunter.steps;
   context.hunter = state.hunter;
+  if (mirror) context.primaryStunned = Boolean(hunterCounterStun("primary"));
+  if (tongue) {
+    context.threadPath = tongueTurnRoute(playerStart, map);
+    context.skipMovement = Boolean(hunterCounterStun("primary"));
+  }
+  const lure = state.activeHunterId === "b3" ? state.countermeasures.instinctTarget?.nodeId : b6LureTarget(map);
+  const movementContext = lure ? { ...context, ...hunterTargetContext(map, hunter.position, lure) } : context;
   const commands = state.activeHunterId === "lorentz"
     ? [...hunter.move(context), ...hunter.attack(context)]
-    : [...hunter.attack(context), ...hunter.move(context)];
+    : [...hunter.attack(context), ...hunter.move(movementContext, context)];
   const randomMoveUnits = new Set(commands
     .filter((command) => command.type === "move" && (/random/i.test(String(command.mode || "")) || command.random === true))
     .map((command) => command.unitId || command.actor || "primary"));
-  // Zero-step dice rolls and unusable random parts still need the next draw.
-  if (state.activeHunterId === "dice" || (state.activeHunterId === "beast" && !context.mimicArtifact)) randomMoveUnits.add("primary");
+  if (state.activeHunterId === "beast" && (!memory.beastNextArtifact || beastDrawInProgress())) randomMoveUnits.add("primary");
   commands.forEach((command) => {
     const unitId = command.unitId || command.actor || "primary";
     if (command.type === "spawn") {
@@ -4875,20 +6104,21 @@ function previewHunterPlan(assumedPlayer) {
     const from = positions.get(unitId); if (!from || (command.from && command.from !== from)) return;
     let next = command.to;
     const portalTransition = twistedLinkBetween(from, command.to);
-    if (!portalTransition && twistedDestination(next)) next = twistedDestination(next);
+    if (command.mode !== "center-symmetry" && !command.artifactId && !portalTransition && twistedDestination(next)) next = twistedDestination(next);
     positions.set(unitId, next);
     if (!paths.has(unitId)) paths.set(unitId, [from]);
     paths.get(unitId).push(next);
   });
   return [...positions.entries()].map(([unitId, nodeId]) => ({ unitId, nodeId, path: paths.get(unitId) || [nodeId], random: randomMoveUnits.has(unitId) }));
 }
-function hoverPreviewKey(assumedPlayer) { return JSON.stringify({ constructionId: state.constructionId, assumedPlayer, hunter: state.hunter, hunterUnits: state.hunterUnits, hunterSteps: state.hunterSteps, c2PlayerSteps: state.c2PlayerSteps, pendingHunterAdvances: state.pendingHunterAdvances, hunterId: state.activeHunterId, mimicArtifact: state.mimicArtifact, twistedLinks: state.twistedLinks, mapEffects: state.mapEffects }); }
+function hoverPreviewKey(assumedPlayer) { return JSON.stringify({ constructionId: state.constructionId, assumedPlayer, player: pursuitPlayer(), lure: state.countermeasures.instinctTarget?.nodeId, hunter: state.hunter, hunterUnits: state.hunterUnits, hunterSteps: state.hunterSteps, diceRoll: visibleDiceRoll(), c2PlayerSteps: state.c2PlayerSteps, pendingHunterAdvances: state.pendingHunterAdvances, hunterId: state.activeHunterId, mimicArtifact: state.mimicArtifact, twistedLinks: state.twistedLinks, mapEffects: state.mapEffects }); }
 function stopHunterPreviewBlink() {
   window.clearInterval(state.hoverPreviewBlinkTimer);
   state.hoverPreviewBlinkTimer = null;
   state.hoverPreviewAssumedPlayer = null;
 }
 function scheduleHunterPreview(assumedPlayer) {
+  if (fullyManualControl() || beastDrawInProgress()) return;
   if (state.activeHunterId === "corpse") { clearCorpsePreview(); return; }
   if (!state.showHoverHunterPath || state.hunterPreparation || state.moving || state.hunterAnimating) { clearHunterPreview(); return; }
   const playerMovement = playerKingdomMovement();
@@ -4921,7 +6151,7 @@ function scheduleHunterPreview(assumedPlayer) {
       const path = primaryPreview?.path || [];
       const node = primaryPreview?.nodeId || state.hunter;
       const hasRandomMove = previewUnits.some((unit) => unit.random);
-      if (state.activeHunterId !== "dice" && !hasRandomMove) state.hoverPreviewCache = { key, path, node, units: previewUnits, computedAt: Date.now() };
+      if (!hasRandomMove) state.hoverPreviewCache = { key, path, node, units: previewUnits, computedAt: Date.now() };
       else state.hoverPreviewCache = null;
       state.hoverPreviewPath = path;
       state.hoverPreviewNode = node;
@@ -4930,26 +6160,42 @@ function scheduleHunterPreview(assumedPlayer) {
       return hasRandomMove;
     };
     const randomPreview = refresh();
-    if (state.hoverPreviewAssumedPlayer === assumedPlayer && (state.activeHunterId === "dice" || randomPreview)) {
+    if (state.hoverPreviewAssumedPlayer === assumedPlayer && randomPreview) {
       state.hoverPreviewBlinkTimer = window.setInterval(refresh, HOVER_PREVIEW_RANDOM_MS);
     }
   }, HOVER_PREVIEW_DELAY_MS);
 }
 function clearHunterPreview() { window.clearTimeout(state.hoverTimer); stopHunterPreviewBlink(); state.hoverPreviewNode = null; state.hoverPreviewPath = []; state.hoverPreviewUnits = []; renderHunterPreviewLayers(); }
+function placePreparationPlayer(nodeId, layer = "main") {
+  if (!state.hunterPreparation || mapActionInProgress() || state.pendingArtifactChoice) return false;
+  const map = layer === "treehole" ? currentTreeholeConstruction() : layer === "ember" ? currentSideConstruction() : currentConstruction();
+  if (!nodeMap(map).has(nodeId)) return false;
+  const runtime = layer === "treehole" ? treeholeRuntime(map) : layer === "ember" ? sideRuntime(map) : state;
+  const followsPlayer = layer === "main" && state.activeHunterId === "c5" && Boolean(state.hunter);
+  if ((!followsPlayer && state.hunter === nodeId) || (layer === "ember" && runtime.hunter === nodeId)
+    || state.hunterUnits.some((unit) => unit.alive !== false && unit.position === nodeId)) {
+    setDebugStatus("这里已有追猎者，请选择其他节点放置玩家。");
+    return false;
+  }
+  runtime.player = nodeId;
+  if (followsPlayer) state.hunter = nodeId;
+  state.preparationSelectedUnitId = null;
+  state.hoverPreviewCache = null;
+  svg.dataset.lcbStaticRenderKey = "";
+  if (state.activeMapLayer === layer) drawMap();
+  else setMapLayer(layer, { transition: false });
+  return true;
+}
 function dispatchNodeInteraction(nodeId) {
   if (state.pendingArtifactChoice) return false;
   if (counterPlacementClick(nodeId)) return true;
   if (state.hunterPreparation && state.preparationSelectedUnitId) {
     return placeHunterAtNode(nodeId, { keepPreparation: true, unitId: state.preparationSelectedUnitId });
   }
-  const crossLayerPlayerStart = state.activeMapLayer === "ember"
-    ? (() => {
-      const map = currentSideConstruction(); const runtime = sideRuntime(map);
-      const node = map?.nodes.find((candidate) => candidate.id === runtime?.player);
-      return node ? { ...sideNodePoint(node, map), nodeId: node.id } : null;
-    })()
-    : null;
-  if (state.activeMapLayer !== "main") setMapLayer("main", { transition: false });
+  if (fullyManualControl() && !state.hunterPreparation && !state.hunterPlacementMode
+    && !state.areaSelectMode && !state.dragType && !state.twistMode) return false;
+  if (state.activeMapLayer === "ember" && mimicMovePending()) return moveManualHunterToNode(nodeId);
+  if (!state.hunterPreparation && state.activeMapLayer === "treehole") setMapLayer("main", { transition: false });
   if (state.hunterPlacementMode) return placeHunterAtNode(nodeId);
   if (state.hunterMoveMode) return moveHunterDirect(nodeId, state.hunterMoveUnitId, { consumeManualTurn: true });
   if (state.areaSelectMode) return executeMapCommand(`area set ${nodeId}`, { echo: false });
@@ -4961,15 +6207,14 @@ function dispatchNodeInteraction(nodeId) {
     return false;
   }
   if (state.twistMode) return executeMapCommand(`marker endpoint ${nodeId}`, { echo: false });
-  if (state.hunterPreparation) { setDebugStatus("准备阶段只能拖动或自动分布追猎者；点击正式开始后才能移动玩家。 "); return false; }
-  if (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter") {
+  if (state.hunterPreparation) return placePreparationPlayer(nodeId);
+  if (mimicMovePending() || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")) {
     return moveManualHunterToNode(nodeId);
   }
-  state.pendingCrossLayerPlayerStart = crossLayerPlayerStart;
-  try { return executeMapCommand(`player move ${nodeId}`, { echo: false }); }
-  finally { state.pendingCrossLayerPlayerStart = null; }
+  return executeMapCommand(`player move ${nodeId}`, { echo: false });
 }
 function dispatchMapNodeInteraction({ node, treeholeNode, sideNode }) {
+  if (state.pendingArtifactChoice) return false;
   if (state.debugMode && state.nodeTypeSelection) {
     const type = state.nodeTypeSelection;
     state.nodeTypeSelection = null;
@@ -4978,14 +6223,15 @@ function dispatchMapNodeInteraction({ node, treeholeNode, sideNode }) {
   }
   if (node) return dispatchNodeInteraction(node);
   if (counterPlacementClick(treeholeNode || sideNode)) return true;
+  if (state.hunterPreparation) return placePreparationPlayer(treeholeNode || sideNode, treeholeNode ? "treehole" : "ember");
+  if (fullyManualControl()) return false;
   if (sideNode) {
+    if (mimicMovePending()) return moveManualHunterToNode(sideNode);
     if (state.activeHunterId === "b5" && state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter") {
       return moveManualHunterToNode(sideNode);
     }
-    return moveSidePlayer(sideNode);
-  }
-  if (state.hunterMoveMode || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")) {
-    return moveManualHunterToNode(treeholeNode);
+    if (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter") return moveManualHunterToNode(sideNode);
+    return movePlayer(sideNode);
   }
   return moveTreeholePlayer(treeholeNode);
 }
@@ -5011,23 +6257,26 @@ function requestHunterPlacement(hunterId = state.activeHunterId, reason = "spawn
   drawMap();
   return true;
 }
-function manualHunterReachableNodes(unit, map = state.activeMapLayer === "treehole" ? hunterTurnMap() : currentConstruction()) {
+function manualHunterReachableNodes(unit, map = hunterTurnMap()) {
   const start = unit?.position;
-  if (!start || !nodeMap(map).has(start)) return [];
+  const current = nodeMap(map).get(start);
+  if (!current) return [];
   const profileId = unit.hunterId || state.activeHunterId;
   if (profileId === "corpse") return [];
-  if (state.selectedHunterArtifact) return artifactMoveCandidates({ nodes: map.nodes, position: start, artifact: state.selectedHunterArtifact, memory: state.hunterMemory }).map((node) => node.id);
+  const artifactId = selectedHunterMovementArtifact();
+  if (artifactId === "m07") return [];
+  if (artifactId && artifactId !== BEAST_FOOT) return artifactMoveCandidates({ nodes: map.nodes, position: start, artifact: artifactId, memory: state.hunterMemory }).map((node) => node.id);
   const profile = createHunter(profileId, start);
   profile.steps = state.hunterSteps;
-  const budget = profileId === "b3" && state.hunterMemory.kingdomNodes?.includes(state.player)
-    ? 6 : profile.beginTurn();
-  if ((profileId === "jet" && profile.steps > 0 && profile.steps % 3 === 0) || profileId === "b5") {
-    return map.nodes.filter((node) => node.id !== start && node.disabled !== true && node.blocked !== true).map((node) => node.id);
+  const budget = profileId === "b3" && state.hunterMemory.kingdomNodes?.includes(pursuitPlayer())
+    ? 6 : profile.beginTurn(profileId === "dice" ? state.hunterMemory.diceNextSteps ?? 0 : undefined);
+  if (profileId === "b5") {
+    return map.nodes.filter((node) => node.mapLayer === current.mapLayer
+      && node.id !== start && node.disabled !== true && node.blocked !== true).map((node) => node.id);
   }
   if (profileId === "knight") {
-    const current = nodeMap(map).get(start);
     return map.nodes.filter((node) => {
-      if (!current || node.id === start || node.disabled === true || node.blocked === true) return false;
+      if (node.id === start || node.mapLayer !== current.mapLayer || node.disabled === true || node.blocked === true) return false;
       const rowDelta = Math.abs(Number(node.row ?? 0) - Number(current.row ?? 0));
       const columnDelta = Math.abs(Number(node.column ?? 0) - Number(current.column ?? 0));
       return (rowDelta === 1 && columnDelta === 2) || (rowDelta === 2 && columnDelta === 1);
@@ -5055,19 +6304,26 @@ function manualHunterReachableNodes(unit, map = state.activeMapLayer === "treeho
   }
   return [...distances.keys()].filter((id) => id !== start);
 }
+function selectedHunterMovementArtifact() {
+  const stolen = state.hunterMemory.fangArtifact;
+  if (state.activeHunterId === "fang" && stolen?.id === "m07" && stolen.remainingUses > 0) return stolen.id;
+  if (state.activeHunterId === "jet" && (state.hunterSteps + 1) % 3 === 0) return "m08";
+  return state.activeHunterId === "beast" ? state.hunterMemory.beastNextArtifact : state.selectedHunterArtifact;
+}
 function beginManualHunterMoveSelection(unitId = "") {
   if (state.hunterControlMode !== "manual" && !mimicMovePending()) { setDebugStatus("请先切换为手动控制，再选择追猎者移动目标。 "); return false; }
   if (state.manualHunterTurn !== "hunter") { setDebugStatus("当前轮到玩家移动；完成一次玩家行动后才能手动移动追猎者。 "); return false; }
   if (state.moving || state.hunterAnimating || state.pendingHunterAdvances > 0) { setDebugStatus("当前动画仍在结算，完成后再选择追猎者目标。 "); return false; }
   if (state.pendingArtifactChoice) return false;
   if (requestHunterArtifactForAction({ selectingTarget: true })) return false;
+  if (selectedHunterMovementArtifact() === "m07") return automateManualHunterMove();
   const movableUnits = hunterUnitsSnapshot().filter((unit) => unit.hunterId !== "a4-pawn");
   const selected = movableUnits.find((unit) => unit.unitId === unitId)
     || movableUnits.find((unit) => unit.unitId === "primary")
     || movableUnits[0];
   if (!selected) { setDebugStatus("当前没有可手动移动的追猎者单位。 "); return false; }
   state.hunterMoveUnitId = selected.unitId;
-  state.hunterMoveReachable = manualHunterReachableNodes(selected, state.activeMapLayer === "treehole" ? hunterTurnMap() : currentConstruction());
+  state.hunterMoveReachable = manualHunterReachableNodes(selected);
   state.hunterMoveMode = true;
   state.hoverPreviewCache = null;
   setDebugStatus(`轮到追猎者移动：高亮节点是本回合可到达范围（${state.hunterMoveReachable.length} 个）；点击目标沿路移动，按 Esc 取消。`);
@@ -5117,7 +6373,7 @@ function placeHunterAtNode(nodeId, { keepPreparation = false, automatic = false,
   if (state.floor === 1) return false;
   if (state.activeHunterId === "s") return placeFreeHunterAtPoint(nodePoint(nodeMap().get(nodeId)));
   if (hunterCanStartWithoutPrimary()) return false;
-  if (state.activeHunterId === "b6" && !state.hunterMemory.enraged) { setDebugStatus("伊莎玛拉本体从地图右上角入场，无需部署节点。 "); return false; }
+  if (state.activeHunterId === "b6" && !state.hunterMemory.enraged) { setDebugStatus("伊莎玛拉本体从地图左上角入场，无需部署节点。 "); return false; }
   const map = currentConstruction();
   if ((!state.hunterPlacementMode && !state.hunterPreparation) || !nodeMap(map).has(nodeId)) return false;
   const hunterId = state.hunterPlacementHunterId || state.activeHunterId;
@@ -5165,10 +6421,11 @@ function placeHunterAtNode(nodeId, { keepPreparation = false, automatic = false,
   drawMap();
   return true;
 }
-function placeFreeHunterAtPoint(point) {
+function placeFreeHunterAtPoint(point, { automatic = false } = {}) {
   if (state.activeHunterId !== "s" || !state.hunterPreparation || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
-  const bounds = svg.viewBox.baseVal;
-  state.hunterMemory.sPlacementPoint = { x: Math.max(0, Math.min(bounds.width, point.x)), y: Math.max(0, Math.min(bounds.height, point.y)) };
+  state.hunterMemory.sAutoPlacement = automatic;
+  state.hunterMemory.sPlacementPoint = automatic ? point
+    : { x: Math.max(0, Math.min(MAP_VIEWBOX_WIDTH, point.x)), y: Math.max(0, Math.min(MAP_VIEWBOX_HEIGHT, point.y)) };
   state.hunter = null;
   state.preparationSelectedUnitId = null;
   state.hunterRenderPoint = null;
@@ -5182,6 +6439,7 @@ function returnHunterToStagingTray(unitId) {
     state.hunter = null;
     state.hunterRenderPoint = null;
     delete state.hunterMemory.sPlacementPoint;
+    delete state.hunterMemory.sAutoPlacement;
   } else {
     const unit = state.hunterUnits.find((candidate) => candidate.unitId === unitId && candidate.alive !== false);
     if (!unit?.position) return false;
@@ -5239,11 +6497,203 @@ function mapPointFromPointer(event) {
     y: viewBox.y + (event.clientY - rect.top - letterboxY) / scale,
   };
 }
-function nearestMapNodeAtPoint(point) {
+function nearestMapNodeAtPoint(point, map = currentConstruction(), pointForNode = nodePoint) {
   if (!point) return null;
-  const map = currentConstruction();
-  return map.nodes.map((node) => ({ node, point: nodePoint(node, map) }))
+  return map.nodes.map((node) => ({ node, point: pointForNode(node, map) }))
     .sort((a, b) => ((a.point.x - point.x) ** 2 + (a.point.y - point.y) ** 2) - ((b.point.x - point.x) ** 2 + (b.point.y - point.y) ** 2))[0]?.node.id || null;
+}
+function bindPreparationPlayerDrag() {
+  let drag = null;
+  let suppressClick = false;
+  const tokenSelector = "[data-player-token], .side-player-token, .treehole-player-token";
+  const currentMap = () => state.activeMapLayer === "treehole" ? currentTreeholeConstruction()
+    : state.activeMapLayer === "ember" ? currentSideConstruction() : currentConstruction();
+  const canFinish = () => state.hunterPreparation && drag.layer === state.activeMapLayer && drag.map === currentMap();
+  const clear = () => {
+    if (drag.moved) drag.token.setAttribute("transform", "translate(0 0)");
+    svg.classList.remove("is-dragging-preparation-player");
+    drag = null;
+  };
+  svg.addEventListener("pointerdown", (event) => {
+    if (drag) return;
+    suppressClick = false;
+    const hit = event.target.closest?.('[data-prep-player="true"]');
+    if (!hit || event.button !== 0 || !event.isPrimary || !state.hunterPreparation || mapActionInProgress()) return;
+    const origin = mapPointFromPointer(event);
+    const token = hit.closest(tokenSelector);
+    if (!origin || !token) return;
+    drag = {
+      pointerId: event.pointerId, layer: state.activeMapLayer, map: currentMap(), token,
+      origin, ground: { x: Number(hit.getAttribute("cx")), y: Number(hit.dataset.operatorGroundY) },
+      clientX: event.clientX, clientY: event.clientY, moved: false,
+    };
+    svg.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.pointerId || !canFinish()) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 5) return;
+    const point = mapPointFromPointer(event);
+    if (!point) return;
+    drag.moved = true;
+    svg.classList.add("is-dragging-preparation-player");
+    drag.token = svg.querySelector(tokenSelector) || drag.token;
+    drag.token.setAttribute("transform", `translate(${point.x - drag.origin.x} ${point.y - drag.origin.y})`);
+  });
+  svg.addEventListener("pointerup", (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const { moved, layer, map, ground, origin } = drag;
+    const valid = canFinish();
+    clear();
+    suppressClick = true;
+    if (!valid || !pointerInRect(event, mapViewport.getBoundingClientRect())) return;
+    if (!moved) {
+      executeMapCommand("operator interact", { echo: false });
+      return;
+    }
+    const point = mapPointFromPointer(event);
+    if (!point) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-node], [data-side-node], [data-treehole-node]");
+    const directNode = svg.contains(target) && (layer === "treehole" ? target.dataset.treeholeNode
+      : layer === "ember" ? target.dataset.sideNode : target.dataset.node);
+    const groundPoint = { x: ground.x + point.x - origin.x, y: ground.y + point.y - origin.y };
+    const pointForNode = layer === "treehole" ? treeholeNodePoint : layer === "ember" ? sideNodePoint : nodePoint;
+    const nodeId = directNode || nearestMapNodeAtPoint(groundPoint, map, pointForNode);
+    placePreparationPlayer(nodeId, layer);
+  });
+  const cancel = (event) => { if (event.pointerId === drag?.pointerId) clear(); };
+  svg.addEventListener("pointercancel", cancel);
+  svg.addEventListener("lostpointercapture", cancel);
+  svg.addEventListener("click", (event) => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.stopImmediatePropagation();
+  }, { capture: true });
+}
+function placeManualActor(unitId, target) {
+  const layer = target.dataset.sideNode ? "ember" : target.dataset.treeholeNode ? "treehole" : "main";
+  const nodeId = target.dataset.sideNode || target.dataset.treeholeNode || target.dataset.node;
+  const map = layer === "ember" ? currentSideConstruction() : layer === "treehole" ? currentTreeholeConstruction() : currentConstruction();
+  const node = nodeMap(map).get(nodeId);
+  if (!node || (layer === "ember" && !state.sideVisible)) return;
+  if (!unitId && skipPlayerMineStun()) return;
+
+  const runtime = layer === "ember" ? sideRuntime(map) : layer === "treehole" ? treeholeRuntime(map) : state;
+  const dog = unitId === "ember-dog";
+  const freeHunter = unitId === "primary" && state.activeHunterId === "s";
+  const point = layer === "ember" ? sideNodePoint(node, map)
+    : layer === "treehole" ? treeholeNodePoint(node, map) : nodePoint(node, map);
+  if (dog && layer !== "ember") return;
+  if (unitId) {
+    if (!freeHunter && hunterCounterStun(unitId)) {
+      setDebugStatus("该追猎者处于眩晕中，无法拖动。");
+      return;
+    }
+    const current = dog ? runtime.hunter : unitPosition(unitId);
+    if (freeHunter ? !state.sPursuit || pointDistance(state.sPursuit.position, point) < .01
+      : (!current && !(unitId === "primary" && state.activeHunterId === "lorentz")) || current === nodeId) return;
+  } else if (state.activeMapLayer === layer && runtime.player === nodeId) return;
+
+  const from = unitId ? (dog ? runtime.hunter : unitPosition(unitId)) : runtime.player;
+  const mine = unitId && !freeHunter && from && from !== nodeId
+    ? mineOnHunterSegment(from, nodeId, map)
+    : null;
+  const destination = mine?.node.id || nodeId;
+  recordUndo();
+  if (freeHunter) {
+    state.sPursuit.position = point;
+    state.sPursuit.lastFrameAt = 0;
+  } else if (dog) {
+    runtime.hunter = destination;
+  } else if (unitId) {
+    setUnitPosition(unitId, destination);
+  } else {
+    if (layer === "treehole" && state.activeMapLayer === "main") {
+      runtime.entryBridge = { mainNodeId: state.player, sideNodeId: nodeId };
+    }
+    runtime.player = nodeId;
+    state.lastPlayerPath = [nodeId];
+    state.playerMoved = true;
+    beginCounterPlayerRound();
+    state.ap = Math.max(0, state.ap - 1);
+    triggerPlayerLandingMine(destination);
+  }
+  if (unitId && mine) detonateCounterMine(mine, unitId);
+  if (unitId && unitId !== "ember-dog" && unitId === "primary") state.hunterSteps += 1;
+  if (unitId && !dog && !freeHunter && !mine) {
+    const contact = deathWillProtoAttack();
+    if (contact) applyHunterCommand(contact, map);
+    else {
+      const hunterId = state.hunterUnits.find((unit) => unit.unitId === unitId)?.hunterId || state.activeHunterId;
+      const hunter = createHunter(hunterId, destination);
+      hunter.attack(buildHunterContext(map, hunter, pursuitPlayer())).forEach((command) => applyHunterCommand(command, map));
+    }
+  }
+  if (!unitId && hunterUnitsSnapshot().some((unit) => unit.position === destination)
+    && triggerPursuit("manual-contact")) addLog("完全手动模式：玩家拖动到追猎者所在节点，触发追猎。", "danger");
+  svg.dataset.lcbStaticRenderKey = "";
+  if (!unitId && state.activeMapLayer !== layer) setMapLayer(layer, { transition: false });
+  else drawMap();
+}
+
+function bindManualActorDrag() {
+  let drag = null;
+  const canDrag = () => fullyManualControl() && !state.hunterPreparation && !mapActionInProgress();
+  const nodeUnderPointer = (event) => {
+    const node = document.elementsFromPoint(event.clientX, event.clientY)
+      .map((element) => element.closest("[data-node], [data-side-node], [data-treehole-node]"))
+      .find((element) => element && svg.contains(element));
+    return drag.unitId === "ember-dog" && !node?.dataset.sideNode ? null : node;
+  };
+  const clear = () => {
+    const { token, transform, pointerId } = drag;
+    drag = null;
+    if (transform !== null) token.setAttribute("transform", transform);
+    else token.removeAttribute("transform");
+    svg.classList.remove("is-dragging-manual-actor");
+    if (svg.hasPointerCapture(pointerId)) svg.releasePointerCapture(pointerId);
+  };
+  svg.addEventListener("pointerdown", (event) => {
+    if (drag || event.button !== 0 || !event.isPrimary || !canDrag()) return;
+    const hit = event.target.closest?.("[data-actor-context]");
+    const token = hit?.closest("[data-player-token], [data-side-player], [data-hunter-unit]");
+    const start = token && mapPointFromPointer(event);
+    if (!start) return;
+    drag = {
+      token, unitId: token.dataset.hunterUnit, pointerId: event.pointerId, start,
+      transform: token.getAttribute("transform"), moved: false,
+      baseTransform: token.transform?.baseVal?.consolidate?.()?.matrix || { e: 0, f: 0 },
+      clientX: event.clientX, clientY: event.clientY,
+    };
+    svg.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    if (!canDrag() || !svg.contains(drag.token)) { clear(); return; }
+    if (!drag.moved && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 5) return;
+    const point = mapPointFromPointer(event);
+    if (!point) return;
+    drag.moved = true;
+    svg.classList.add("is-dragging-manual-actor");
+    drag.token.setAttribute("transform", `translate(${drag.baseTransform.e + point.x - drag.start.x} ${drag.baseTransform.f + point.y - drag.start.y})`);
+  });
+  svg.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    const { unitId, token, moved } = drag;
+    const target = moved && canDrag() && svg.contains(token) ? nodeUnderPointer(event) : null;
+    clear();
+    if (target) placeManualActor(unitId, target);
+  });
+  const cancel = (event) => { if (event.pointerId === drag?.pointerId) clear(); };
+  svg.addEventListener("pointercancel", cancel);
+  svg.addEventListener("lostpointercapture", cancel);
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !drag) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    clear();
+  }, { capture: true });
 }
 function addMarker(nodeId, type, generated = false) {
   const map = currentConstruction();
@@ -5357,32 +6807,50 @@ function twistedDestination(nodeId) {
   const link = state.twistedLinks.find(([a, b]) => a === nodeId || b === nodeId);
   return link ? (link[0] === nodeId ? link[1] : link[0]) : null;
 }
+function hunterTargetContext(map, position, player) {
+  const pathToPlayer = (from, includeTwisted = true) => hunterPathTowardTarget(from, player, map, includeTwisted);
+  return {
+    player,
+    approachPlayer: pathToPlayer,
+    path: pathToPlayer(position),
+    pathToPlayer,
+    lineDistances: Object.fromEntries(hunterDistances(player, map)),
+  };
+}
+function a4CellsForMap(map) {
+  if (!map?.mainMap) return a4BoardCells(map);
+  const sideNode = map.nodes.find((node) => node.mapLayer === "ember");
+  const sideMap = currentSideConstruction();
+  const rowOffset = sideNode ? Number(sideNode.row) - Number(sideNode.localRow) : 0;
+  const columnOffset = sideNode ? Number(sideNode.column) - Number(sideNode.localColumn) : Number(map.mainMap.columns) + 1;
+  return [
+    ...a4BoardCells(map.mainMap),
+    ...(sideMap ? a4BoardCells(sideMap, { layer: "ember", rowOffset, columnOffset }) : []),
+  ];
+}
 function buildHunterContext(map, hunter, player = state.player, overrides = {}) {
   const nodes = map.nodes.map((node) => ({ ...node }));
   const edges = map.edges.map(([from, to]) => [from, to]);
   const renderPoints = Object.fromEntries(nodes.map((node) => [node.id, nodePoint(node, map)]));
-  const playerNode = map.mainMap ? nodeMap(map).get(player) : null;
-  const approachPlayer = playerNode ? (from, includeTwisted = true) => {
-    const origin = nodeMap(map).get(from);
-    if (!origin?.mapLayer || origin.mapLayer === playerNode.mapLayer) return [];
-    const distances = includeTwisted ? hunterDistances(from, map)
-      : new Map(nodes.map((node) => [node.id, shortestPath(from, node.id, map)]).filter(([, path]) => path.length)
-        .map(([id, path]) => [id, path.length - 1]));
-    const target = closestReachableNode(nodes, playerNode, distances, origin.mapLayer);
-    return shortestPath(from, target, map, includeTwisted);
-  } : null;
-  const path = hunterPath(hunter.position, player, map);
+  const memory = overrides.memory || state.hunterMemory;
+  const hazardRows = Number(map.mainMap?.rows ?? map.rows);
   return {
     turn: state.hunterSteps + 1,
     floor: map.floor,
-    player,
+    hazardColumns: Number(map.columns) - Number(Boolean(map.mainMap)),
+    hazardRows,
+    hazardRowOffset: (Number(map.rows) - hazardRows) / 2,
+    ...hunterTargetContext(map, hunter.position, player),
     hunter: hunter.position,
     ap: state.ap,
     apMax: state.apMax || 8,
-    memory: overrides.memory || state.hunterMemory,
+    memory,
     units: overrides.units || hunterUnitsSnapshot(),
     playerMoved: overrides.playerMoved ?? state.playerMoved,
     playerPath: [...(overrides.playerPath || state.lastPlayerPath)],
+    playerMovementNodes: state.activeHunterId === "death-will" && state.activeMapLayer === "treehole"
+      ? currentTreeholeConstruction()?.nodes
+      : undefined,
     playerItemUse: overrides.playerItemUse ?? state.playerItemUse,
     mimicArtifact: overrides.mimicArtifact ?? state.mimicArtifact,
     artifactWeights: DEFAULT_BEAST_ARTIFACT_WEIGHTS,
@@ -5394,18 +6862,13 @@ function buildHunterContext(map, hunter, player = state.player, overrides = {}) 
       return Object.values(animations).some((asset) => /^(?:4|5)[\\/]/.test(String(asset.sourceAsset || "")));
     }),
     nodes,
-    approachPlayer,
+    ...(hunter.id === "a4" ? { a4Cells: a4CellsForMap(map) } : {}),
     renderPoints,
+    lorentzCenter: hunter.id === "lorentz" ? lorentzLaserCenter(map, hunter.position, memory) : null,
     edges,
     twistedLinks: state.twistedLinks.map(([from, to]) => [from, to]),
     mapEffects: [...state.mapEffects],
     playerItems: [...state.playerItems],
-    path: path.length ? path : (approachPlayer?.(hunter.position) || []),
-    pathToPlayer: (from) => {
-      const unitPath = hunterPath(from, player, map);
-      return unitPath.length ? unitPath : (approachPlayer?.(from) || []);
-    },
-    lineDistances: Object.fromEntries(hunterDistances(player, map)),
     // Most rules derive their budget from beginTurn(). A preview can provide
     // an explicit budget (B-2 uses this for each blink) so that constructing
     // the context does not consume a second random roll.
@@ -5414,11 +6877,11 @@ function buildHunterContext(map, hunter, player = state.player, overrides = {}) 
       : undefined
   };
 }
-function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
+function applyHunterCommand(command, map, { restoringSummon = false, existingHazard = false, deferTotemImpact } = {}) {
   if (!command || !command.type) return { moved: false, passage: false };
   const unitId = command.unitId || command.actor || "primary";
-  if (!restoringSummon && ["move", "attack", "effect", "use-item", "transform"].includes(command.type)
-    && hunterCounterStun(unitId, state.hunterAnimating)) return { moved: false, skipped: true };
+  if (!restoringSummon && !existingHazard && ["move", "attack", "effect", "use-item", "transform"].includes(command.type)
+    && hunterCounterStun(unitId)) return { moved: false, skipped: true };
   if (command.type === "spawn") {
     const existing = state.hunterUnits.find((unit) => unit.unitId === command.unitId);
     const entering = !existing || existing.alive === false;
@@ -5486,7 +6949,7 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
     }
     const hunterId = unitId === "primary" ? state.activeHunterId : state.hunterUnits.find((unit) => unit.unitId === unitId)?.hunterId;
     const inherentMovement = ["a7", "b7", "c7", "jet"].includes(hunterId);
-    if (!inherentMovement && !command.gifted && command.itemId && (command.automatic || command.mimic)) {
+    if (!inherentMovement && hunterId !== "beast" && !command.gifted && command.itemId && (command.automatic || command.mimic)) {
       state.hunterMemory.activeArtifactByUnit ||= {};
       state.hunterMemory.activeArtifactByUnit[unitId] = command.itemId;
       showHunterArtifactIcon(unitId, command.itemId);
@@ -5509,26 +6972,33 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
     if (aligned.teleported && detonateCounterMine(firstMineOnRoute([from]), unitId)) {
       return { moved: true, consumedMove: false, passage: true, stoppedBeforeCommand: true, implicitPortal: { from: aligned.from, to: from } };
     }
-    const portalTransition = twistedLinkBetween(from, command.to);
+    const portalTransition = !command.artifactId && twistedLinkBetween(from, command.to);
     // This is an explicit hunter-selected portal action and consumes its own move.
     // Automatic landing is only performed when a normal road step enters an endpoint.
-    setUnitPosition(unitId, command.to); let passage = false; let portal = null;
+    const mine = portalTransition ? firstMineOnRoute([command.to]) : mineOnHunterSegment(from, command.to, map);
+    const moveTo = mine?.node.id || command.to;
+    setUnitPosition(unitId, moveTo); let passage = false; let portal = null;
+    resolveMilletField(unitId, { from: portalTransition ? null : from, map });
     const destination = twistedDestination(command.to);
-    const stopped = detonateCounterMine(firstMineOnRoute([command.to]), unitId);
+    const stopped = detonateCounterMine(mine, unitId);
     if (!stopped && !portalTransition && destination) {
       setUnitPosition(unitId, destination); passage = true; portal = { from: command.to, to: destination };
       detonateCounterMine(firstMineOnRoute([destination]), unitId);
     }
     else if (portalTransition) { passage = true; portal = { from, to: command.to }; }
-    return { moved: true, consumedMove: command.consumeMove !== false, passage: passage || aligned.teleported, portal, unitId, implicitPortal: aligned.teleported ? { from: aligned.from, to: command.from } : null };
+    return { moved: true, consumedMove: command.consumeMove !== false, passage: passage || aligned.teleported, portal, unitId, moveTo, implicitPortal: aligned.teleported ? { from: aligned.from, to: command.from } : null };
   }
   if (command.type === "move" && command.to) {
     if (command.mode === "center-symmetry" && state.activeHunterId === "death-will") {
       if (command.from && state.hunter !== command.from) return { moved: false, skipped: true };
       if (!hunterNode(command.to, map)) return { moved: false, skipped: true };
-      state.hunter = command.to;
-      detonateCounterMine(firstMineOnRoute([command.to]), unitId);
-      return { moved: true, consumedMove: true, passage: false, unitId };
+      const mine = mineOnHunterSegment(state.hunter, command.to, map);
+      const moveTo = mine?.node.id || command.to;
+      const from = state.hunter;
+      state.hunter = moveTo;
+      if (!detonateCounterMine(mine, unitId)) resolveMilletField(unitId, { from, map });
+      const portal = state.hunter !== moveTo ? { from: moveTo, to: state.hunter } : null;
+      return { moved: true, consumedMove: true, passage: false, portal, unitId, moveTo };
     }
     // 传送会让后续预生成指令失效，避免按旧路径再次把棋子弹回端点。
     const aligned = alignHunterToCommandStart(unitId, command.from);
@@ -5537,10 +7007,12 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
     if (aligned.teleported && detonateCounterMine(firstMineOnRoute([from]), unitId)) {
       return { moved: true, consumedMove: false, passage: true, stoppedBeforeCommand: true, implicitPortal: { from: aligned.from, to: from } };
     }
-    const copyArtifact = state.activeHunterId === "a8" && Boolean(command.artifactId);
-    const portalTransition = !copyArtifact && twistedLinkBetween(from, command.to);
-    state.hunter = command.to;
-    if (command.convertTo === "shop") {
+    const portalTransition = !command.artifactId && twistedLinkBetween(from, command.to);
+    const mine = portalTransition ? firstMineOnRoute([command.to]) : mineOnHunterSegment(from, command.to, map);
+    const moveTo = mine?.node.id || command.to;
+    state.hunter = moveTo;
+    resolveMilletField(unitId, { from: portalTransition ? null : from, map });
+    if (moveTo === command.to && command.convertTo === "shop") {
       const converted = state.hunterMemory.artifactShopNodeIds || (state.hunterMemory.artifactShopNodeIds = []);
       if (!converted.includes(command.to)) converted.push(command.to);
     }
@@ -5549,18 +7021,22 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
     // of that paid step. An explicit endpoint-to-pair command is a deliberate
     // transfer action and consumes its own move.
     let portal = null;
-    const stopped = detonateCounterMine(firstMineOnRoute([command.to]), unitId);
-    if (!stopped && !copyArtifact && !portalTransition && twistedDestination(command.to)) {
+    const stopped = detonateCounterMine(mine, unitId);
+    if (!stopped && !command.artifactId && !portalTransition && twistedDestination(command.to)) {
       const destination = twistedDestination(command.to); state.hunter = destination; passage = true; portal = { from: command.to, to: destination };
       detonateCounterMine(firstMineOnRoute([destination]), unitId);
       addLog(`追猎者通过曲折密道：${nodeLabel(nodeMap(map).get(command.to))} → ${nodeLabel(nodeMap(map).get(destination))}`, state.hunter === state.player ? "danger" : "good");
     }
     else if (portalTransition) { portal = { from, to: command.to }; }
-    if (state.activeHunterId === "c2") state.hunterMemory.visitedNodes = [...new Set([...(state.hunterMemory.visitedNodes || []), from, command.to, state.hunter])];
+    if (state.activeHunterId === "c2") state.hunterMemory.visitedNodes = [...new Set([...(state.hunterMemory.visitedNodes || []), from, moveTo, state.hunter])];
     if (Array.isArray(command.effects)) command.effects.forEach((effect) => applyHunterCommand({ type: "effect", ...effect }, map));
-    return { moved: true, consumedMove: command.consumeMove !== false, passage: passage || aligned.teleported, portal, unitId, implicitPortal: aligned.teleported ? { from: aligned.from, to: command.from } : null };
+    return { moved: true, consumedMove: command.consumeMove !== false, passage: passage || aligned.teleported, portal, unitId, moveTo, implicitPortal: aligned.teleported ? { from: aligned.from, to: command.from } : null };
   }
   if (command.type === "attack") {
+    if (state.activeMapLayer === "treehole") return { attack: false };
+    if (!command.target || command.target !== pursuitPlayer()) return { attack: false };
+    if (command.trigger === "hidden-summon" && !detonateSummonerMine(command.target, map)) return { attack: false };
+    if (command.trigger === "black-snake-fire") markBlackSnakeFireballImpact(command.target);
     if (command.facing === -1 || command.facing === 1) {
       if (unitId === "primary") state.hunterFacing = command.facing;
       else state.hunterUnitFacings[unitId] = command.facing;
@@ -5569,17 +7045,25 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
       addLog(`“岁”完成${command.side}向城防炮攻击，玩家已离开锁定范围。`, "warning");
       return { attack: true, attackCommand: command, warningOnly: true };
     }
-    if (!triggerPursuit(command.trigger || "attack")) return { attack: true, attackCommand: command, protected: true };
+    if (!triggerPursuit(command.trigger || "attack", deferTotemImpact)) return { attack: true, attackCommand: command, protected: true };
     if (command.pauseBattle) state.hunterMemory.battlePausedUntil = state.hunterSteps + Number(command.pauseTurns || 1);
     if (command.trigger === "a4-surrounded") {
       state.hunterMemory.a4Triggered = true;
       state.hunterMemory.a4TriggeredTurn = state.hunterSteps;
     }
     updatePlayerPursuitNotice();
-    addLog(`追猎触发：${hunterDisplayName()} 对玩家发起攻击`, "danger");
+    const message = command.trigger === "death-will-proto-contact"
+      ? "猎犬proto追上了死志的凝结，视为玩家被追猎。"
+      : `追猎触发：${hunterDisplayName()} 对玩家发起攻击`;
+    addLog(message, "danger");
     return { attack: true, attackCommand: command };
   }
   if (command.type === "effect") {
+    if (command.effect === "summoner-reveal") {
+      const counts = state.hunterMemory.summonerRevealedCounts || command.counts;
+      appendMapEffect({ ...command, counts: { ...counts } });
+      return { effect: true };
+    }
     if (command.effect === "lorentz-laser") {
       lorentzLaserTransition = {
         fromAngle: Number(command.fromAngle),
@@ -5588,6 +7072,9 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
         duration: 900,
       };
       state.hunterMemory.lorentzAngle = Number(command.angle);
+      state.hunterMemory.lorentzNodeId = state.hunter;
+      state.hunterMemory.lorentzLaserNodeId = command.centerNodeId || state.hunter;
+      state.hunterMemory.lorentzLaserActive = Boolean(command.centerNodeId || state.hunter);
       state.hunterMemory.lorentzSweepNodeIds = [...(command.nodeIds || [])];
       state.hunterMemory.lorentzBeamNodeIds = [...(command.beamNodeIds || [])];
     }
@@ -5605,6 +7092,7 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
       return { effect: true };
     }
     if (command.effect === "c4-item-demand") {
+      if (state.activeMapLayer === "treehole") return { effect: false };
       state.hunterMemory.itemDemandPending = true;
       addLog("三头犬追上玩家，正在索要一个加工品。", "warning");
       updateC4ItemDemandControls();
@@ -5679,6 +7167,13 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
     if (command.effect === "bolivar-seal") {
       state.hunterMemory.ultimateSealedRadius = Number(command.radius ?? -1);
       state.hunterMemory.ultimateSealedNodeIds = [...(command.nodeIds || [])];
+      const previous = state.mapEffects.find((effect) => effect.effect === "bolivar-seal" && effect.nodeId === command.nodeId);
+      const arrivals = new Map(amiyaSealArrivals.get(previous));
+      const earlierNodes = new Set(previous?.nodeIds || []);
+      const now = performance.now();
+      for (const nodeId of command.nodeIds || []) if (!earlierNodes.has(nodeId)) arrivals.set(nodeId, now);
+      amiyaSealArrivals.set(appendMapEffect(command), arrivals);
+      return { effect: true };
     }
     if (command.effect === "floor-lock") {
       const previous = state.mapEffects.find((effect) => effect.effect === "floor-lock");
@@ -5690,9 +7185,15 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
       }
       const effect = appendMapEffect(command);
       amiyaSealArrivals.set(effect, arrivals);
+      const playerNode = nodeMap(map).get(pursuitPlayer());
+      if (floorLockCovers(effect, playerNode) && !floorLockCovers(previous, playerNode)
+        && !state.hunterMemory.pursuitTriggered && triggerPursuit("floor-lock")) {
+        updatePlayerPursuitNotice();
+        addLog(`玩家脚下的节点 ${nodeLabel(playerNode)} 被封印，触发追猎。`, "danger");
+      }
     } else if (command.effect === "black-snake-fire") {
       const previous = state.mapEffects.find((effect) => effect?.effect === command.effect);
-      startBlackSnakeFireballMotion(previous, appendMapEffect(command), map);
+      startBlackSnakeFireballMotion(previous, appendMapEffect(command));
     } else if (command.effect === "terminal-wave") {
       const previous = state.mapEffects.find((effect) => effect?.effect === command.effect);
       const effect = appendMapEffect(command);
@@ -5707,6 +7208,7 @@ function applyHunterCommand(command, map, { restoringSummon = false } = {}) {
       if (rowOffsets.size) terminalWaveMotions.set(effect, { rowOffsets });
     } else {
       const effect = appendMapEffect(command);
+      if (effect.effect === "mechanist-star" && effect.active) mechanistStarBursts.set(effect, null);
       if (command.effect === "summon" && command.summonId === "b6-summon" && !restoringSummon) {
         b6TearArrivals.set(effect, null);
       }
@@ -5776,22 +7278,40 @@ function updatePlayerPursuitNotice() {
   }
   const message = source ? `已被追猎 · ${source}` : "";
   if (notice.textContent !== message) notice.textContent = message;
-  const mapNotice = $("#mapPursuitNotice");
-  const mapMessage = source ? "已被追猎" : "";
-  if (mapNotice.textContent !== mapMessage) mapNotice.textContent = mapMessage;
 }
 function updateMapSelectionPrompt() {
   const placement = $("#hunterPlacementPrompt");
+  const choosingDeployment = state.hunterPlacementMode
+    || Boolean(state.hunterPreparation && state.preparationSelectedUnitId);
+  const choosingMove = !state.hunterPreparation && state.hunterMoveMode;
   let prompt = "";
-  if (state.hunterPlacementMode) prompt = "请选择追猎者落点（Esc 取消）";
+  if (fullyManualControl() && !state.hunterPreparation) prompt = "拖动角色或追猎者到指定节点";
+  else if (state.hunterPlacementMode) prompt = "请选择追猎者落点（Esc 取消）";
+  else if (choosingDeployment) prompt = state.activeHunterId === "s"
+    ? "点击地图放置侵入式调用"
+    : "点击地图节点部署所选棋子";
+  else if (state.hunterPreparation && state.activeHunterId === "s" && state.hunterMemory.sAutoPlacement) {
+    prompt = "侵入式调用已部署在地图外侧";
+  }
+  else if (choosingMove) prompt = "请选择追猎者的移动目标（Esc 取消）";
   else if (state.areaSelectMode) prompt = "请选择实托邦中心（出生节点除外）";
   else if (state.dragType) prompt = `请选择空节点放置「${markerLabel(state.dragType)}」`;
   else if (state.twistMode) prompt = state.twistStart ? "请选择曲折密道的第二个端点" : "请选择曲折密道的第一个端点";
   if (placement.textContent !== prompt) placement.textContent = prompt;
+  placement.toggleAttribute("data-hunter-input", Boolean(prompt) && (state.hunterPreparation || !fullyManualControl())
+    && (choosingDeployment || choosingMove));
 }
 function updateReadout() {
+  svg.classList.toggle("follow-bounce-actors", followBounce.actors);
+  svg.classList.toggle("follow-bounce-nodes", followBounce.nodes);
+  mapViewport.classList.toggle("follow-bounce-map-ui", followBounce.mapUi);
+  $("#mapStage").classList.toggle("follow-bounce-map-ui", followBounce.mapUi);
+  const phase = `${-(performance.now() % 525)}ms`;
+  svg.style.setProperty("--follow-bounce-delay", phase);
+  mapViewport.style.setProperty("--follow-bounce-delay", phase);
+  $("#mapStage").style.setProperty("--follow-bounce-delay", phase);
   syncCounterMap();
-  syncCounterStunHalos();
+  syncHunterCounterMarkers();
   updatePlayerPursuitNotice();
   updateMapSelectionPrompt();
   const artilleryWarning = state.mapEffects.find((effect) => effect.effect === "artillery-lock");
@@ -5804,7 +7324,11 @@ function updateReadout() {
   const noHunter = state.floor === 1;
   const name = noHunter ? "本层没有追猎者" : hunterDisplayName(profile);
   const description = noHunter ? (state.hunterCopy?.ui?.safeDescription || "第一层为安全层") : hunterDescription(profile);
-  $("#hunterRound").textContent = noHunter ? "—" : String(state.hunterSteps);
+  const round = $("#hunterRound");
+  const intrusiveRound = !noHunter && state.activeHunterId === "s";
+  $("#hunterRoundLabel").hidden = intrusiveRound;
+  round.setAttribute("aria-label", intrusiveRound ? "侵入式调用" : "回合数");
+  round.textContent = noHunter ? "—" : intrusiveRound ? "♢" : String(state.hunterSteps);
   $("#hunterName").textContent = name;
   $("#hunterRule").textContent = description;
   $("#hunterSelect").value = profile.id;
@@ -5817,7 +7341,7 @@ function updateReadout() {
   if (state.activeHunterId === "b6" && !state.hunterMemory.enraged) {
     const remaining = Math.max(0, Number(state.hunterMemory.summonUntil || 0) - state.hunterSteps);
     svg.querySelectorAll(".b6-tear-label").forEach((label) => {
-      label.textContent = `伊莎玛拉之泪 · 还剩${remaining}回合`;
+      label.textContent = `还剩${remaining}回合`;
     });
   }
 }
@@ -5844,7 +7368,11 @@ function movementSnapshot() {
     playerMoved: state.playerMoved, lastPlayerPath: [...state.lastPlayerPath], hunterUnits: JSON.parse(JSON.stringify(state.hunterUnits)), hunterMemory: JSON.parse(JSON.stringify(state.hunterMemory)), hunterFacing: state.hunterFacing, hunterUnitFacings: { ...state.hunterUnitFacings }, hunterUnitAnimations: { ...state.hunterUnitAnimations }, hunterSteps: state.hunterSteps, c2PlayerSteps: state.c2PlayerSteps, pendingHunterAdvances: state.pendingHunterAdvances, hunterPhase: state.hunterPhase, hunterMode: state.hunterMode, manualHunterTurn: state.manualHunterTurn, mimicArtifact: state.mimicArtifact, ap: state.ap, mapEffects: JSON.parse(JSON.stringify(state.mapEffects)), playerItems: [...state.playerItems], artifactUsesRemaining: { ...state.artifactUsesRemaining } };
 }
 function restoreCounterSnapshot(snapshot) {
+  pendingTotemImpact = null;
+  cancelCounterWaterAim();
   counterMineEffects.clear();
+  counterYuEffects.clear();
+  counterPlacementEffects.clear();
   clearTotemActivation();
   if (snapshot.counterVisit !== state.counterVisit || !snapshot.countermeasures) return;
   state.countermeasures = snapshot.countermeasures;
@@ -5852,17 +7380,19 @@ function restoreCounterSnapshot(snapshot) {
   state.counterPlacement = false;
   state.counterMessage = "";
   if (state.activeHunterId === "s") {
+    stopSPursuitCountdown();
     state.sPursuit = snapshot.counterSPursuit || null;
-    if (state.sPursuit?.status === "countdown") state.sPursuit.countdownEndsAt += performance.now();
+    restorePursuitClock(state.sPursuit, performance.now());
+    if (state.sPursuit?.status === "countdown" && !fullyManualControl()) playSPursuitCountdown(state.sPursuit);
   }
   const side = currentSideConstruction();
   const tree = currentTreeholeConstruction();
   if (side && snapshot.sideRuntime?.mapKey === mapLayerKey(side)) Object.assign(sideRuntime(side), snapshot.sideRuntime);
   if (tree && snapshot.treeholeRuntime?.mapKey === mapLayerKey(tree)) Object.assign(treeholeRuntime(tree), snapshot.treeholeRuntime);
-  state.activeMapLayer = snapshot.activeMapLayer;
-  state.sideVisible = snapshot.sideVisible;
+  state.activeMapLayer = snapshot.activeMapLayer === "ember" ? "ember" : "main";
+  state.sideVisible = state.sideDisplayOverride ?? snapshot.sideVisible;
+  if (!state.sideVisible && state.activeMapLayer === "ember") state.activeMapLayer = "main";
   state.treeholeVisible = snapshot.treeholeVisible;
-  state.auxiliaryMapMode = state.activeMapLayer === "ember" ? "side" : state.activeMapLayer;
   populateConstructionPicker();
 }
 function completeManualHunterTurn() {
@@ -5874,39 +7404,64 @@ function completeManualHunterTurn() {
 }
 function updateTurnIndicator() {
   updateCounterControls();
+  updateEmberAlignmentControls();
   const indicator = $("#turnIndicator");
   const manual = state.hunterControlMode === "manual";
+  const fullManual = fullyManualControl();
   const safeFloor = state.floor === 1;
-  updatePlayerArtifactControls();
-  if ($("#manualHunterActions")) $("#manualHunterActions").hidden = safeFloor || !manual || state.hunterPreparation || !state.hunterStarted;
-  const busy = Boolean(state.moving || state.hunterAnimating || state.pendingHunterAdvances > 0 || state.pendingArtifactChoice);
+  const mode = state.hunterControlMode || "auto";
+  const select = $("#hunterControlMode");
+  if (select.value !== mode) select.value = mode;
+  const menuMode = $("#hunterControlMenuMode");
+  const modeLabel = HUNTER_CONTROL_LABELS[mode];
+  if (menuMode.textContent !== modeLabel) menuMode.textContent = modeLabel;
+  if ($("#manualHunterActions")) $("#manualHunterActions").hidden = safeFloor || !manual || state.hunterPreparation || !state.hunterStarted
+    || state.activeHunterId === "beast" || (state.activeHunterId === "a8" && (state.pendingArtifactChoice || state.hunterMemory.artifactTurnReady));
+  const busy = mapActionInProgress() || Boolean(state.pendingArtifactChoice);
   const hunterTurn = (manual || mimicMovePending()) && state.manualHunterTurn === "hunter";
   const a4ArtifactCard = $("#a4PlayerArtifactCard");
   const a4ArtifactCheck = $("#a4PlayerArtifactUsed");
-  a4ArtifactCard.hidden = state.activeHunterId !== "a4" || !state.hunterStarted || state.hunterPreparation;
+  a4ArtifactCard.hidden = fullManual || state.activeHunterId !== "a4" || !state.hunterStarted || state.hunterPreparation;
   a4ArtifactCheck.disabled = busy || hunterTurn || a4ArtifactCard.hidden
     || (state.activeMapLayer === "ember" && Boolean(sideRuntime()?.hunterAnimating));
   if (a4ArtifactCard.hidden) a4ArtifactCheck.checked = false;
   const skip = $("#skipPlayerTurn");
-  skip.hidden = state.activeHunterId !== "b9" || !state.hunterStarted || state.hunterPreparation || state.countermeasures.playerStun > 0;
-  skip.disabled = busy || hunterTurn || Boolean(state.hunterMemory.pursuitTriggered);
+  skip.hidden = fullManual || state.hunterPreparation || (!safeFloor && !state.hunterStarted);
+  skip.disabled = !canSkipPlayerTurn() || (state.ap < 1 && state.activeHunterId !== "b9" && !hunterCounterStun("player"));
+  svg.classList.toggle("can-skip-player-turn", !skip.hidden && !skip.disabled);
+  const skipHunter = $("#skipHunterTurn");
+  skipHunter.hidden = skip.hidden || safeFloor || state.activeHunterId === "s";
+  skipHunter.disabled = !canSkipHunterTurn();
   const mimicActions = $("#mimicArtifactMoveActions");
   const mimicArtifact = MOVEMENT_ARTIFACTS.find((item) => item.id === state.selectedHunterArtifact);
-  mimicActions.hidden = !mimicMovePending() || !state.hunterMemory.artifactTurnReady || !mimicArtifact;
+  mimicActions.hidden = fullManual || !mimicMovePending() || !state.hunterMemory.artifactTurnReady || !mimicArtifact;
   if (!mimicActions.hidden) {
     $("#mimicArtifactStatus").textContent = "拟态机械 · " + mimicArtifact.name;
+    $("#mimicArtifactManualMove").hidden = mimicArtifact.id === "m07";
     $("#mimicArtifactManualMove").disabled = busy;
     $("#mimicArtifactManualMove").textContent = state.hunterMoveMode ? "取消选点" : "手动移动";
     $("#mimicArtifactAutoMove").disabled = busy;
+    $("#mimicArtifactAutoMove").textContent = mimicArtifact.id === "m07" ? "随机传送" : "自动移动";
   }
+  mimicActions.querySelector(".artifact-choice-actions").toggleAttribute("data-hunter-input",
+    !mimicActions.hidden && !busy && !state.hunterMoveMode);
   let message;
-  if (!safeFloor && (state.hunterMemory.pursuitTriggered
+  if (fullManual && !state.hunterPreparation) message = safeFloor ? "完全手动 · 拖动角色到节点" : "完全手动 · 拖动角色或追猎者到节点";
+  else if (!safeFloor && (state.hunterMemory.pursuitTriggered
     || (state.activeMapLayer === "ember" && sideRuntime()?.pursuitTriggered))) message = "已被追猎";
+  else if (beastDrawInProgress()) message = "熔火蜗正在抽取本回合行动";
   else if (state.moving) message = "玩家移动中…";
   else if (state.hunterAnimating || state.pendingHunterAdvances > 0) message = "追猎者行动中…";
+  else if (state.pendingArtifactChoice?.kind === "mimic") message = "等待报告玩家使用的加工品";
+  else if (state.hunterMemory.b4ChallengePending) message = "等待确认挑战结果";
   else if (state.pendingArtifactChoice) message = "等待确认加工品";
   else if (hunterTurn) message = "轮到追猎者行动";
-  else message = "轮到玩家行动";
+  else {
+    const direction = tonguePlayerDirection();
+    message = direction ? `喉舌丝线要求位移包含向${THREAD_DIRECTION_LABELS[direction]}的分量`
+      : state.activeHunterId === "b9" && state.countermeasures.instinctTarget ? "喉舌正被本能的召唤吸引"
+        : "轮到玩家行动";
+  }
   if (indicator.textContent !== message) indicator.textContent = message;
   indicator.dataset.turn = hunterTurn ? "hunter" : "player";
 
@@ -5914,11 +7469,13 @@ function updateTurnIndicator() {
   if (advanceButton) {
     const label = advanceButton.querySelector("span");
     if (label) label.textContent = manual && !hunterTurn ? "等待追猎者回合" : manual ? "按追猎规则行动一次" : "按追猎规则推进";
-    advanceButton.disabled = safeFloor || busy || (manual && !hunterTurn);
+    advanceButton.hidden = fullManual;
+    advanceButton.disabled = fullManual || safeFloor || busy || (manual && !hunterTurn);
   }
   const advanceMenu = $("#advanceButtonMenu");
   if (advanceMenu) {
-    advanceMenu.disabled = safeFloor || busy || (manual && !hunterTurn);
+    advanceMenu.hidden = fullManual;
+    advanceMenu.disabled = fullManual || safeFloor || busy || (manual && !hunterTurn);
     advanceMenu.textContent = manual && !hunterTurn ? "等待追猎者回合" : "手动推进追猎者";
   }
   const autoMoveButton = $("#manualHunterAutoButton");
@@ -5926,6 +7483,7 @@ function updateTurnIndicator() {
     autoMoveButton.hidden = !manual;
     autoMoveButton.disabled = busy || !hunterTurn || state.hunterPreparation || !state.hunterStarted || Boolean(state.pendingArtifactChoice);
     autoMoveButton.textContent = hunterTurn ? "按规则自动选点" : "等待追猎者回合";
+    autoMoveButton.toggleAttribute("data-hunter-input", !autoMoveButton.disabled && !state.hunterMoveMode && state.activeHunterId !== "beast");
   }
   const actionStatus = $("#manualHunterActionStatus");
   if (actionStatus) {
@@ -5934,19 +7492,17 @@ function updateTurnIndicator() {
       : movable ? "直接点击地图选择目标，或按规则行动" : "本回合可按规则行动";
   }
 }
-function skipB9PlayerTurn() {
-  const button = $("#skipPlayerTurn");
-  if (button.hidden || button.disabled) return;
-  state.undoStack.push(movementSnapshot());
-  if (state.undoStack.length > 20) state.undoStack.shift();
-  state.redoStack = [];
-  beginCounterPlayerRound();
-  state.playerItemUse = null;
-  state.playerMoved = false;
-  state.lastPlayerPath = [pursuitPlayer()];
-  state.manualHunterTurn = state.hunterControlMode === "manual" ? "hunter" : "player";
-  addLog("玩家跳过当前回合，剧团喉舌移动一步。");
-  advanceHunter({ manualAuto: true, skipPlayerTurn: true });
+function skipCurrentPlayerTurn() {
+  if (!canSkipPlayerTurn()) return false;
+  if (skipPlayerMineStun()) return true;
+  return waitAtCurrentNode(undefined, { explicitSkip: true });
+}
+function skipCurrentHunterTurn() {
+  if (!canSkipHunterTurn()) return;
+  recordUndo();
+  state.hunterMoveMode = false;
+  state.hunterMoveReachable = [];
+  advanceHunter({ force: true, skipMovement: true });
 }
 function cancelPlayerMotion() {
   if (state.playerMotionFrame !== null) window.cancelAnimationFrame(state.playerMotionFrame);
@@ -5965,6 +7521,7 @@ function animatePlayerTrajectory(token, points, durations, teleportSegments = []
     token.setAttribute("transform", `translate(${x.toFixed(3)} ${y.toFixed(3)})`);
     token.classList.toggle("is-teleporting", teleporting);
     updateThreadControlLine();
+    updateSPursuitLine();
     if (Math.abs(dx) > .01) {
       state.operatorFacing = dx < 0 ? -1 : 1;
       token.querySelectorAll(".operator-video").forEach((video) => video.classList.toggle("operator-facing-left", state.operatorFacing < 0));
@@ -6081,6 +7638,15 @@ function playHunterUnitSequence(sequence, onfinish) {
 }
 // Per-unit runner: it does not use the shared hunter animation timer/token.
 // Multi-hunter clips can therefore progress independently.
+function attackImpactStep(unitId, animation, onEndCue) {
+  if (!onEndCue) return {};
+  return {
+    onEndCue,
+    cueAtSeconds: hunterUnitDefinition(unitId)?.animations?.[animation]?.hitAtSeconds,
+    cueAtProgress: .5,
+  };
+}
+
 function playHunterUnitSequenceIndependent(sequence, onfinish = () => {}) {
   const queue = [...sequence];
   const sequenceToken = state.hunterAnimationSequenceToken;
@@ -6105,11 +7671,17 @@ function playHunterUnitSequenceIndependent(sequence, onfinish = () => {}) {
     // just installed the requested clip there while the previous clip remains
     // visible. Listening on the old element would make an ended callback fire
     // for the wrong animation (or never fire at all).
-    const video = (step.offMap ? $("#offMapHunterDisplay .offmap-example-video") : null) || requestedVideo
-      || videos.find((candidate) => candidate.dataset.animation === step.animation)
-      || videos.find((candidate) => candidate.classList.contains("hunter-video-active"))
-      || videos[0];
-    if (!video) { window.setTimeout(next, Math.max(duration * repeat, minimumDuration)); return; }
+    const matchingVideo = videos.find((candidate) => candidate.dataset.animation === step.animation);
+    const video = (step.offMap ? $("#offMapHunterDisplay .offmap-example-video") : null) || requestedVideo || matchingVideo
+      || (step.cueAtProgress ? null : videos.find((candidate) => candidate.classList.contains("hunter-video-active")) || videos[0]);
+    if (!video) {
+      window.setTimeout(() => {
+        if (sequenceToken !== state.hunterAnimationSequenceToken) return;
+        if (step.cueAtProgress) step.onEndCue();
+        next();
+      }, Math.max(duration * repeat, minimumDuration));
+      return;
+    }
 
     // A fixed 1000ms estimate can cut A-2's non-looping skill_end clips in
     // half (the yellow king's export is about 2.46s). Let the media's actual
@@ -6129,10 +7701,10 @@ function playHunterUnitSequenceIndependent(sequence, onfinish = () => {}) {
     };
     const watchEndCue = () => {
       if (sequenceToken !== state.hunterAnimationSequenceToken) return;
-      const remaining = video.duration - video.currentTime;
-      const reachedCue = Number.isFinite(step.cueAtSeconds)
-        ? !video.seeking && !video.classList.contains("hunter-video-next") && video.currentTime >= step.cueAtSeconds
-        : Number.isFinite(remaining) && remaining <= step.endCueLeadSeconds;
+      const cue = step.cueAtSeconds ?? (Number.isFinite(step.endCueLeadSeconds)
+        ? video.duration - step.endCueLeadSeconds : video.duration * step.cueAtProgress);
+      const reachedCue = Number.isFinite(cue)
+        && !video.seeking && !video.classList.contains("hunter-video-next") && video.currentTime >= cue;
       if (reachedCue) playEndCue();
       else cueFrame = window.requestAnimationFrame(watchEndCue);
     };
@@ -6248,29 +7820,26 @@ function animateHunterTrajectories(trajectories, animation, onfinish, options = 
     animateCressonTeleport(active[0], onfinish);
     return;
   }
-  active.forEach(({ unitId, points }) => {
+  active.forEach(({ unitId, points, token }) => {
+    movingHunterUnits.add(unitId);
+    token?.classList.add("is-moving");
     if (unitId === "primary") state.hunterRenderPoint = { ...points[0] };
     else state.hunterUnitRenderPoints[unitId] = { ...points[0] };
+    const clip = typeof animation === "string" ? animation : animation?.[unitId];
+    setHunterUnitAnimation(unitId, clip || "move", { restart: true });
   });
-  if (animation && typeof animation === "object" && !Array.isArray(animation)) {
-    Object.entries(animation).forEach(([unitId, clip]) => setHunterUnitAnimation(unitId, clip, { restart: clip === "move" }));
-  } else if (state.activeHunterId === "a2") {
-    active.forEach(({ unitId }) => setHunterUnitAnimation(unitId, animation, { restart: animation === "move" }));
-  } else {
-    // A previous shared movement could leave a per-unit "idle" override.
-    // Remove overrides for actors participating in this shared clip so the
-    // new shared move state is not shadowed by stale unit state.
-    active.forEach(({ unitId }) => { delete state.hunterUnitAnimations[unitId]; });
-    setHunterAnimation(animation, { restart: animation === "move" });
-  }
+  const sequenceToken = state.hunterAnimationSequenceToken;
   const startedAt = performance.now();
   const frame = (now) => {
+    if (sequenceToken !== state.hunterAnimationSequenceToken) return;
     const elapsed = Math.max(0, now - startedAt); let complete = true;
     active.forEach((trajectory) => {
+      if (trajectory.finished) return;
       const { unitId, totalDuration } = trajectory;
       const trail = leaveAfterimages && unitId === "primary";
       const token = trajectory.token?.isConnected ? trajectory.token : svg.querySelector(trajectory.selector);
       trajectory.token = token;
+      token?.classList.add("is-moving");
       const sampled = trajectory.sample(elapsed);
       const point = sampled.point;
       if (unitId === "primary") {
@@ -6278,6 +7847,7 @@ function animateHunterTrajectories(trajectories, animation, onfinish, options = 
         if (previousPoint && point.x !== previousPoint.x) state.hunterFacing = point.x < previousPoint.x ? -1 : 1;
         state.hunterRenderPoint = point;
         token?.setAttribute("transform", `translate(${point.x.toFixed(3)} ${point.y.toFixed(3)})`);
+        if (state.activeHunterId === "lorentz") updateLorentzLaserPosition(point);
         token?.classList.toggle("is-teleporting", sampled.teleporting);
         token?.querySelectorAll(".hunter-video").forEach((video) => video.classList.toggle("hunter-facing-left", hunterFacingForUnit("primary") < 0));
         const last = trajectory.lastAfterimage;
@@ -6294,8 +7864,23 @@ function animateHunterTrajectories(trajectories, animation, onfinish, options = 
         token?.classList.toggle("is-teleporting", sampled.teleporting);
         token?.querySelectorAll(".hunter-video").forEach((video) => video.classList.toggle("hunter-facing-left", hunterFacingForUnit(unitId) < 0));
       }
-      if (elapsed < totalDuration) complete = false;
-      else if (pendingCounterMineEffects.length) playHunterLandingMine(unitId, point);
+      if (elapsed < totalDuration) {
+        complete = false;
+        return;
+      }
+      trajectory.finished = true;
+      movingHunterUnits.delete(unitId);
+      token?.classList.remove("is-moving", "is-teleporting");
+      if (unitId === "primary") state.hunterRenderPoint = null;
+      else delete state.hunterUnitRenderPoints[unitId];
+      const restingClip = hunterRestAnimationForUnit(unitId);
+      if (state.hunterUnitAnimations[unitId] !== restingClip) {
+        token?.querySelectorAll(".hunter-video").forEach((video) => video.pause());
+      }
+      setHunterUnitAnimation(unitId, restingClip);
+      if (unitId === "primary") state.hunterAnimation = restingClip;
+      delete state.hunterUnitAnimations[unitId];
+      if (pendingCounterMineEffects.length) playHunterLandingMine(unitId, point);
     });
     updateThreadControlLine();
     if (!complete) {
@@ -6304,21 +7889,6 @@ function animateHunterTrajectories(trajectories, animation, onfinish, options = 
     }
     else {
       if (!independent) state.hunterMotionFrame = null;
-      svg.querySelectorAll(".hunter-token.is-teleporting").forEach((token) => token.classList.remove("is-teleporting"));
-      active.forEach(({ unitId }) => {
-        if (unitId === "primary") state.hunterRenderPoint = null;
-        else delete state.hunterUnitRenderPoints[unitId];
-      });
-      active.forEach(({ unitId }) => {
-        const clip = typeof animation === "string" ? animation : animation?.[unitId];
-        if (clip !== "move") return;
-        if (state.activeHunterId === "a2" || (animation && typeof animation === "object" && !Array.isArray(animation))) {
-          setHunterUnitAnimation(unitId, "idle");
-        } else {
-          delete state.hunterUnitAnimations[unitId];
-          setHunterAnimation("idle");
-        }
-      });
       onfinish();
     }
   };
@@ -6381,19 +7951,25 @@ function startA2OpeningAnimation() {
     drawMap();
   });
 }
-function advanceA2Hunter({ map, nodes, hunter, context }) {
-  const plan = hunter.planTurn(context);
+function advanceA2Hunter({ map, nodes, hunter, context, movementContext = context, onSettled }) {
+  const plan = hunter.planTurn(context, movementContext);
+  const finishTurn = () => {
+    state.hunterAnimating = false;
+    state.countermeasures.instinctTarget = null;
+    completeManualHunterTurn();
+    onSettled?.();
+    drawMap();
+  };
   const endStep = plan.find((command) => command.type === "animation" && command.phase === "end");
   const idleStep = plan.find((command) => command.type === "animation" && command.phase === "idle");
+  const holdStep = plan.find((command) => command.type === "animation" && command.phase === "hold");
   const beginStep = plan.find((command) => command.type === "animation" && command.phase === "begin");
   const loopStep = plan.find((command) => command.type === "animation" && command.phase === "loop");
-  if (!beginStep || !loopStep) {
-    state.hunterAnimating = false;
-    completeManualHunterTurn();
-    drawMap();
+  if (!holdStep && (!beginStep || !loopStep)) {
+    finishTurn();
     return;
   }
-  const canAim = () => !hunterCounterStun(beginStep.unitId, true);
+  const canAim = () => !hunterCounterStun(beginStep.unitId);
   const warning = plan.find((command) => command.type === "warning");
   const showWarning = () => {
     const activeWarning = canAim() ? warning : null;
@@ -6407,11 +7983,14 @@ function advanceA2Hunter({ map, nodes, hunter, context }) {
       addLog(`双王炮击预警：${attacker}锁定${center}附近${warning.rangeNodeIds.length}格`, "warning");
     }
     setHunterUnitAnimation(loopStep.unitId, canAim() ? loopStep.animation : "idle");
-    state.hunterAnimating = false;
-    completeManualHunterTurn();
-    drawMap();
+    finishTurn();
   };
   const finishAim = () => {
+    if (holdStep) {
+      setHunterUnitAnimation(holdStep.unitId, "idle");
+      finishTurn();
+      return;
+    }
     if (!canAim()) { showWarning(); return; }
     setHunterUnitAnimation(beginStep.unitId, beginStep.animation);
     playHunterUnitSequenceIndependent([{ unitId: beginStep.unitId, animation: beginStep.animation, duration: 1000 }], showWarning);
@@ -6436,7 +8015,7 @@ function advanceA2Hunter({ map, nodes, hunter, context }) {
           trajectory.points.push(nodePoint(landing, map));
         }
       }
-      const commandNode = !result.stoppedBeforeCommand && nodes.get(command.to);
+      const commandNode = !result.stoppedBeforeCommand && nodes.get(result.moveTo ?? command.to);
       if (commandNode) {
         const segmentIndex = trajectory.points.length - 1;
         trajectory.points.push(nodePoint(commandNode, map));
@@ -6454,14 +8033,14 @@ function advanceA2Hunter({ map, nodes, hunter, context }) {
     if (openingTrajectory[0]?.unitId === "primary") state.hunterRenderPoint = { ...openingTrajectory[0].points[0] };
     else if (openingTrajectory[0]) state.hunterUnitRenderPoints[openingTrajectory[0].unitId] = { ...openingTrajectory[0].points[0] };
     drawMap();
-    if (openingTrajectory.length) animateHunterTrajectories(openingTrajectory, { [beginStep.unitId]: "move" }, finishAim);
+    if (openingTrajectory.length) animateHunterTrajectories(openingTrajectory, { [(holdStep || beginStep).unitId]: "move" }, finishAim);
     else finishAim();
     return;
   }
   const hit = plan.find((command) => command.type === "attack");
   const moveCommands = plan.filter((command) => command.type === "move");
   state.hunterAnimating = true;
-  const canStrike = !hunterCounterStun(endStep.unitId, true);
+  const canStrike = !hunterCounterStun(endStep.unitId);
   const visual = canStrike && state.hunterMemory.a2RangeVisible && state.hunterMemory.a2RangeCenter ? {
     token: state.hunterAnimationSequenceToken,
     map: currentConstruction().id,
@@ -6492,21 +8071,26 @@ function advanceA2Hunter({ map, nodes, hunter, context }) {
     moveCommands.forEach((command) => setHunterUnitAnimation(command.unitId || command.actor || "primary", "idle"));
     finishAim();
   };
+  const resolveImpact = () => {
+    playA2Impact(visual);
+    if (hit) {
+      state.hunterMemory.lastAttackOrigin = unitPosition(endStep.unitId);
+      state.hunterMemory.lastAttackTarget = hit.target;
+      applyHunterCommand(hit, map);
+      drawMap();
+    }
+  };
   if (canStrike) playHunterUnitSequenceIndependent([{
     unitId: endStep.unitId,
     animation: endStep.animation,
     duration: 1000,
     minDuration: a2SkillEndMinimumDuration(endStep.unitId),
     endCueLeadSeconds: A2_SLAM_LEAD_SECONDS,
-    onEndCue: () => playA2Impact(visual)
+    onEndCue: resolveImpact,
+    cueAtProgress: .5,
   }], () => {
-    playA2Impact(visual);
     state.hunterMemory.lastAttackOrigin = unitPosition(endStep.unitId);
     state.hunterMemory.lastAttackTarget = hit?.target || null;
-    if (hit) {
-      applyHunterCommand(hit, map);
-      drawMap();
-    }
     skillFinished = true;
     settleWhenReady();
   });
@@ -6532,7 +8116,7 @@ function advanceA2Hunter({ map, nodes, hunter, context }) {
       if (!result.moved) return;
       const trajectory = ensureTrajectory(unitId, from || unitPosition(unitId));
       if (!trajectory) return;
-      const commandPoint = !result.stoppedBeforeCommand && nodes.get(command.to);
+      const commandPoint = !result.stoppedBeforeCommand && nodes.get(result.moveTo ?? command.to);
       if (result.implicitPortal) {
         const landingPoint = nodes.get(result.implicitPortal.to);
         if (landingPoint) {
@@ -6598,8 +8182,10 @@ function undoLastMove() {
   if (mapActionInProgress()) { addLog("本回合动画仍在结算，完成后才能撤销。", "danger"); return; }
   const snapshot = state.undoStack.pop();
   if (!snapshot) { updateUndoControl(); return; }
+  const clearMimicChoice = state.pendingArtifactChoice?.kind === "mimic";
   hideCounterDraw();
   state.redoStack.push(movementSnapshot());
+  if (clearMimicChoice) cancelArtifactChoice();
   restoreCounterSnapshot(snapshot);
   state.player = snapshot.player; state.hunter = snapshot.hunter; state.hunterUnits = snapshot.hunterUnits || []; state.hunterMemory = snapshot.hunterMemory || {}; state.hunterFacing = snapshot.hunterFacing ?? 1; state.hunterUnitFacings = snapshot.hunterUnitFacings || {}; state.hunterUnitAnimations = snapshot.hunterUnitAnimations || {}; state.hunterSteps = snapshot.hunterSteps; state.c2PlayerSteps = snapshot.c2PlayerSteps || 0; state.pendingHunterAdvances = snapshot.pendingHunterAdvances || 0; state.hunterPhase = snapshot.hunterPhase || 1; state.hunterMode = snapshot.hunterMode || "01"; state.manualHunterTurn = snapshot.manualHunterTurn || "player"; state.mimicArtifact = snapshot.mimicArtifact || ""; state.selectedHunterArtifact = snapshot.selectedHunterArtifact || ""; state.playerItemUse = snapshot.playerItemUse || null; state.playerMoved = Boolean(snapshot.playerMoved); state.lastPlayerPath = snapshot.lastPlayerPath || []; state.hunterMoveMode = false; state.hunterMoveUnitId = "primary"; state.ap = snapshot.ap; state.mapEffects = snapshot.mapEffects; state.playerItems = snapshot.playerItems || []; state.artifactUsesRemaining = snapshot.artifactUsesRemaining || {};
   stopHunterPreviewBlink(); state.hoverPreviewCache = null; state.hoverPreviewNode = null; state.hoverPreviewPath = []; state.hoverPreviewUnits = []; state.hunterUnitRenderPoints = {};
@@ -6609,7 +8195,9 @@ function undoLastMove() {
 function redoLastMove() {
   if (mapActionInProgress()) { addLog("本回合动画仍在结算，完成后才能重做。", "danger"); return; }
   const snapshot = state.redoStack.pop(); if (!snapshot) { updateUndoControl(); return; }
+  const clearMimicChoice = state.pendingArtifactChoice?.kind === "mimic";
   state.undoStack.push(movementSnapshot());
+  if (clearMimicChoice) cancelArtifactChoice();
   restoreCounterSnapshot(snapshot);
   state.player = snapshot.player; state.hunter = snapshot.hunter; state.hunterUnits = snapshot.hunterUnits || []; state.hunterMemory = snapshot.hunterMemory || {}; state.hunterFacing = snapshot.hunterFacing ?? 1; state.hunterUnitFacings = snapshot.hunterUnitFacings || {}; state.hunterUnitAnimations = snapshot.hunterUnitAnimations || {}; state.hunterSteps = snapshot.hunterSteps; state.c2PlayerSteps = snapshot.c2PlayerSteps || 0; state.pendingHunterAdvances = snapshot.pendingHunterAdvances || 0; state.hunterPhase = snapshot.hunterPhase || 1; state.hunterMode = snapshot.hunterMode || "01"; state.manualHunterTurn = snapshot.manualHunterTurn || "player"; state.mimicArtifact = snapshot.mimicArtifact || ""; state.selectedHunterArtifact = snapshot.selectedHunterArtifact || ""; state.playerItemUse = snapshot.playerItemUse || null; state.playerMoved = Boolean(snapshot.playerMoved); state.lastPlayerPath = snapshot.lastPlayerPath || []; state.hunterMoveMode = false; state.hunterMoveUnitId = "primary"; state.ap = snapshot.ap; state.mapEffects = snapshot.mapEffects; state.playerItems = snapshot.playerItems || []; state.artifactUsesRemaining = snapshot.artifactUsesRemaining || {};
   stopHunterPreviewBlink(); state.hoverPreviewCache = null; state.hoverPreviewNode = null; state.hoverPreviewPath = []; state.hoverPreviewUnits = []; state.hunterUnitRenderPoints = {};
@@ -6680,7 +8268,7 @@ function hunterRarity(definition) {
 }
 function gachaDisabledHunterIds() {
   const ids = [
-    ...(Array.isArray(state.gacha.config?.disabledHunterIds) ? state.gacha.config.disabledHunterIds : ["s"]),
+    ...(Array.isArray(state.gacha.config?.disabledHunterIds) ? state.gacha.config.disabledHunterIds : []),
     ...(Array.isArray(state.hunterRates?.disabledHunterIds) ? state.hunterRates.disabledHunterIds : [])
   ];
   return new Set(ids.map((id) => String(id || "").trim().toLowerCase()).filter(Boolean));
@@ -6691,7 +8279,9 @@ function isGachaHunterAvailable(definition) {
 }
 function chooseHunterForFloor(floor = state.floor) {
   const pool = HUNTER_DEFINITIONS.filter(isGachaHunterAvailable);
-  return rollHunterForFloor(pool, state.hunterRates, floor);
+  const special = rollIntrusiveCall(gachaFloorPool(floor));
+  return special ? { definition: special, rarity: hunterRarity(special) }
+    : rollHunterForFloor(pool.filter((hunter) => hunter.id !== "s"), state.hunterRates, floor);
 }
 function preselectedGachaHunter(pool, floor = state.floor) {
   const lock = state.gacha.preselectedHunter;
@@ -6701,9 +8291,11 @@ function preselectedGachaHunter(pool, floor = state.floor) {
 }
 function chooseUniformHunterForFloor(floor = state.floor) {
   const pool = gachaFloorPool(floor);
-  if (!pool.length) return null;
-  const result = preselectedGachaHunter(pool, floor) || pool[Math.floor(Math.random() * pool.length)];
-  return { definition: result, rarity: hunterRarity(result) };
+  const regular = pool.filter((hunter) => hunter.id !== "s");
+  if (!regular.length) return null;
+  const definition = preselectedGachaHunter(gachaRecruitmentPool(floor), floor) || rollIntrusiveCall(pool)
+    || regular[Math.floor(Math.random() * regular.length)];
+  return { definition, rarity: hunterRarity(definition) };
 }
 function cloneLiveHunterSnapshot() {
   return {
@@ -6774,15 +8366,17 @@ function cloneFloorSession(map = currentConstruction()) {
   if (!map) return null;
   return structuredClone({
     constructionId: map.id,
+    player: state.player,
+    activeMapLayer: state.activeMapLayer,
     hunterPreparation: state.hunterPreparation,
     hunterStarted: state.hunterStarted,
     liveHunter: cloneLiveHunterSnapshot(),
-    player: state.player,
     ap: state.ap,
     apMax: state.apMax,
-    playerMoved: state.playerMoved,
-    playerItemUse: state.playerItemUse,
     selectedHunterArtifact: state.selectedHunterArtifact,
+    playerItemUse: state.playerItemUse,
+    playerMoved: state.playerMoved,
+    lastPlayerPath: state.lastPlayerPath,
     preparationSelectedUnitId: state.preparationSelectedUnitId,
     fangDraft: state.pendingArtifactChoice?.kind === "hunter-steal"
       ? { id: state.pendingArtifactChoice.selectedArtifactId, uses: $("#artifactChoiceUses").value } : null,
@@ -6793,24 +8387,16 @@ function cloneFloorSession(map = currentConstruction()) {
     },
     playerItems: state.playerItems || [],
     artifactUsesRemaining: { ...state.artifactUsesRemaining },
-    lastPlayerPath: state.lastPlayerPath || [],
     mimicArtifact: state.mimicArtifact || "",
     markers: (state.markers || []).filter((marker) => marker.constructionId === map.id),
     twistedLinks: state.twistedLinks || [],
     mapEffects: state.mapEffects || [],
     areaEffect: state.areaEffect || {},
-    activeMapLayer: state.activeMapLayer || "main",
     sideVisible: Boolean(state.sideVisible),
     treeholeVisible: Boolean(state.treeholeVisible),
     hunterPortalSettled: state.hunterPortalSettled || {},
     manualHunterTurn: state.manualHunterTurn || "player",
-    undoStack: state.undoStack || [],
-    redoStack: state.redoStack || [],
   });
-}
-function persistFloorSessionMemory() {
-  try { localStorage.setItem(FLOOR_SESSION_MEMORY_KEY, JSON.stringify([...state.floorSessionMemory])); }
-  catch { /* snapshots remain available for the current page session */ }
 }
 function restoreFloorSession(snapshot, map) {
   if (!snapshot || !map) return false;
@@ -6819,6 +8405,10 @@ function restoreFloorSession(snapshot, map) {
   const safeFloor = Number(map.floor) === 1;
   state.hunterPreparation = !safeFloor && (!hasPreparationState || snapshot.hunterPreparation);
   state.hunterStarted = safeFloor || (hasPreparationState && snapshot.hunterStarted);
+  if (nodeMap(map).has(snapshot.player)) state.player = snapshot.player;
+  state.playerItemUse = snapshot.playerItemUse || null;
+  state.playerMoved = Boolean(snapshot.playerMoved);
+  state.lastPlayerPath = Array.isArray(snapshot.lastPlayerPath) ? snapshot.lastPlayerPath : [];
   if (!hasPreparationState && state.hunterPreparation) {
     state.hunter = null;
     state.hunterUnits = [];
@@ -6826,13 +8416,10 @@ function restoreFloorSession(snapshot, map) {
     state.hunterSteps = 0;
     state.hunterUnitAnimations = {};
   }
-  state.player = snapshot.player && nodeMap(map).has(snapshot.player) ? snapshot.player : map.start;
   state.ap = Number.isFinite(Number(snapshot.ap)) ? Number(snapshot.ap) : (state.apMax || 8);
   state.apMax = Number(snapshot.apMax) || 8;
   state.playerItems = structuredClone(snapshot.playerItems || []);
   state.artifactUsesRemaining = { ...(snapshot.artifactUsesRemaining || {}) };
-  state.lastPlayerPath = (snapshot.lastPlayerPath || []).filter((id) => nodeMap(map).has(id)
-    || currentSideConstruction()?.nodes.some((node) => node.id === id));
   state.mimicArtifact = snapshot.mimicArtifact || "";
   state.markers = [...(state.markers || []).filter((marker) => marker.constructionId !== map.id), ...structuredClone(snapshot.markers || [])];
   state.twistedLinks = structuredClone(snapshot.twistedLinks || []);
@@ -6840,33 +8427,291 @@ function restoreFloorSession(snapshot, map) {
   state.areaEffect = structuredClone(snapshot.areaEffect || { type: "weather-eye", level: 0, centerNodeId: null });
   state.hunterPortalSettled = structuredClone(snapshot.hunterPortalSettled || {});
   state.manualHunterTurn = safeFloor ? "player" : (snapshot.manualHunterTurn || "player");
-  state.sideVisible = Boolean(snapshot.sideVisible);
+  state.sideVisible = Boolean(currentSideConstruction()) && (state.sideDisplayOverride ?? Boolean(snapshot.sideVisible));
   state.treeholeVisible = Boolean(snapshot.treeholeVisible);
-  const layer = snapshot.activeMapLayer;
-  state.activeMapLayer = layer === "treehole" && currentTreeholeConstruction()
-    ? "treehole"
-    : layer === "ember" && currentSideConstruction() ? "ember" : "main";
-  state.auxiliaryMapMode = state.activeMapLayer === "ember" ? "side" : state.activeMapLayer;
-  const restoreMovementHistory = (history) => structuredClone(history || []).map((entry) => safeFloor ? {
-    ...entry, hunter: null, hunterUnits: [], hunterMemory: {}, hunterUnitAnimations: {}, hunterUnitFacings: {},
-    hunterSteps: 0, c2PlayerSteps: 0, pendingHunterAdvances: 0, manualHunterTurn: "player", mapEffects: [],
-    mimicArtifact: "", selectedHunterArtifact: "",
-  } : entry);
-  state.undoStack = restoreMovementHistory(snapshot.undoStack);
-  state.redoStack = restoreMovementHistory(snapshot.redoStack);
-  state.playerMoved = snapshot.playerMoved === true;
-  state.playerItemUse = snapshot.playerItemUse || null;
+  if (snapshot.activeMapLayer === "ember" && state.sideVisible) state.activeMapLayer = "ember";
+  if (snapshot.activeMapLayer === "treehole" && state.treeholeVisible && currentTreeholeConstruction()) state.activeMapLayer = "treehole";
   state.selectedHunterArtifact = snapshot.selectedHunterArtifact || "";
   state.preparationSelectedUnitId = snapshot.preparationSelectedUnitId || null;
   if (state.activeHunterId === "s" && snapshot.sPursuit) {
     state.sPursuit = structuredClone(snapshot.sPursuit);
-    if (state.sPursuit.status === "countdown") state.sPursuit.countdownEndsAt += performance.now();
+    restorePursuitClock(state.sPursuit, performance.now());
+    if (state.sPursuit.status === "countdown" && !fullyManualControl()) playSPursuitCountdown(state.sPursuit);
   }
   state.hunterMoveMode = false;
   state.hunterMoveUnitId = "primary";
   if (state.hunterPreparation && !hasPreparationState) initializeHunterPreparationUnits(map);
   return true;
 }
+
+function captureSaveSession() {
+  return {
+    constructionId: state.constructionId,
+    floors: [...state.floorSessionMemory].filter(([floor]) => floor !== Number(state.floor)).concat([[Number(state.floor), cloneFloorSession()]]),
+    maps: allMapConstructions().filter((map) => JSON.stringify(map) !== JSON.stringify(state.commandDefaults.get(map.id))),
+    sideConstructions: state.sideConstructionIdByFloor,
+    treeholeConstructions: state.treeholeConstructionIdByFloor,
+    sideRuntimes: state.sideRuntimeByMap,
+    treeholeRuntimes: state.treeholeRuntimeByMap,
+    sideDisplayOverride: state.sideDisplayOverride,
+    countermeasures: state.countermeasures,
+    hunterControlMode: state.hunterControlMode,
+    gameMode: state.gameMode,
+    operatorId: state.operatorId,
+  };
+}
+
+function freshSaveSession() {
+  const firstFloor = state.catalog.floors.find(({ id }) => id === 1);
+  const constructionId = firstFloor?.constructions[0];
+  const map = state.catalog.constructions.find(({ id }) => id === constructionId);
+  if (!map) throw new Error("找不到第一层构造，无法创建新存档。");
+  return {
+    constructionId,
+    floors: [[1, {
+      constructionId,
+      player: map.start,
+      hunterPreparation: false,
+      hunterStarted: true,
+      liveHunter: {
+        hunterPreparation: false,
+        hunterStarted: true,
+        hunterRevealed: false,
+        activeHunterId: "proto",
+        hunter: null,
+        hunterUnits: [],
+        hunterMemory: {},
+        hunterSteps: 0,
+        hunterPhase: 1,
+        hunterMode: "01",
+        hunterFacing: 1,
+        hunterUnitFacings: {},
+        hunterUnitAnimations: {},
+        c2PlayerSteps: 0,
+        pendingHunterAdvances: 0,
+      },
+      ap: 8,
+      apMax: 8,
+      playerItems: [],
+      artifactUsesRemaining: {},
+      markers: [],
+      twistedLinks: [],
+      mapEffects: [],
+      areaEffect: { type: "weather-eye", level: 0, centerNodeId: null },
+    }]],
+    maps: [],
+    sideConstructions: {},
+    treeholeConstructions: {},
+    sideRuntimes: {},
+    treeholeRuntimes: {},
+    sideDisplayOverride: null,
+    countermeasures: createCountermeasures(),
+    hunterControlMode: "auto",
+    gameMode: DEFAULT_GAME_MODE,
+  };
+}
+
+function saveCurrentSession() {
+  window.clearTimeout(saveTimer);
+  saveTimer = undefined;
+  if (!activeSave || mapActionInProgress() || state.gacha.busy) return false;
+  try {
+    const session = captureSaveSession();
+    const content = JSON.stringify(session);
+    if (activeSave.content !== content) {
+      const record = saveSlots.save(activeSave.slot, session, activeSave.revision);
+      activeSave = { slot: activeSave.slot, revision: record.revision, content };
+      localStorage.setItem(`${FLOOR_SESSION_MEMORY_KEY}.migrated`, "true");
+    }
+    $("#saveSessionStatus").hidden = true;
+    return true;
+  } catch (error) {
+    const status = $("#saveSessionStatus");
+    status.textContent = `保存失败：${error.message}`;
+    status.hidden = false;
+    return false;
+  }
+}
+
+function persistFloorSessionMemory() {
+  if (!activeSave) return;
+  try {
+    localStorage.setItem(`${FLOOR_SESSION_MEMORY_KEY}.${activeSave.slot}`, JSON.stringify([...state.floorSessionMemory]));
+  } catch { /* the current session still owns its in-memory floor snapshots */ }
+  scheduleSessionSave();
+}
+
+function scheduleSessionSave() {
+  if (!activeSave || saveTimer !== undefined) return;
+  saveTimer = window.setTimeout(saveCurrentSession, 300);
+}
+
+function openSavedSession(slot, record) {
+  const session = record.session;
+  const map = state.catalog.constructions.find(({ id }) => id === session.constructionId);
+  if (!map) throw new Error("当前版本缺少此存档使用的地图构造。");
+  const savedMaps = new Map((session.maps || []).map((board) => [board.id, board]));
+  for (const board of allMapConstructions()) {
+    const saved = savedMaps.get(board.id) || state.commandDefaults.get(board.id);
+    if (!saved) continue;
+    for (const key of Object.keys(board)) if (!Object.hasOwn(saved, key)) delete board[key];
+    Object.assign(board, structuredClone(saved));
+  }
+  state.sessionInitialized = true;
+  state.floorSessionMemory = new Map(session.floors || []);
+  state.hunterFloorMemory.clear();
+  state.hunterLayerFloor = null;
+  state.gacha.revealedFloors.clear();
+  state.gacha.preselectedHunter = null;
+  state.floor = map.floor;
+  state.constructionId = map.id;
+  state.activeMapLayer = "main";
+  state.sideConstructionIdByFloor = session.sideConstructions || {};
+  state.treeholeConstructionIdByFloor = session.treeholeConstructions || {};
+  state.sideRuntimeByMap = Object.assign(Object.create(null), session.sideRuntimes);
+  state.treeholeRuntimeByMap = Object.assign(Object.create(null), session.treeholeRuntimes);
+  state.sideDisplayOverride = session.sideDisplayOverride;
+  state.countermeasures = session.countermeasures || createCountermeasures();
+  state.counterSlot = null;
+  state.log = [];
+  state.areaEffect = { type: "weather-eye", level: 0, centerNodeId: null };
+  state.hunterControlMode = Object.hasOwn(HUNTER_CONTROL_LABELS, session.hunterControlMode) ? session.hunterControlMode : "auto";
+  state.operatorId = Object.hasOwn(state.assets?.operators || {}, session.operatorId) ? session.operatorId : state.defaultOperatorId;
+  setGameMode(DEFAULT_GAME_MODE);
+  $("#counterDrawChoice").value = "";
+  $("#saveMenu").close();
+  activeSave = { slot, revision: record.revision, content: JSON.stringify(session) };
+  selectConstruction(map.id, false, { savedFloor: state.floorSessionMemory.get(Number(map.floor)) });
+  ensureAnimatedActors();
+  drainPendingHunterAdvances();
+  window.setTimeout(showOnFirstVisit, 250);
+}
+
+function migrateLegacySave() {
+  const migrationKey = `${FLOOR_SESSION_MEMORY_KEY}.migrated`;
+  try {
+    if (localStorage.getItem(migrationKey) || saveSlots.load(1)) return;
+    const floors = JSON.parse(localStorage.getItem(FLOOR_SESSION_MEMORY_KEY) || "[]")
+      .filter(([, snapshot]) => state.catalog.constructions.some(({ id }) => id === snapshot?.constructionId));
+    const mostRecent = floors.at(-1)?.[1];
+    if (!mostRecent) return;
+    saveSlots.save(1, {
+      constructionId: mostRecent.constructionId,
+      floors,
+      sideConstructions: JSON.parse(localStorage.getItem(SIDE_MEMORY_KEY) || "{}"),
+      treeholeConstructions: JSON.parse(localStorage.getItem(TREEHOLE_MEMORY_KEY) || "{}"),
+    });
+    localStorage.setItem(migrationKey, "true");
+  } catch (error) {
+    $("#saveMenuStatus").textContent = `旧版进度导入失败：${error.message}`;
+  }
+}
+
+function renderSaveMenu() {
+  const slots = $("#saveSlots");
+  slots.replaceChildren();
+  for (let slot = 1; slot <= SAVE_SLOT_COUNT; slot += 1) {
+    let record;
+    let unreadable = false;
+    try { record = saveSlots.load(slot); }
+    catch { unreadable = true; }
+    const row = document.createElement("article");
+    row.className = "save-slot";
+    row.dataset.saveSlot = slot;
+    const details = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = `存档 ${slot}`;
+    const summary = document.createElement("p");
+    const map = state.catalog.constructions.find(({ id }) => id === record?.session.constructionId);
+    summary.textContent = unreadable ? "无法读取" : map
+      ? `第 ${map.floor} 层 · ${mapDisplayName(map)}` : record ? "地图构造不可用" : "空存档";
+    if (map && Number.isFinite(record.savedAt)) {
+      const savedAt = document.createElement("p");
+      savedAt.textContent = new Date(record.savedAt).toLocaleString("zh-CN", { hour12: false });
+      details.append(title, summary, savedAt);
+    } else details.append(title, summary);
+    const actions = document.createElement("div");
+    actions.className = "save-slot-actions";
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "primary-button";
+    play.dataset.saveAction = record ? "load" : "new";
+    play.textContent = record ? "载入" : "开始新档";
+    play.disabled = unreadable || Boolean(record && !map);
+    play.addEventListener("click", () => {
+      const status = $("#saveMenuStatus");
+      status.textContent = "";
+      try {
+        const createNew = play.dataset.saveAction === "new";
+        if (createNew && record && !window.confirm(`存档 ${slot} 已有进度，确定从第一层重新开始并覆盖它吗？`)) return;
+        const selected = record && !createNew ? saveSlots.load(slot)
+          : saveSlots.save(slot, freshSaveSession(), record?.revision ?? null);
+        if (!selected || (record && selected.revision !== record.revision)) throw new Error("此存档已更新，请重新选择。");
+        openSavedSession(slot, selected);
+      } catch (error) {
+        status.textContent = error.message;
+        renderSaveMenu();
+      }
+    });
+    actions.append(play);
+    if (record && map) {
+      const fresh = document.createElement("button");
+      fresh.type = "button";
+      fresh.className = "secondary-button";
+      fresh.dataset.saveAction = "new";
+      fresh.textContent = "新档";
+      fresh.title = "从第一层开始并覆盖当前存档";
+      fresh.addEventListener("click", () => {
+        play.dataset.saveAction = "new";
+        play.click();
+        play.dataset.saveAction = "load";
+      });
+      actions.append(fresh);
+    }
+    if (record || unreadable) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "quiet-button save-slot-delete";
+      remove.dataset.saveAction = "delete";
+      remove.textContent = "删除";
+      remove.addEventListener("click", () => {
+        if (!window.confirm(`删除存档 ${slot}？删除后无法恢复。`)) return;
+        try {
+          saveSlots.remove(slot, record?.revision ?? null);
+          $("#saveMenuStatus").textContent = "";
+        } catch (error) {
+          $("#saveMenuStatus").textContent = error.message;
+        }
+        renderSaveMenu();
+        slots.querySelector(`[data-save-slot="${slot}"] [data-save-action]`)?.focus();
+      });
+      actions.append(remove);
+    }
+    row.append(details, actions);
+    slots.append(row);
+  }
+}
+
+function returnToSaveMenu() {
+  if (mapActionInProgress() || state.gacha.busy) {
+    const status = $("#saveSessionStatus");
+    status.textContent = "行动正在结算，请稍后返回主界面。";
+    status.hidden = false;
+    return;
+  }
+  if (!saveCurrentSession()) return;
+  activeSave = undefined;
+  state.sessionInitialized = false;
+  clearHunterPreview();
+  hunterMusic?.stop();
+  resetHunterVisualState();
+  setRecognitionMode("manual");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $("#saveMenuStatus").textContent = "";
+  renderSaveMenu();
+  $("#saveMenu").showModal();
+}
+
 function prepareHunterFloor(map) {
   const nextFloor = Number(map?.floor || 0);
   if (!nextFloor || state.hunterLayerFloor === nextFloor) return null;
@@ -6898,18 +8743,16 @@ function prepareHunterFloor(map) {
   state.activeHunterId = draw?.definition?.id || "proto";
   return { draw };
 }
-function availableGachaHunters() {
-  const pool = gachaFloorPool();
-  return HUNTER_DEFINITIONS.filter((definition) => isGachaHunterAvailable(definition) && pool.some((candidate) => candidate.id === definition.id));
-}
 function gachaFloorPool(floor = state.floor) {
   if (Number(floor) < 2 || Number(floor) > 5) return [];
   const ids = state.hunterRates?.floorPools?.[String(floor)] || [];
   return HUNTER_DEFINITIONS.filter((definition) => ids.includes(definition.id) && isGachaHunterAvailable(definition));
 }
-function randomGachaHunter(floor = state.floor) {
-  const pool = availableGachaHunters().filter((definition) => gachaFloorPool(floor).some((candidate) => candidate.id === definition.id));
-  return pool[Math.floor(Math.random() * pool.length)] || null;
+function gachaRecruitmentPool(floor = state.floor) {
+  const pool = gachaFloorPool(floor);
+  if (state.gameMode !== 1 || Number(floor) !== 5) return pool;
+  const mechanist = HUNTER_DEFINITIONS.find((hunter) => hunter.id === "mechanist");
+  return isGachaHunterAvailable(mechanist) && !pool.includes(mechanist) ? [...pool, mechanist] : pool;
 }
 function gachaHunterMarkup(definition, index, includeDetails = false) {
   const enemy = state.assets?.enemies?.[definition?.id];
@@ -6936,7 +8779,7 @@ function openHunterGacha() {
   const dialog = $("#hunterGachaDialog");
   if (state.gacha.busy || mapActionInProgress()) return;
   const pool = gachaFloorPool();
-  if (!pool.length) { setDebugStatus("本层没有可抽取的随机追猎者。"); return; }
+  if (!pool.some((hunter) => hunter.id !== "s")) { setDebugStatus("本层没有可抽取的随机追猎者。"); return; }
   const reel = $("#gachaHunterReel");
   reel.classList.remove("is-rolling");
   reel.style.removeProperty("transform");
@@ -6955,7 +8798,12 @@ function clearHunterGachaTimers() {
   state.gacha.animations.forEach((animation) => animation.cancel());
   state.gacha.animations.clear();
   $("#gachaHunterReel")?.replaceChildren();
+  const stage = $("#gachaStage");
+  stage.classList.remove("is-intrusion-primed", "is-intruding", "is-intrusion-sealed");
+  stage.style.removeProperty("--gacha-pointer-duration");
   state.gacha.pendingResult = null;
+  updateHunterPreparationUi();
+  syncHunterMusic();
 }
 function drawHunterGacha() {
   if (state.gacha.busy) return;
@@ -6968,24 +8816,87 @@ function centerHunterGachaResult() {
   const center = $("#gachaStage").clientWidth / 2 - (selected.offsetLeft + selected.offsetWidth / 2);
   $("#gachaHunterReel").style.transform = `translateX(${center}px)`;
 }
-function finishHunterGacha(sequence, target) {
-  if (sequence !== state.gacha.sequence || !state.gacha.pendingResult) return;
-  target.classList.add("is-selected");
-  centerHunterGachaResult();
+function holdHunterGachaResult(sequence) {
   state.gacha.timers.push(window.setTimeout(() => {
     if (sequence === state.gacha.sequence && $("#hunterGachaDialog").open) confirmHunterGacha();
   }, 1000));
+}
+function revealIntrusiveCall(sequence, target, definition) {
+  const reel = target.parentElement;
+  const stage = $("#gachaStage");
+  const pointer = stage.querySelector(".gacha-intrusive-pointer");
+  const center = Number(target.dataset.reelIndex);
+  const cards = [...reel.children];
+  const template = document.createElement("template");
+  template.innerHTML = gachaHunterMarkup(definition, center);
+  const portrait = template.content.firstElementChild;
+  const src = portrait.querySelector("img")?.getAttribute("src");
+  if (src) {
+    const preload = new Image();
+    preload.src = src;
+  }
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const { left, right } = stage.getBoundingClientRect();
+  const visibleDistances = cards.flatMap((card, index) => {
+    const bounds = card.getBoundingClientRect();
+    return bounds.right > left && bounds.left < right ? [Math.abs(index - center)] : [];
+  });
+  const lastDistance = Math.max(0, ...visibleDistances);
+  const openingDelay = 1050;
+  const ringInterval = reducedMotion ? 0 : 520;
+  stage.style.setProperty("--gacha-pointer-duration", `${lastDistance * ringInterval}ms`);
+  stage.classList.add("is-intrusion-primed");
+  for (let distance = 0; distance <= lastDistance; distance += 1) {
+    const delay = openingDelay + distance * ringInterval;
+    state.gacha.timers.push(window.setTimeout(() => {
+      if (sequence !== state.gacha.sequence || !$("#hunterGachaDialog").open) return;
+      if (distance === 0) stage.classList.add("is-intruding");
+      const complete = distance === lastDistance;
+      const ring = distance === 0 ? [target] : [cards[center - distance], cards[center + distance]].filter(Boolean);
+      const remaining = complete ? cards.filter((card) => card.dataset.hunterId !== definition.id) : ring;
+      for (const card of remaining) {
+        card.dataset.hunterId = definition.id;
+        card.setAttribute("aria-label", portrait.getAttribute("aria-label"));
+        card.replaceChildren(...portrait.cloneNode(true).children);
+        bindGachaAvatarFallbacks(card);
+        card.classList.add("is-intruded");
+        if (card !== target) card.append(pointer.cloneNode(true));
+      }
+      if (complete) {
+        const animation = ring[0]?.querySelector(".gacha-intrusive-pointer path")?.getAnimations()[0];
+        const showResult = () => {
+          if (sequence !== state.gacha.sequence || !$("#hunterGachaDialog").open) return;
+          stage.classList.add("is-intrusion-sealed");
+          holdHunterGachaResult(sequence);
+        };
+        if (animation) animation.finished.then(showResult, showResult);
+        else showResult();
+      }
+    }, delay));
+  }
+}
+function finishHunterGacha(sequence, target) {
+  if (sequence !== state.gacha.sequence || !state.gacha.pendingResult || !$("#hunterGachaDialog").open) return;
+  target.classList.add("is-selected");
+  centerHunterGachaResult();
+  const { definition } = state.gacha.pendingResult;
+  state.gacha.pendingResult.musicRevealed = true;
+  syncHunterMusic({ restart: true });
+  if (definition.id === "s") revealIntrusiveCall(sequence, target, definition);
+  else holdHunterGachaResult(sequence);
 }
 function drawHunterAvatarReel() {
   const result = chooseUniformHunterForFloor();
   if (!result) return;
   state.gacha.pendingResult = result;
   state.gacha.busy = true;
+  updateHunterPreparationUi();
   const sequence = ++state.gacha.sequence;
   const deck = $("#gachaHunterReel"); const stage = $("#gachaStage");
   const reelSize = 64; const selectedIndex = 48;
-  const reelHunters = Array.from({ length: reelSize }, () => randomGachaHunter(state.floor));
-  reelHunters[selectedIndex] = result.definition;
+  const portraits = gachaFloorPool().filter((hunter) => hunter.id !== "s");
+  const reelHunters = Array.from({ length: reelSize }, () => portraits[Math.floor(Math.random() * portraits.length)]);
+  if (result.definition.id !== "s") reelHunters[selectedIndex] = result.definition;
   deck.getAnimations().forEach((animation) => animation.cancel());
   state.gacha.animations.forEach((animation) => animation.cancel());
   state.gacha.animations.clear();
@@ -7076,39 +8987,23 @@ function populateConstructionPicker() {
     sideSelect.disabled = !sideItems.length;
     sideSelect.value = currentSideConstruction()?.id || "";
     sideSelect.title = sideItems.length ? `第${state.floor}层余径构造，共 ${sideItems.length} 种` : "当前楼层没有余径构造";
-    sideSelect.parentElement.hidden = state.activeMapLayer !== "ember";
-  }
-  const treeholeSelect = $("#treeholeConstructionSelect");
-  const treeholeItems = state.treeholeCatalog?.constructions?.filter((item) => Number(item.floor) === Number(state.floor)) || [];
-  if (treeholeSelect) {
-    treeholeSelect.innerHTML = treeholeItems.map((item) => `<option value="${item.id}">${item.label || item.id}${item.name && item.name !== "树洞构造" ? ` · ${item.name}` : ""}</option>`).join("");
-    treeholeSelect.disabled = !treeholeItems.length;
-    treeholeSelect.value = currentTreeholeConstruction()?.id || "";
-    treeholeSelect.title = treeholeItems.length ? `第${state.floor}层树洞构造，共 ${treeholeItems.length} 种` : "当前楼层无已配置树洞构造";
-    treeholeSelect.parentElement.hidden = state.activeMapLayer !== "treehole";
+    sideSelect.parentElement.hidden = state.activeMapLayer === "treehole" || !state.sideVisible || !sideItems.length;
   }
   $("#mapStage").dataset.layer = state.activeMapLayer;
-  const modeSelect = $("#auxiliaryMapMode");
-  if (modeSelect) modeSelect.value = state.activeMapLayer;
-  document.querySelectorAll("[data-map-layer]").forEach((button) => {
-    const layer = button.dataset.mapLayer;
-    button.disabled = (layer === "ember" && !sideItems.length) || (layer === "treehole" && !treeholeItems.length);
-    button.setAttribute("aria-pressed", String(layer === state.activeMapLayer));
-    button.title = button.disabled ? `本层无${button.textContent}构造` : "";
-  });
   const toggle = $("#sideMapVisible");
   if (toggle) {
-    toggle.checked = state.activeMapLayer === "treehole" ? state.treeholeVisible : state.sideVisible;
-    toggle.parentElement.hidden = state.activeMapLayer === "main";
-    toggle.parentElement.lastChild.textContent = state.activeMapLayer === "treehole" ? " 显示树洞" : " 显示余径";
+    toggle.checked = state.sideVisible;
+    toggle.disabled = !sideItems.length;
   }
-  $("#currentFloorName").textContent = floorMeta(state.floor)?.name || "";
+  const name = mapDisplayName(currentConstruction());
+  $("#currentFloorName").textContent = name;
   document.querySelectorAll(".floor-tab").forEach((tab) => {
     const item = state.catalog.floors.find((entry) => entry.roman === tab.dataset.floor);
     if (item) {
-      tab.title = `${item.roman} · ${item.name}`;
+      const active = Number(item.id) === state.floor;
+      tab.title = `${item.roman} · ${active ? name : item.name}`;
       tab.setAttribute("aria-label", tab.title);
-      tab.setAttribute("aria-pressed", String(Number(item.id) === state.floor));
+      tab.setAttribute("aria-pressed", String(active));
     }
   });
 }
@@ -7133,7 +9028,7 @@ function showFloorTransition(map) {
   const construction = $("#mapTransitionConstruction");
   const tip = $("#mapTransitionTip");
   if (floorNumber) floorNumber.textContent = `${floor?.roman || ROMAN[map.floor - 1] || map.floor} 层`;
-  if (floorName) floorName.textContent = floor?.name || "新层域";
+  if (floorName) floorName.textContent = mapDisplayName(map) || "新层域";
   if (construction) construction.textContent = `构造 ${map.id}`;
   if (tip) tip.textContent = tips[tipIndex];
   overlay.style.setProperty("--floor-transition-duration", `${FLOOR_TRANSITION_DURATION_MS}ms`);
@@ -7152,26 +9047,28 @@ function showFloorTransition(map) {
     }, FLOOR_TRANSITION_FADE_MS);
   }, FLOOR_TRANSITION_HOLD_MS);
 }
-function selectConstruction(id, announce = true, { forceAutoSpawn = false, preservePlayerSlot = false } = {}) {
+function selectConstruction(id, announce = true, { forceAutoSpawn = false, savedFloor } = {}) {
   const map = state.catalog.constructions.find((item) => item.id === id); if (!map) return;
   if ($("#hunterGachaDialog")?.open) $("#hunterGachaDialog").close();
   const firstSessionLoad = !state.sessionInitialized;
   const changingFloor = Number(state.floor) !== Number(map.floor);
-  const playerSlot = preservePlayerSlot && !changingFloor && nodeMap(map).has(state.player) ? state.player : map.start;
-  if (!firstSessionLoad && changingFloor) {
+  const playerSlot = map.start;
+  if (!firstSessionLoad && changingFloor && !savedFloor) {
     const leaving = currentConstruction();
     const snapshot = Number(leaving?.floor) === Number(state.floor) ? cloneFloorSession(leaving) : null;
     if (snapshot) {
       state.floorSessionMemory.set(Number(leaving.floor), snapshot);
-      persistFloorSessionMemory();
     }
   }
   cancelArtifactChoice();
+  cancelCounterWaterAim();
   state.counterPlacement = false;
   state.counterMessage = "";
   hideCounterDraw();
   counterFlash.clear();
   counterMineEffects.clear();
+  counterYuEffects.clear();
+  counterPlacementEffects.clear();
   clearTotemActivation();
   pendingCounterMineEffects.length = 0;
   state.counterVisit = crypto.randomUUID();
@@ -7188,7 +9085,6 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false, prese
   state.constructionId = id; state.floor = map.floor; state.activeMapLayer = "main";
   state.hunterPreparation = Number(map.floor) !== 1;
   state.hunterStarted = Number(map.floor) === 1;
-  state.auxiliaryMapMode = "main";
   state.preparationSelectedUnitId = null;
   state.selectedHunterArtifact = "";
   state.mimicArtifact = "";
@@ -7199,7 +9095,7 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false, prese
   // Auxiliary maps are evidence-driven. A manual/floor construction change
   // starts from the main map and waits for the recognizer to confirm that the
   // capture actually contains an Ember side map or a treehole.
-  state.sideVisible = false;
+  state.sideVisible = state.sideDisplayOverride === true && Boolean(currentSideConstruction());
   state.treeholeVisible = false;
   document.querySelectorAll(".floor-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.floor === ROMAN[state.floor - 1]));
   state.player = playerSlot; state.hunter = floorHunter?.noHunter ? null : (state.hunterPreparation ? (state.activeHunterId === "c5" ? playerSlot : null) : (manualSpawn ? null : hunterSpawnPosition(state.activeHunterId, map)));
@@ -7210,19 +9106,20 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false, prese
   state.twistedLinks = []; state.twistMode = false; state.twistStart = null; state.hoverPreviewCache = null; state.undoStack = []; state.redoStack = []; updateNodeDebugPalette();
   $("#areaCenterButton")?.classList.remove("active");
   setDebugStatus(`已载入构造 ${map.id}，可通过命令或地图控件继续调试。`);
-  const rememberedFloor = changingFloor && state.floorSessionMemory.get(Number(map.floor));
+  const rememberedFloor = savedFloor || ((!firstSessionLoad && changingFloor) && state.floorSessionMemory.get(Number(map.floor)));
   if (!firstSessionLoad && rememberedFloor?.constructionId === map.id) restoreFloorSession(rememberedFloor, map);
+  else if (savedFloor?.constructionId === map.id) restoreFloorSession(savedFloor, map);
   else if (floorHunter?.remembered) restoreLiveHunterSnapshot(floorHunter.remembered, map);
   else if (state.hunterPreparation && !floorHunter?.noHunter) initializeHunterPreparationUnits(map);
   else if (!manualSpawn && !floorHunter?.noHunter) initializeHunterUnits(map);
+  if (state.hunterPreparation && state.activeHunterId === "c5" && state.hunter) state.hunter = state.player;
   refreshNodePortals(map);
   populateConstructionPicker();
-  if (mimicMovePending() && state.activeMapLayer !== "treehole") requestHunterArtifactForAction();
   if (rememberedFloor?.fangDraft && state.activeMapLayer !== "treehole") {
     updateFangItemDemandControls();
     if (state.pendingArtifactChoice?.kind === "hunter-steal") {
       const { id, name } = rememberedFloor.fangDraft;
-      selectFangArtifact(id || resolveMovementArtifact(name)?.id);
+      selectArtifactOption(id || resolveMovementArtifact(name)?.id);
       $("#artifactChoiceUses").value = rememberedFloor.fangDraft.uses;
     }
   }
@@ -7234,7 +9131,7 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false, prese
   updateHunterPreparationUi();
 }
 function mapActionInProgress() {
-  return state.moving || state.hunterAnimating || state.auxiliaryPlayerMoveKey || state.pendingHunterAdvances > 0
+  return beastDrawInProgress() || state.moving || state.hunterAnimating || state.auxiliaryPlayerMoveKey || state.pendingHunterAdvances > 0
     || (state.sideVisible && sideRuntime()?.hunterAnimating);
 }
 function selectFloor(floor) {
@@ -7249,7 +9146,7 @@ function selectFloor(floor) {
 }
 
 function setMapLayer(layer, { transition = true } = {}) {
-  const next = ["main", "ember", "treehole"].includes(layer) ? layer : "main";
+  const next = layer === "ember" ? "ember" : "main";
   const previous = state.activeMapLayer;
   if (next === previous) {
     populateConstructionPicker();
@@ -7259,21 +9156,31 @@ function setMapLayer(layer, { transition = true } = {}) {
   }
   if (next === "ember" && !currentSideConstruction()) return;
   if (next === "treehole" && !currentTreeholeConstruction()) return;
+  cancelCounterWaterAim();
   state.counterPlacement = false;
   counterFlash.clear();
   counterMineEffects.clear();
+  counterYuEffects.clear();
+  counterPlacementEffects.clear();
   if (transition && requiresTreeholeTransition(previous, next)) {
     const transitionMap = next === "treehole" ? currentTreeholeConstruction() : currentConstruction();
     showFloorTransition(transitionMap || currentConstruction());
   }
   state.activeMapLayer = next;
-  state.auxiliaryMapMode = next === "treehole" ? "treehole" : next === "ember" ? "side" : "main";
   if (next === "treehole") state.treeholeVisible = true;
   if (next === "ember") state.sideVisible = true;
   if (next === "ember") sideRuntime();
   if (next === "treehole") {
     const runtime = treeholeRuntime();
-    runtime.entryBridge ||= { mainNodeId: state.player, sideNodeId: runtime.player };
+    runtime.entryBridge = { mainNodeId: state.player, sideNodeId: runtime.player };
+    state.hunterMoveMode = false;
+    state.hunterMoveReachable = [];
+  }
+  if (previous === "treehole" && next === "main" && state.hunterStarted) {
+    if (!resolveSealPursuit([state.player], currentConstruction())
+      && hunterUnitsSnapshot().some((unit) => unit.position === state.player && unit.hunterId !== "a4-pawn")) {
+      triggerPursuit("treehole-exit");
+    }
   }
   populateConstructionPicker();
   svg.dataset.lcbStaticRenderKey = "";
@@ -7307,6 +9214,7 @@ function animateLayerToken(element, from, to, duration, onComplete, motionKey) {
     // Resolve the live token every frame so the motion survives that redraw.
     const translation = mapLayerMotionTranslation(from, to, mapMotionProgress(elapsed, duration), { absolute: absolutePosition });
     applyTranslation(translation);
+    if (motionKey === "ember-player") updateSPursuitLine();
     if (motionKey === "ember-dog") {
       const dog = resolveElement();
       const sideMap = currentSideConstruction();
@@ -7326,64 +9234,50 @@ function animateLayerToken(element, from, to, duration, onComplete, motionKey) {
   frames.set(motionKey, window.requestAnimationFrame(tick));
 }
 
-function moveSidePlayer(targetId, { recognizedActionPoints = null } = {}) {
-  if (state.pendingArtifactChoice) { setDebugStatus("请先完成右侧的追猎者交互。 "); return false; }
-  if (playerKingdomMovement().footOnly) { setDebugStatus("光环内请先沿主地图道路徒步移动。"); return false; }
-  if (state.activeMapLayer === "treehole" || state.auxiliaryPlayerMoveKey || state.moving || state.hunterAnimating
-    || state.pendingHunterAdvances > 0 || state.hunterPreparation
-    || mimicMovePending() || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")) return false;
+function moveSidePlayer(targetId, { recognizedActionPoints, artifact }) {
   const enteringFromMain = state.activeMapLayer === "main";
   const map = currentSideConstruction(); const runtime = sideRuntime(map); if (!map || !runtime) return false;
-  if (runtime.hunterAnimating || !map.nodes.some((node) => node.id === targetId)) return false;
-  if (!enteringFromMain && runtime.player === targetId) return false;
-  if (counterPlayerStunned()) return false;
+  const playerOrigin = enteringFromMain ? state.player : runtime.player;
+  const tongueDirection = tonguePlayerDirection(playerOrigin);
   const isA4 = state.activeHunterId === "a4" && state.hunterStarted;
-  const entryBridge = runtime.entryBridge || { mainNodeId: state.player, sideNodeId: targetId };
-  const a4Move = isA4 ? a4PlayerMove(
-    enteringFromMain ? state.player : runtime.player,
-    targetId,
-    enteringFromMain ? joinPursuitMaps(currentConstruction(), map, entryBridge) : map,
-  ) : null;
-  const route = mapLayerPlayerRoute(runtime, map, targetId);
-  if (!route.length && !enteringFromMain && !a4Move) { setDebugStatus("该余径节点与当前位置不连通，无法移动。"); return false; }
-  const plannedPath = a4Move?.route || (enteringFromMain ? [state.player, targetId] : route);
-  let enteredNodes = plannedPath.slice(1);
-  const mine = firstMineOnRoute(enteredNodes);
-  if (mine) {
-    targetId = mine.node.id;
-    enteredNodes = enteredNodes.slice(0, enteredNodes.indexOf(targetId) + 1);
-  }
-  if (routeEntersFloorLock(enteredNodes, map, Number(currentConstruction().columns))) {
-    addLog("该节点已被追猎者封锁，玩家无法进入。", "danger");
-    return false;
-  }
-  const mainPlayerPoint = enteringFromMain ? nodePoint(nodeMap(currentConstruction()).get(state.player), currentConstruction()) : null;
-  if (enteringFromMain && !mainPlayerPoint) return false;
+  const a4Move = isA4 && !artifact ? a4PlayerMove(playerOrigin, targetId, map, { crossingEmber: enteringFromMain }) : null;
+  const directPath = [playerOrigin, targetId];
+  const roadRoute = !enteringFromMain && !artifact && !a4Move && state.activeHunterId !== "a8"
+    ? mapLayerPlayerRoute(runtime, map, targetId) : [];
+  const route = a4Move?.route || (roadRoute.length ? roadRoute : directPath);
+  const from = enteringFromMain ? nodePoint(nodeMap().get(playerOrigin))
+    : sideNodePoint(nodeMap(map).get(playerOrigin), map);
   const beforeMove = movementSnapshot();
   beginCounterPlayerRound();
-  if (enteringFromMain && (!isA4 || !runtime.entryBridge)) runtime.entryBridge = { mainNodeId: state.player, sideNodeId: targetId };
+  if (enteringFromMain) delete runtime.entryBridge;
   concealCorpseHunters();
-  setMapLayer("ember", { transition: false });
-  const to = sideNodePoint(map.nodes.find((node) => node.id === targetId), map);
-  const from = mainPlayerPoint || sideNodePoint(map.nodes.find((node) => node.id === runtime.player), map);
-  state.lastPlayerPath = [plannedPath[0], ...enteredNodes];
+  if (enteringFromMain) setMapLayer("ember", { transition: false });
+  const to = sideNodePoint(nodeMap(map).get(targetId), map);
+  state.lastPlayerPath = state.activeHunterId === "b9" ? directPath : route;
   if (isA4) $("#a4PlayerArtifactUsed").checked = false;
   runtime.player = targetId; runtime.animation = "idle"; runtime.moving = true; state.auxiliaryPlayerMoveKey = mapLayerKey(map);
   state.moving = true; state.operatorFacing = to.x < from.x ? -1 : 1; setOperatorAnimation("move", { resetIdle: false });
-  state.ap = Number.isInteger(recognizedActionPoints) ? recognizedActionPoints : Math.max(0, state.ap - 1);
+  const actionPointCost = !artifact || artifact.requiresActionPoints ? 1 : 0;
+  state.ap = Math.max(0, state.ap - actionPointCost);
+  if (artifact) consumePlayerMovementArtifact(artifact, targetId);
+  if (Number.isInteger(recognizedActionPoints)) state.ap = recognizedActionPoints;
   svg.dataset.lcbStaticRenderKey = ""; drawMap();
   const token = svg.querySelector(".side-player-token");
   animateLayerToken(token, from, to, mapLayerPlayerMotionDuration(pointDistance(from, to)), () => {
     runtime.moving = false; state.auxiliaryPlayerMoveKey = null; state.moving = false; setOperatorAnimation("relax");
-    if (mine) detonateCounterMine({ ...mine, visible: true }, "player");
-    storeCounterUndo(beforeMove);
+    triggerPlayerLandingMine(targetId);
+    recordUndo(beforeMove);
     state.playerMoved = true;
-    addLog(`玩家进入余径：${targetId}`, "good");
-    if (state.floor === 1) { drawMap(); return; }
+    addLog(artifact ? `玩家使用${artifact.name}移动至余烬：${targetId}` : `玩家在余烬移动：${targetId}`, "good");
+    if (state.floor === 1 || resolveSealPursuit([targetId], map, Number(currentConstruction().columns))
+      || resolveTongueDirection(playerOrigin, targetId, tongueDirection)
+      || resolveHunterContact(hunterTurnMap(), targetId)) { drawMap(); return; }
     advanceSideDog();
-    if (queueCressonFlowerbedMoves(state.lastPlayerPath)) advanceHunter({ manualAuto: true });
-    else if (isA4) advanceHunter({ manualAuto: true, playerArtifact: a4Move.usedArtifact });
-    else if (state.activeHunterId === "death-will") advanceHunter({ manualAuto: true });
+    if (runtime.pursuitTriggered) return;
+    if (beginMimicHunterTurn()) return;
+    if (queueCressonFlowerbedMoves(runtime.player)) advanceHunter({ manualAuto: true });
+    else if (isA4) advanceHunter({ manualAuto: true, playerArtifact: Boolean(artifact) || a4Move?.usedArtifact });
+    else if (["death-will", "lorentz", "summoner"].includes(state.activeHunterId)) advanceHunter({ manualAuto: true });
     else if (state.hunterControlMode === "manual" && state.activeHunterId !== "s") {
       state.manualHunterTurn = "hunter";
       drawMap();
@@ -7393,41 +9287,47 @@ function moveSidePlayer(targetId, { recognizedActionPoints = null } = {}) {
 }
 
 function advanceSideDog() {
-  if (state.floor === 1) return false;
+  if (fullyManualControl() || state.floor === 1) return false;
   const map = currentSideConstruction(); const runtime = sideRuntime(map);
   if (!map || !runtime || runtime.hunterAnimating) return false;
-  const stunned = hunterCounterStun("ember-dog");
+  const intrusion = intrusiveCallRevealed();
+  if (!intrusion && skipStunnedHunterTurn(state.countermeasures, counterUnitKey("ember-dog"))) { drawMap(); return false; }
   runtime.counterTurns = (runtime.counterTurns || 0) + 1;
-  if (stunned) { drawMap(); return false; }
-  const resolvePursuit = () => runtime.player === runtime.hunter && !runtime.pursuitTriggered
-    && !counterPursuitBlocked() && resolveLayerPursuit(runtime);
-  const moved = advanceLayerHunter(runtime, map);
+  const attackOnContact = () => {
+    if (state.activeMapLayer !== "ember" || runtime.player !== runtime.hunter || runtime.pursuitTriggered) return false;
+    let totemImpact;
+    if (!counterPursuitBlocked((impact) => { totemImpact = impact; })) {
+      resolveLayerPursuit(runtime);
+      addLog(`余径猎犬追至玩家位置 ${runtime.player}，追猎触发`, "danger");
+    } else if (!totemImpact) return false;
+    playSideDogAttack(runtime, totemImpact);
+    return true;
+  };
+  const lure = !intrusion && state.countermeasures.instinctTarget;
+  const target = lure?.mapKey === `ember:${mapLayerKey(map)}` ? lure.nodeId : runtime.player;
+  const moved = advanceLayerHunter(runtime, map, target);
   if (!moved) {
-    if (resolvePursuit()) {
-      addLog(`余径猎犬与玩家同处 ${runtime.player}，追猎触发`, "danger");
-      playSideDogAttack(runtime);
-    }
-    else { svg.dataset.lcbStaticRenderKey = ""; drawMap(); }
+    if (!attackOnContact()) { svg.dataset.lcbStaticRenderKey = ""; drawMap(); }
     return false;
   }
+  const mine = mineOnHunterSegment(moved.from, moved.to, map);
+  const destination = mine?.node.id || moved.to;
+  runtime.hunter = destination;
   const from = sideNodePoint(map.nodes.find((node) => node.id === moved.from), map);
-  const to = sideNodePoint(map.nodes.find((node) => node.id === moved.to), map);
+  const to = sideNodePoint(map.nodes.find((node) => node.id === destination), map);
   runtime.animation = "move"; runtime.hunterAnimating = true; svg.dataset.lcbStaticRenderKey = ""; drawMap();
   const token = svg.querySelector('[data-hunter-unit="ember-dog"]');
   animateLayerToken(token, from, to, 680, () => {
-    const hitMine = detonateCounterMine(firstMineOnRoute([moved.to]), "ember-dog");
-    if (!hitMine && resolvePursuit()) {
-      addLog(`余径猎犬追至玩家位置 ${moved.to}，追猎触发`, "danger");
-      playSideDogAttack(runtime);
-      return;
-    }
+    const hitMine = detonateCounterMine(mine, "ember-dog");
+    if (!hitMine) resolveMilletField("ember-dog", { from: moved.from, map });
+    if (!hitMine && attackOnContact()) return;
     runtime.animation = "idle"; runtime.hunterAnimating = false; svg.dataset.lcbStaticRenderKey = ""; drawMap();
-    addLog(`余径猎犬追至 ${moved.to}`, "danger");
+    addLog(`余径猎犬追至 ${runtime.hunter}`, "danger");
   }, "ember-dog");
   return true;
 }
 
-function playSideDogAttack(runtime) {
+function playSideDogAttack(runtime, totemImpact) {
   runtime.animation = "attack"; runtime.hunterAnimating = true; svg.dataset.lcbStaticRenderKey = ""; drawMap();
   const video = svg.querySelector('[data-hunter-unit="ember-dog"] .hunter-video');
   let finished = false;
@@ -7436,12 +9336,21 @@ function playSideDogAttack(runtime) {
     finished = true;
     window.clearTimeout(state.sidePursuitTimer); state.sidePursuitTimer = null;
     video?.removeEventListener("ended", finish);
+    video?.removeEventListener("timeupdate", onAttackFrame);
+    totemImpact?.();
     runtime.animation = "idle"; runtime.hunterAnimating = false; svg.dataset.lcbStaticRenderKey = ""; drawMap();
     updateReadout();
+  };
+  const onAttackFrame = () => {
+    const hitAt = hunterUnitDefinition("ember-dog")?.animations?.attack?.hitAtSeconds ?? video.duration / 2;
+    if (video.currentTime < hitAt || video.seeking) return;
+    video.removeEventListener("timeupdate", onAttackFrame);
+    totemImpact?.();
   };
   if (video) {
     video.loop = false;
     video.addEventListener("ended", finish, { once: true });
+    if (totemImpact) video.addEventListener("timeupdate", onAttackFrame);
     try { video.currentTime = 0; } catch { /* metadata may still be loading */ }
     video.play?.().catch(() => {});
   }
@@ -7449,29 +9358,29 @@ function playSideDogAttack(runtime) {
 }
 
 function moveTreeholePlayer(targetId, { consumeActionPoint = true } = {}) {
+  if (fullyManualControl()) return false;
   if (state.pendingArtifactChoice) { setDebugStatus("请先完成右侧的追猎者交互。 "); return false; }
-  if (state.activeMapLayer !== "treehole" || mapActionInProgress()
-    || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter") || counterPlayerStunned()) return false;
+  if (skipPlayerMineStun()) return true;
+  if (state.activeMapLayer !== "treehole" || mapActionInProgress() || mimicMovePending()) return false;
   const map = currentTreeholeConstruction(); const runtime = treeholeRuntime(map); if (!map || !runtime) return false;
+  if (state.activeHunterId === "a8" && !map.nodes.some((node) => node.id === targetId && !node.disabled && !node.blocked)) return false;
   let destination = targetId;
   const artifactId = state.playerItemUse;
   const artifact = MOVEMENT_ARTIFACTS.find((item) => item.id === artifactId);
-  let route = mapLayerPlayerRoute(runtime, map, destination);
+  let route = state.activeHunterId === "a8" ? [runtime.player, destination] : mapLayerPlayerRoute(runtime, map, destination);
   if (artifact) {
+    if (!playerCanUseMovementArtifact(artifact)) return false;
     const candidates = artifactMoveCandidates({ nodes: map.nodes, position: runtime.player, artifact: artifact.id, memory: state.hunterMemory });
-    if (!candidates.some((node) => node.id === destination)) {
+    if (artifact.id === "m07") {
+      destination = artifactMoveTarget({ nodes: map.nodes }, runtime.player, artifact.id, candidates)?.id;
+      if (!destination) { setDebugStatus("小八界没有合法落点。"); return false; }
+    } else if (!candidates.some((node) => node.id === destination)) {
       setDebugStatus(`${artifact.name}不能移动到该树洞节点，请选择合法落点。`);
       return false;
     }
-    if (artifact.id === "m07") destination = artifactMoveTarget({ nodes: map.nodes, random: Math.random }, runtime.player, artifact.id, candidates)?.id || destination;
     route = [runtime.player, destination];
   }
   if (!route.length) { setDebugStatus("该树洞节点与当前位置不连通，无法移动。"); return false; }
-  const mine = firstMineOnRoute(route.slice(1));
-  if (mine) {
-    destination = mine.node.id;
-    route = route.slice(0, route.indexOf(destination) + 1);
-  }
   const beforeMove = movementSnapshot();
   beginCounterPlayerRound();
   concealCorpseHunters();
@@ -7481,74 +9390,109 @@ function moveTreeholePlayer(targetId, { consumeActionPoint = true } = {}) {
   runtime.player = destination; runtime.moving = true; state.auxiliaryPlayerMoveKey = mapLayerKey(map); state.moving = true; state.operatorFacing = to.x < from.x ? -1 : 1;
   state.lastPlayerPath = route;
   state.playerMoved = true;
-  if (consumeActionPoint) state.ap = Math.max(0, state.ap - 1);
-  if (artifact) {
-    state.artifactUsesRemaining[artifact.id] = Math.max(0, Number(state.artifactUsesRemaining[artifact.id] ?? artifact.uses) - 1);
-    if (artifact.bonus?.hope || artifact.bonus?.ingots) {
-      state.hunterMemory.artifactBonuses ||= { hope: 0, ingots: 0 };
-      state.hunterMemory.artifactBonuses.hope += Number(artifact.bonus.hope || 0);
-      state.hunterMemory.artifactBonuses.ingots += Number(artifact.bonus.ingots || 0);
-    }
-    if (artifact.id === "m16") {
-      state.hunterMemory.artifactShopNodeIds ||= [];
-      if (!state.hunterMemory.artifactShopNodeIds.includes(destination)) state.hunterMemory.artifactShopNodeIds.push(destination);
-    }
-    const inventoryIndex = state.playerItems.indexOf(artifact.id);
-    if (inventoryIndex >= 0) state.playerItems.splice(inventoryIndex, 1);
-    state.playerItemUse = null;
-  }
+  if (consumeActionPoint && (!artifact || artifact.requiresActionPoints)) state.ap = Math.max(0, state.ap - 1);
+  if (artifact) consumePlayerMovementArtifact(artifact, destination);
   const landedNode = map.nodes.find((node) => node.id === destination);
   setOperatorAnimation("move", { resetIdle: false });
-  drawTreeholeScene(currentConstruction());
+  drawTreeholeScene();
   const token = svg.querySelector(".treehole-player-token");
   animateLayerToken(token, from, to, Math.max(560, Math.min(1450, pointDistance(from, to) * 1.65)), () => {
     runtime.moving = false; state.auxiliaryPlayerMoveKey = null; state.moving = false; setOperatorAnimation("relax");
-    detonateCounterMine(mine, "player");
-    storeCounterUndo(beforeMove);
+    if (destination !== previous) triggerPlayerLandingMine(destination);
+    recordUndo(beforeMove);
     addLog(`玩家在树洞移动：${previous} → ${destination}${artifact ? `，使用${artifact.name}` : ""}`, "good");
-    if (state.activeHunterId === "b9" && playerMovedFromTreeholeDirectionIsInvalid(map, previous, destination)) return;
-    if (state.activeHunterId === "a8" && artifact) {
-      state.hunterMemory.mimicPlayerArtifact = artifact.id;
-      if (requestHunterArtifactForAction()) { drawTreeholeScene(currentConstruction()); return; }
-    }
-    if (state.activeHunterId === "b6" && !state.hunterMemory.enraged) {
-      const b6 = createHunter("b6", null);
-      b6.resolveArrival(buildHunterContext(hunterTurnMap(), b6, destination, { playerMoved: true, playerPath: route }))
-        .forEach((command) => applyHunterCommand(command, hunterTurnMap()));
-    }
-    if (queueCressonFlowerbedMoves(route)) {
-      advanceHunter({ manualAuto: true, playerArtifact: artifactId || null });
-      return;
-    }
-    if (state.hunterControlMode === "manual" && state.activeHunterId !== "s") {
-      state.manualHunterTurn = "hunter";
-      drawTreeholeScene(currentConstruction());
-      return;
-    }
-    if (state.activeHunterId === "death-will") advanceHunter({ manualAuto: true, playerArtifact: artifactId || null });
-    else advanceHunter({ manualAuto: true, bypassC2: true, playerArtifact: artifactId || null });
+    if (beginMimicHunterTurn()) return;
+    advanceHunter({ manualAuto: true, bypassC2: true, playerArtifact: artifactId || null });
   }, "treehole-player");
   return true;
 }
-function playerMovedFromTreeholeDirectionIsInvalid(map, from, to) {
-  const required = state.hunterMemory?.threadRequiredDirection;
-  if (!required || movementHasDirectionComponent(map.nodes, from, to, required)) return false;
-  if (!triggerPursuit("thread-direction-violation")) return false;
-  addLog(`喉舌丝线要求玩家向${({ up: "上", right: "右", down: "下", left: "左" })[required]}移动，本次移动未包含该方向，触发追猎。`, "danger");
-  drawTreeholeScene(currentConstruction());
+function waitAtCurrentNode(recognizedActionPoints, { explicitSkip = false } = {}) {
+  const freeSkip = explicitSkip && state.activeHunterId === "b9";
+  if (!freeSkip && state.ap < 1 && !Number.isInteger(recognizedActionPoints)) {
+    setDebugStatus("行动力不足，无法原地行动。");
+    return false;
+  }
+  recordUndo();
+  beginCounterPlayerRound();
+  concealCorpseHunters();
+  state.ap = Number.isInteger(recognizedActionPoints) ? recognizedActionPoints : Math.max(0, state.ap - Number(!freeSkip));
+  state.playerMoved = false;
+  state.playerItemUse = null;
+  state.lastPlayerPath = [pursuitPlayer()];
+  if ($("#a4PlayerArtifactUsed")) $("#a4PlayerArtifactUsed").checked = false;
+  addLog(freeSkip ? "玩家跳过当前回合，剧团喉舌移动一步。" : "玩家原地行动，消耗 1 点行动力。", "good");
+  if (state.floor === 1) drawMap();
+  else {
+    if (state.activeMapLayer === "ember") {
+      advanceSideDog();
+      if (sideRuntime()?.pursuitTriggered) return true;
+    }
+    if (beginMimicHunterTurn()) return true;
+    if (state.activeHunterId === "s") releaseSPursuitGrab();
+    if (freeSkip) {
+      if (state.hunterControlMode === "manual") state.manualHunterTurn = "hunter";
+      advanceHunter({ manualAuto: true, skipPlayerTurn: true });
+    } else advanceHunter({ manualAuto: true, bypassC2: true, playerArtifact: null, skipPlayerTurn: explicitSkip });
+  }
   return true;
 }
-function c2TrailBlockers(route) {
-  if (state.activeHunterId !== "c2" || !Array.isArray(route) || route.length <= 1) return [];
-  const target = route.at(-1);
-  const destinations = [target, twistedDestination(target)].filter(Boolean);
-  const frozen = new Set(state.hunterMemory?.visitedNodes || []);
-  return [...new Set(destinations)].filter((nodeId) => frozen.has(nodeId));
+
+function canSkipPlayerTurn() {
+  return state.sessionInitialized && !fullyManualControl() && !state.hunterPreparation
+    && (state.floor === 1 || state.hunterStarted) && Boolean(pursuitPlayer())
+    && !mapActionInProgress() && !state.pendingArtifactChoice && !state.counterWaterAim
+    && !state.hunterMemory.pursuitTriggered && !state.hunterMemory.b4ChallengePending
+    && !state.hunterMemory.itemDemandPending && !state.hunterMemory.fangItemDemandPending
+    && !(state.activeMapLayer === "ember" && sideRuntime()?.pursuitTriggered)
+    && !state.playerItemUse && !state.counterPlacement && !state.areaSelectMode && !state.dragType && !state.twistMode
+    && !state.hunterPlacementMode && !state.hunterMoveMode && !mimicMovePending()
+    && !(state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter");
 }
+
+function canSkipHunterTurn() {
+  return state.sessionInitialized && state.floor !== 1 && Boolean(state.activeHunterId)
+    && !fullyManualControl() && !state.hunterPreparation && state.hunterStarted
+    && state.activeHunterId !== "s" && !(state.activeHunterId === "zuba" && state.hunterMemory.zubaSolved)
+    && (state.activeHunterId !== "beast" || Boolean(state.hunterMemory.beastNextArtifact))
+    && !mapActionInProgress() && !state.pendingArtifactChoice && !mimicArtifactReportPending()
+    && !state.hunterMemory.pursuitTriggered && !state.hunterMemory.b4ChallengePending
+    && !state.hunterMemory.itemDemandPending && !state.hunterMemory.fangItemDemandPending
+    && !(state.activeMapLayer === "ember" && sideRuntime()?.pursuitTriggered)
+    && !state.counterWaterAim && !state.counterPlacement && !state.hunterPlacementMode
+    && !state.areaSelectMode && !state.dragType && !state.twistMode
+    && (state.hunterControlMode !== "manual" || state.manualHunterTurn === "hunter");
+}
+
+function canWaitAtCurrentNode(target) {
+  return target === pursuitPlayer()
+    && !state.playerItemUse && !twistedDestination(target);
+}
+
+function resolveHunterContact(map, player, { units = hunterUnitsSnapshot(), turn = state.hunterSteps + 1 } = {}) {
+  if (state.floor === 1 || state.activeMapLayer === "treehole" || state.hunterMemory.pursuitTriggered
+    || (state.activeHunterId !== "b6" && Number(state.hunterMemory.sleepUntil || 0) >= turn)) return false;
+  for (const { unitId, hunterId, position } of units) {
+    if (position !== player || hunterId === "a4-pawn" || hunterCounterStun(unitId)) continue;
+    const hunter = createHunter(hunterId, position);
+    const context = buildHunterContext(map, hunter, player, { moveBudget: 0 });
+    const commands = hunter.attack({ ...context, unitId, turn });
+    for (const command of commands) {
+      applyHunterCommand({ ...command, unitId: command.unitId || unitId }, map);
+    }
+    if (state.hunterMemory.pursuitTriggered || state.hunterMemory.itemDemandPending || state.hunterMemory.b4ChallengePending) return true;
+  }
+  return false;
+}
+
 function movePlayer(target, { recognizedActionPoints = null } = {}) {
+  if (fullyManualControl() || beastDrawInProgress()) return false;
   if (state.activeHunterId === "b4" && state.hunterMemory.b4ChallengePending) { updateB4ChallengeControls(); return; }
   if (state.pendingArtifactChoice) { setDebugStatus("请先完成右侧的追猎者交互。 "); return false; }
-  if (state.hunterPreparation || (state.floor !== 1 && !state.hunterStarted)) { setDebugStatus("准备阶段只能拖动或自动分布追猎者；点击正式开始后才能移动玩家。 "); return false; }
+  if (state.hunterPreparation || (state.floor !== 1 && !state.hunterStarted)) {
+    setDebugStatus("准备阶段请点击节点或拖动角色设置起点。点击正式开始后可按路线移动。");
+    return false;
+  }
+  if (skipPlayerMineStun()) return true;
   if (state.dragType) {
     const node = nodeMap().get(target);
     if (node?.type === "empty") { addMarker(target, state.dragType, false); state.dragType = null; setDebugStatus("标记已放置，可继续选择其它节点。"); }
@@ -7556,91 +9500,90 @@ function movePlayer(target, { recognizedActionPoints = null } = {}) {
     return;
   }
   if (state.twistMode) { addTwistedLink(target); return; }
-  if (state.activeMapLayer !== "main") return;
-  if (state.moving || state.hunterAnimating || state.pendingHunterAdvances > 0 || state.hunterMoveMode || mimicMovePending() || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")) return;
-  if (counterPlayerStunned()) return false;
+  if (state.activeMapLayer === "treehole" || mapActionInProgress() || state.hunterMoveMode || mimicMovePending()
+    || (state.hunterControlMode === "manual" && state.manualHunterTurn === "hunter")) return false;
+  const onEmber = state.activeMapLayer === "ember";
+  const sideMap = state.sideVisible ? currentSideConstruction() : null;
+  const targetIsEmber = nodeMap(sideMap).has(target);
+  let targetNode = nodeMap(targetIsEmber ? sideMap : currentConstruction()).get(target);
+  if (!targetNode || (state.activeHunterId === "a8" && (targetNode.disabled || targetNode.blocked))) return false;
+  if (canWaitAtCurrentNode(target)) return waitAtCurrentNode(recognizedActionPoints);
   const movement = playerKingdomMovement();
-  if (movement.footOnly && !movement.allowedNodeIds.includes(target)) {
-    setDebugStatus("光环内请沿道路徒步移动，中途只可经过空地。");
-    return false;
-  }
-  if (movement.artifactsBlocked) state.playerItemUse = null;
+  if (intrusiveCallRevealed() || movement.artifactsBlocked) state.playerItemUse = null;
   // The player's click destination is authoritative.  A tunnel is entered
   // only when the clicked node itself is an endpoint; portal shortcuts used
   // by hunter path planning must never silently change a player's landing.
   const artifactMoveId = state.playerItemUse || "";
   const artifactDefinition = MOVEMENT_ARTIFACTS.find((item) => item.id === artifactMoveId);
   const isA4 = state.activeHunterId === "a4" && state.hunterStarted;
-  const crossLayerStart = state.pendingCrossLayerPlayerStart;
+  const playerOrigin = pursuitPlayer();
   let a4UsedArtifact = Boolean(artifactDefinition);
   let route;
   if (artifactDefinition) {
-    const legalTargets = artifactMoveCandidates({ nodes: currentConstruction().nodes, position: state.player, artifact: artifactMoveId, memory: state.hunterMemory });
-    if (!legalTargets.some((node) => node.id === target)) {
-      setDebugStatus(`${artifactDefinition.name}不能移动到该节点，请选择高亮范围内的目的地。`);
-      return;
-    }
-    if (artifactMoveId === "m07") {
-      target = artifactMoveTarget({ nodes: currentConstruction().nodes, random: Math.random }, state.player, artifactMoveId, legalTargets)?.id || target;
-    }
-    const origin = isA4 ? (crossLayerStart?.nodeId || state.player) : state.player;
-    route = [origin, target];
-  } else if (isA4) {
-    const move = a4PlayerMove(crossLayerStart?.nodeId || state.player, target, crossLayerStart ? hunterTurnMap() : currentConstruction());
-    route = move.route;
-    a4UsedArtifact = move.usedArtifact;
-  } else route = movement.footOnly ? movement.routes.get(target) : playerPath(state.player, target, currentConstruction(), true);
-  if (!route.length) { setDebugStatus("该节点与当前位置不连通，无法沿地图路径移动。"); return; }
-  if (state.activeHunterId === "c2") {
-    const frozenDestinations = c2TrailBlockers(route);
-    if (frozenDestinations.length) {
-      const labels = frozenDestinations.map((id) => nodeLabel(nodeMap().get(id))).join("、");
-      addLog(`C-2 冻结节点不可作为落点：${labels}`, "warning");
-      setDebugStatus("C-2 冰封节点不能作为移动落点。");
+    if (!playerCanUseMovementArtifact(artifactDefinition)) {
+      setDebugStatus("加工品次数或行动力不足。");
       return false;
     }
+    const artifactMap = playerArtifactMap();
+    const legalTargets = playerArtifactCandidates(artifactMap, playerOrigin, artifactMoveId);
+    if (artifactMoveId === "m07") {
+      targetNode = artifactMoveTarget(artifactMap, playerOrigin, artifactMoveId, legalTargets);
+      if (!targetNode) { setDebugStatus("小八界没有合法落点。"); return false; }
+      target = targetNode.id;
+    } else if (!legalTargets.some((node) => node.id === target)) {
+      setDebugStatus(`${artifactDefinition.name}不能移动到该节点，请选择高亮范围内的目的地。`);
+      return false;
+    }
+    route = [playerOrigin, target];
+  } else if (movement.footOnly && !movement.allowedNodeIds.includes(target)) {
+    setDebugStatus("光环内请沿道路徒步移动，中途只可经过空地。");
+    return false;
+  } else if (targetIsEmber) {
+    // Players may enter Ember directly without adding a road to the hunter graph.
+    return moveSidePlayer(target, { recognizedActionPoints });
+  } else if (isA4) {
+    const move = a4PlayerMove(playerOrigin, target, currentConstruction(), { crossingEmber: onEmber });
+    route = move.route;
+    a4UsedArtifact = move.usedArtifact;
+  } else if (onEmber || state.activeHunterId === "a8") route = [playerOrigin, target];
+  else {
+    const roadRoute = movement.footOnly ? movement.routes.get(target) : playerPath(playerOrigin, target, currentConstruction(), true);
+    route = roadRoute?.length ? roadRoute : [playerOrigin, target];
   }
+  if (nodeMap(sideMap).has(target)) return moveSidePlayer(target, { artifact: artifactDefinition, recognizedActionPoints });
+  const crossLayerStart = onEmber ? sideNodePoint(nodeMap(sideMap).get(playerOrigin), sideMap) : null;
   let portalDestination = twistedDestination(target);
   if (artifactDefinition || (isA4 && a4UsedArtifact)) portalDestination = null;
-  const reachedNodes = route.slice(1);
-  if (portalDestination && portalDestination !== target) reachedNodes.push(portalDestination);
-  const mine = firstMineOnRoute(reachedNodes);
-  const mineInRoute = mine ? route.indexOf(mine.node.id, 1) : -1;
-  if (mineInRoute >= 1) {
-    target = mine.node.id;
-    portalDestination = null;
-    route = route.slice(0, mineInRoute + 1);
-  }
   const firewallEffect = [...state.mapEffects].reverse().find((effect) => effect.effect === "flame-mark");
   const firewallEdges = firewallEffect?.wallEdges?.length
     ? firewallEffect.wallEdges
     : state.hunterMemory?.firewallEdges;
+  const firewallMap = onEmber ? hunterTurnMap() : currentConstruction();
   const firewallBlocked = state.activeHunterId === "a9"
     && firewallBlocksPlayerMovement(
-      nodeMap(currentConstruction()), firewallEdges, state.player, target, route, portalDestination,
-      (node) => nodePoint(node, currentConstruction()),
+      nodeMap(firewallMap), firewallEdges, playerOrigin, target, route, portalDestination,
+      (node) => nodePoint(node, firewallMap),
     );
-  const blocked = routeEntersFloorLock([...route.slice(1), portalDestination], currentConstruction());
-  if (blocked) { addLog("该节点已被追猎者封锁，玩家无法进入。", "danger"); return; }
   const map = currentConstruction(); const nodes = nodeMap(map); const previous = state.player; const usesPortal = Boolean(portalDestination); const beforeMove = movementSnapshot();
+  const tongueDirection = tonguePlayerDirection(playerOrigin);
   const startPoint = nodePoint(nodes.get(previous), map); const targetPoint = nodePoint(nodes.get(target), map);
-  state.pendingCrossLayerPlayerStart = null;
+  if (crossLayerStart) setMapLayer("main", { transition: false });
   const stationaryB9Action = state.activeHunterId === "b9" && target === previous && !usesPortal && !crossLayerStart;
   const playerActionStarted = target !== previous || usesPortal || Boolean(crossLayerStart) || stationaryB9Action;
   if (isA4 && playerActionStarted) $("#a4PlayerArtifactUsed").checked = false;
-  if (playerActionStarted) { beginCounterPlayerRound(); concealCorpseHunters(); }
-  state.moving = true; updateTurnIndicator(); updateCounterControls(); state.operatorFacing = targetPoint.x < startPoint.x ? -1 : 1; cancelOperatorSpecialAction(); setOperatorAnimation("move", { resetIdle: false });
+  if (playerActionStarted) beginCounterPlayerRound();
+  if (playerActionStarted) concealCorpseHunters();
+  state.moving = true; updateTurnIndicator(); updateCounterControls(); state.operatorFacing = targetPoint.x < (crossLayerStart || startPoint).x ? -1 : 1; cancelOperatorSpecialAction(); setOperatorAnimation("move", { resetIdle: false });
   if (state.activeHunterId === "s" && playerActionStarted) releaseSPursuitGrab();
   scheduleSPursuitFrame();
-  addLog(`玩家：${nodeLabel(nodes.get(previous))} → ${nodeLabel(nodes.get(target))}`, "good");
+  addLog(`玩家：${nodeLabel(nodeMap(onEmber ? sideMap : map).get(playerOrigin))} → ${nodeLabel(nodes.get(target))}`, "good");
   syncOperatorVideo();
   const finish = () => {
     if (!state.moving) return;
-    state.lastPlayerPath = mine && portalDestination ? [...route, portalDestination] : [...route];
-    detonateCounterMine(mine, "player");
-    const flowerbedPath = [crossLayerStart?.nodeId || previous, ...(crossLayerStart ? [previous] : []),
-      ...route.slice(1), ...(portalDestination && portalDestination !== target ? [portalDestination] : [])];
-    queueCressonFlowerbedMoves(flowerbedPath);
+    state.lastPlayerPath = ["death-will", "b9"].includes(state.activeHunterId)
+      ? [playerOrigin, state.player]
+      : [...route];
+    if (target !== previous || usesPortal || crossLayerStart) triggerPlayerLandingMine(portalDestination || target);
     // A player-selected passage is an explicit action even when the player
     // is already standing on its entrance. Do not infer the cost only from
     // the final coordinate: the same-node portal case otherwise looks like a
@@ -7650,88 +9593,52 @@ function movePlayer(target, { recognizedActionPoints = null } = {}) {
     // Action points are charged per completed player action, not per edge in
     // the shortest route. A single click may travel across several connected
     // nodes, but it still consumes exactly one AP; selecting a portal while
-    // already on its endpoint is also an explicit action. Re-clicking a
-    // normal current node remains free.
+    // already on its endpoint is also an explicit action.
     const actionPointCost = playerActionCompleted && (!artifactDefinition || artifactDefinition.requiresActionPoints) ? 1 : 0;
     state.ap = Math.max(0, state.ap - actionPointCost);
     if (artifactDefinition) {
-      state.artifactUsesRemaining[artifactDefinition.id] = Math.max(0, Number(state.artifactUsesRemaining[artifactDefinition.id] ?? artifactDefinition.uses) - 1);
-      if (artifactDefinition.bonus?.hope) {
-        state.hunterMemory.artifactBonuses ||= { hope: 0, ingots: 0 };
-        state.hunterMemory.artifactBonuses.hope += artifactDefinition.bonus.hope;
-      }
-      if (artifactDefinition.bonus?.ingots) {
-        state.hunterMemory.artifactBonuses ||= { hope: 0, ingots: 0 };
-        state.hunterMemory.artifactBonuses.ingots += artifactDefinition.bonus.ingots;
-      }
-      if (artifactDefinition.bonus?.actionPoints) {
-        state.ap += artifactDefinition.bonus.actionPoints;
-        state.apMax = Math.max(state.apMax, state.ap);
-      }
-      if (artifactDefinition.id === "m16") {
-        state.hunterMemory.artifactShopNodeIds ||= [];
-        if (!state.hunterMemory.artifactShopNodeIds.includes(target)) state.hunterMemory.artifactShopNodeIds.push(target);
-      }
-      const inventoryIndex = state.playerItems.indexOf(artifactDefinition.id);
-      if (inventoryIndex >= 0) state.playerItems.splice(inventoryIndex, 1);
-      state.playerItemUse = null;
+      consumePlayerMovementArtifact(artifactDefinition, target);
       const bonusLabel = artifactDefinition.bonus?.hope ? `；希望 +${artifactDefinition.bonus.hope}`
         : artifactDefinition.bonus?.ingots ? `；源石锭 +${artifactDefinition.bonus.ingots}`
           : artifactDefinition.bonus?.actionPoints ? `；行动力 +${artifactDefinition.bonus.actionPoints}` : "";
-      addLog(`玩家使用${artifactDefinition.name}：${nodeLabel(nodes.get(previous))} → ${nodeLabel(nodes.get(target))}${bonusLabel}`, "good");
+      addLog(`玩家使用${artifactDefinition.name}：${nodeLabel(nodeMap(onEmber ? sideMap : map).get(playerOrigin))} → ${nodeLabel(nodes.get(target))}${bonusLabel}`, "good");
     }
     if (Number.isInteger(recognizedActionPoints)) state.ap = recognizedActionPoints;
-    state.undoStack.push(beforeMove); if (state.undoStack.length > 20) state.undoStack.shift(); state.redoStack = [];
+    recordUndo(beforeMove);
     state.moving = false; setOperatorAnimation("relax");
     if (state.activeHunterId === "b6" && !state.hunterMemory.enraged) {
       const b6 = createHunter("b6", null);
       b6.resolveArrival(buildHunterContext(map, b6)).forEach((command) => applyHunterCommand(command, map));
     }
     if (firewallBlocked && playerActionCompleted) {
-      const result = applyHunterCommand({ type: "attack", trigger: "firewall-crossing" }, currentConstruction());
+      const result = applyHunterCommand({ type: "attack", target: pursuitPlayer(), trigger: "firewall-crossing" }, currentConstruction());
       if (result.attack && !result.protected) {
         addLog("玩家移动线穿过熔戈者火墙，触发追猎。", "danger");
         drawMap();
         return;
       }
     }
-    if (state.activeHunterId === "b9" && playerActionCompleted && state.player !== previous) {
-      const required = state.hunterMemory?.threadRequiredDirection;
-      const follows = movementHasDirectionComponent(map.nodes, previous, state.player, required);
-      if (required && !follows && triggerPursuit("thread-direction-violation")) {
-        addLog(`喉舌丝线要求玩家向${({ up: "上", right: "右", down: "下", left: "左" })[required]}移动，本次位移不含该方向分量，触发追猎。`, "danger");
-        drawMap();
-        return;
-      }
+    const landings = target !== previous || crossLayerStart ? [target] : [];
+    if (portalDestination) landings.push(portalDestination);
+    if (resolveSealPursuit(landings, map)) {
+      drawMap();
+      return;
     }
-    if (state.activeHunterId === "b5" && state.player === state.hunter) {
-      const result = applyHunterCommand({ type: "attack", target: state.player, trigger: "same-node" }, map);
-      if (result.attack && !result.protected) {
-        state.pendingHunterAdvances = 0;
-        drawMap();
-        return;
-      }
+    if (playerActionCompleted && resolveTongueDirection(playerOrigin, state.player, tongueDirection)) {
+      drawMap();
+      return;
     }
-    const landedNode = nodes.get(portalDestination || target);
+    if (playerActionCompleted && resolveHunterContact(map, state.player)) {
+      drawMap();
+      return;
+    }
+    const flowerbedTriggered = playerActionCompleted && queueCressonFlowerbedMoves(state.player);
     if (isA4 && playerActionCompleted) {
-      const enterTreehole = !mine && landedNode?.type === "wonderland" && currentTreeholeConstruction();
-      advanceHunter({ manualAuto: true, playerArtifact: a4UsedArtifact, onSettled: () => {
-        if (enterTreehole && !state.hunterMemory.pursuitTriggered) setMapLayer("treehole");
-      } });
+      advanceHunter({ manualAuto: true, playerArtifact: a4UsedArtifact });
       return;
     }
-    if (state.activeHunterId === "lorentz" && playerActionCompleted) {
+    if (["lorentz", "summoner"].includes(state.activeHunterId) && playerActionCompleted) {
       advanceHunter({ manualAuto: true });
-      return;
-    }
-    if (!mine && landedNode?.type === "wonderland" && currentTreeholeConstruction()) {
-      if (state.activeHunterId === "a2" && state.hunterMemory.a2RangeVisible
-        && state.hunterMemory.a2RangeNodeIds?.includes(landedNode.id)) {
-        advanceHunter({ manualAuto: true });
-        return;
-      }
-      setMapLayer("treehole");
-      if (state.activeHunterId === "b5" && state.pendingHunterAdvances > 0) advanceHunter({ manualAuto: true });
       return;
     }
     if (state.floor === 1) { drawMap(); return; }
@@ -7746,15 +9653,10 @@ function movePlayer(target, { recognizedActionPoints = null } = {}) {
       advanceHunter({ bypassC2: true });
       return;
     }
-    if (state.activeHunterId === "b5" && state.pendingHunterAdvances > 0) {
+    if (playerActionCompleted && beginMimicHunterTurn()) return;
+    if (flowerbedTriggered) {
       if (state.hunterControlMode === "manual") state.manualHunterTurn = "hunter";
       advanceHunter();
-      return;
-    }
-    if (state.activeHunterId === "a8" && artifactDefinition && playerActionCompleted && state.hunterStarted && !state.hunterPreparation) {
-      state.hunterMemory.mimicPlayerArtifact = artifactDefinition.id;
-      requestHunterArtifactForAction();
-      drawMap();
       return;
     }
     if (state.activeHunterId === "death-will" && playerActionCompleted) {
@@ -7820,10 +9722,14 @@ function drainPendingHunterAdvances() {
   const manualAuto = state.activeHunterId === "b5";
   window.setTimeout(() => advanceHunter({ bypassC2: true, manualAuto }), 0);
 }
-function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, playerArtifact = state.playerItemUse, skipPlayerTurn = false, onSettled } = {}) {
-  if (state.floor === 1) return;
+function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, playerArtifact = state.playerItemUse, skipPlayerTurn = false, skipMovement = false, onSettled } = {}) {
+  if (fullyManualControl() || state.floor === 1) return;
   if (state.hunterPreparation || !state.hunterStarted) { setDebugStatus("当前处于追猎准备阶段，请先点击正式开始。 "); return; }
-  if (state.hunterAnimating || state.pendingArtifactChoice) return;
+  if (state.hunterAnimating || state.pendingArtifactChoice || beastDrawInProgress()) return;
+  if (state.activeHunterId === "beast" && (state.hunterMemory.pursuitTriggered || !state.hunterMemory.beastNextArtifact)) {
+    drawMap();
+    return;
+  }
   if (state.hunterMemory.b4ChallengePending) { updateB4ChallengeControls(); return; }
   if (state.hunterMemory.itemDemandPending) { updateC4ItemDemandControls(); return; }
   if (state.hunterMemory.fangItemDemandPending) { updateFangItemDemandControls(); return; }
@@ -7850,31 +9756,75 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
     drawMap();
     return;
   }
-  const map = state.activeHunterId === "lorentz" ? currentConstruction() : hunterTurnMap();
+  const map = hunterTurnMap();
   const nodes = nodeMap(map);
   const hunter = createHunter(state.activeHunterId, state.hunter); hunter.steps = state.hunterSteps;
-  const primaryStunned = hunterCounterStun("primary") > 0;
-  const otherUnits = hunterUnitsSnapshot().filter(({ unitId, hunterId }) => unitId !== "primary" && hunterId !== "a4-pawn");
-  const skipStunnedTurn = primaryStunned && otherUnits.every(({ unitId }) => hunterCounterStun(unitId) > 0);
+  const units = hunterUnitsSnapshot();
+  const stunnedUnits = stunnedHunterUnits(units);
+  const ownerStunned = stunnedUnits.has(hunterTurnOwner());
+  const skipStunnedTurn = ownerStunned && units.every(({ unitId, hunterId }) => hunterId === "a4-pawn" || stunnedUnits.has(unitId));
+  // Only units stunned before the action spend a stun turn. A mine hit while
+  // moving stops the current action and leaves both upcoming skips intact.
+  const settleStuns = () => settleHunterStuns(stunnedUnits);
   if (skipStunnedTurn || (state.activeHunterId !== "b6" && Number(state.hunterMemory.sleepUntil || 0) >= state.hunterSteps + 1)) {
-    state.playerItemUse = null; state.hunterSteps += 1; state.playerMoved = false;
+    if (skipStunnedTurn) {
+      if (["black-snake", "terminal"].includes(state.activeHunterId)) {
+        const context = buildHunterContext(map, hunter, pursuitPlayer());
+        context.turn = state.hunterSteps;
+        context.advanceExistingHazardsOnly = true;
+        const options = { existingHazard: true };
+        const previousHits = hunter.attack(context);
+        hunter.move(context).forEach((command) => applyHunterCommand(command, map, options));
+        const hits = previousHits.length ? previousHits : hunter.attack(context);
+        hits.forEach((command) => applyHunterCommand(command, map, options));
+      }
+    } else if (!ownerStunned) {
+      state.hunterSteps += 1;
+    }
+    settleStuns();
+    state.countermeasures.instinctTarget = null;
+    state.playerItemUse = null; state.playerMoved = false; state.hunterMemory.guessFlowerbed = false;
     completeManualHunterTurn();
+    if (state.activeHunterId === "beast") delete state.hunterMemory.beastNextArtifact;
+    if (state.activeHunterId === "dice") delete state.hunterMemory.diceNextSteps;
     addLog(`${hunterDisplayName()} ${skipStunnedTurn ? "眩晕" : "休眠"}中，本回合跳过行动。`, "warning");
     drawMap(); drainPendingHunterAdvances(); onSettled?.(); return;
   }
-  if (state.activeHunterId === "b6") { advanceB6Hunter(map); return; }
-  if (!primaryStunned && requestHunterArtifactForAction()) return;
+  if (state.activeHunterId === "b6") { advanceB6Hunter(map, { skipMovement, onSettled }); return; }
+  if (!skipMovement && !ownerStunned && requestHunterArtifactForAction()) return;
   concealCorpseHunters();
-  const profile = hunterDefinition(state.activeHunterId); const context = buildHunterContext(map, hunter, pursuitPlayer()); context.moveBudget = hunter.beginTurn(); context.turn = hunter.steps; context.hunter = hunter.position;
+  const profile = hunterDefinition(state.activeHunterId);
+  const context = buildHunterContext(map, hunter, pursuitPlayer(), { units });
+  const movementTarget = hunterTargetPlayer();
+  if (state.activeHunterId === "b9") {
+    // Follow the route shown before the player moved, or redirect it to the active lure.
+    const origin = state.lastPlayerPath[0];
+    const playerOrigin = state.playerMoved && nodes.has(origin) ? origin : context.player;
+    context.threadPath = tongueTurnRoute(playerOrigin, map);
+    clearHunterPreview();
+  }
+  // A-2 can still move the other king when the primary king is stunned.
+  const diceTurn = state.activeHunterId === "dice";
+  const normalBudget = ownerStunned ? (state.activeHunterId === "a2" ? 1 : 0)
+    : hunter.beginTurn(skipMovement ? 0 : diceTurn ? state.hunterMemory.diceNextSteps : undefined);
+  context.moveBudget = skipMovement ? 0 : normalBudget;
+  context.skipMovement = skipMovement;
+  if (diceTurn) delete state.hunterMemory.diceNextSteps;
+  context.turn = hunter.steps;
+  context.hunter = hunter.position;
+  context.primaryStunned = stunnedUnits.has("primary");
+  context.stunnedUnits = stunnedUnits;
   context.skipPlayerTurn = skipPlayerTurn;
-  context.playerItemUse = playerArtifact;
+  context.playerItemUse = state.activeHunterId === "a8" ? null : playerArtifact;
+  const movementContext = movementTarget === context.player || ["a3", "a4"].includes(state.activeHunterId)
+    ? context : { ...context, ...hunterTargetContext(map, hunter.position, movementTarget) };
   // Keep the warning visible during A-3's windup. Impact replaces it on contact.
   state.mapEffects = state.mapEffects.filter((effect) =>
     !Number.isFinite(Number(effect.expiresTurn)) || Number(effect.expiresTurn) >= hunter.steps
     || (state.activeHunterId === "a3" && effect.effect === "artillery-lock" && Number(effect.dueTurn) === hunter.steps));
   state.hunterSteps = hunter.steps;
   if (state.activeHunterId === "a2") {
-    advanceA2Hunter({ map, nodes, hunter, context });
+    advanceA2Hunter({ map, nodes, hunter, context, movementContext, onSettled: () => { settleStuns(); onSettled?.(); } });
     return;
   }
   if (state.activeHunterId === "fang" && hunter.shouldSteal(hunter.steps, state.hunterMemory)) {
@@ -7896,15 +9846,18 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
   const previousPhase = state.hunterPhase;
   const previousMode = state.hunterMode;
   const transformedBeforeTurn = Boolean(state.hunterMemory.enraged);
-  const mimicArtifactUsed = ["a8", "beast"].includes(state.activeHunterId) ? (state.mimicArtifact || "") : "";
-  const commands = state.activeHunterId === "lorentz"
+  const mimicArtifactUsed = state.activeHunterId === "a8" && !skipMovement ? state.mimicArtifact : "";
+  const plan = ["lorentz", "summoner"].includes(state.activeHunterId)
     ? [...hunter.move(context), ...hunter.attack(context)]
     : state.activeHunterId === "b3"
-      ? [...hunter.attack(context), ...hunter.move({ ...context, memory: { ...context.memory } })]
-      : [...hunter.attack(context), ...hunter.move(context)];
+      ? [...hunter.attack(context), ...hunter.move({ ...movementContext, memory: { ...context.memory } }, context)]
+      : [...hunter.attack(context), ...hunter.move(movementContext, context)];
+  // Some movement rules issue fixed jumps or companion moves regardless of the budget.
+  const commands = skipMovement
+    ? plan.filter((command) => command.type !== "move" && command.type !== "use-item")
+    : plan;
   state.hunterMemory.artifactTurnReady = "";
-  if (state.activeHunterId === "a8" || state.activeHunterId === "beast") state.mimicArtifact = "";
-  if (state.activeHunterId === "a8") delete state.hunterMemory.mimicPlayerArtifact;
+  if (state.activeHunterId === "a8") state.mimicArtifact = "";
   state.selectedHunterArtifact = "";
   const a3Impact = state.activeHunterId === "a3"
     ? commands.find((command) => command.type === "effect" && command.effect === "artillery-impact")
@@ -7978,12 +9931,16 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
       drawMap();
     }
     let moved = 0; let usedPassage = false; let attacked = false; const attackingUnits = new Set(); let attackCommand = null;
+    let totemHit;
+    const applyTurnCommand = (command) => applyHunterCommand(command, map, {
+      deferTotemImpact: (impact) => { totemHit = { command, unitId: command.unitId || command.actor || "primary", impact }; },
+    });
     const deferredB6Summons = [];
     const flowerbed = commands.find((command) => command.effect === "flowerbed");
     let bolivarTakeoff = null;
     const trajectories = new Map();
     const ensureTrajectory = (unitId, position) => {
-      if (!trajectories.has(unitId)) trajectories.set(unitId, { unitId, points: [nodePoint(nodes.get(position), map)] });
+      if (!trajectories.has(unitId)) trajectories.set(unitId, { unitId, points: [hunterPointAt(position, map)] });
       return trajectories.get(unitId);
     };
     ensureTrajectory("primary", initialHunter);
@@ -8012,7 +9969,7 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
       }
       if (command.type === "spawn") ensureTrajectory(unitId, command.position || state.hunter);
       const from = unitPosition(unitId);
-      const result = applyHunterCommand(command, map); hunter.position = state.hunter;
+      const result = applyTurnCommand(command); hunter.position = state.hunter;
       if (result.moved) {
         // Crossing an already-paired endpoint is a zero-cost portal transfer;
         // stepping onto an endpoint from an ordinary road still consumes one
@@ -8023,7 +9980,7 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
         if (flowerbed && unitId === "primary" && !result.stoppedBeforeCommand) {
           trajectory.onLanding = () => plantCressonFlowerbed(map, after);
         }
-        const commandPoint = !result.stoppedBeforeCommand && hunterNode(command.to, map);
+        const commandPoint = !result.stoppedBeforeCommand && hunterNode(result.moveTo ?? command.to, map);
         if (result.implicitPortal) {
           const landingPoint = nodes.get(result.implicitPortal.to);
           if (landingPoint) {
@@ -8052,15 +10009,16 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
       if (result.passage) usedPassage = true;
       if (result.attack) { attacked = true; attackingUnits.add(unitId); attackCommand ||= result.attackCommand || command; }
     });
-    if (state.activeHunterId === "lorentz") drawMap();
+    if (state.activeHunterId === "lorentz" || (state.activeHunterId === "summoner" && attacked)) drawMap();
     if (!attacked && !transformThisTurn) {
       const followUpAttacks = hunter.attack({ ...context, hunter: state.hunter, turn: hunter.steps });
-      followUpAttacks.forEach((command) => { const unitId = command.unitId || command.actor || "primary"; const result = applyHunterCommand(command, map); if (result.attack) { attacked = true; attackingUnits.add(unitId); attackCommand ||= result.attackCommand || command; } });
+      followUpAttacks.forEach((command) => { const unitId = command.unitId || command.actor || "primary"; const result = applyTurnCommand(command); if (result.attack) { attacked = true; attackingUnits.add(unitId); attackCommand ||= result.attackCommand || command; } });
     }
-    if (!attacked && !transformThisTurn) for (const unit of state.hunterUnits.filter((candidate) => candidate.alive !== false && candidate.position)) {
+    if (!attacked && !transformThisTurn) for (const unit of state.hunterUnits.filter((candidate) => candidate.alive !== false && candidate.position && candidate.hunterId !== "a4-pawn")) {
       const unitHunter = createHunter(unit.hunterId || state.activeHunterId, unit.position);
-      const unitAttacks = unitHunter.attack({ ...context, hunter: unit.position, turn: hunter.steps });
-      unitAttacks.forEach((command) => { const appliedCommand = { ...command, unitId: unit.unitId }; const result = applyHunterCommand(appliedCommand, map); if (result.attack) { attacked = true; attackingUnits.add(unit.unitId); attackCommand ||= result.attackCommand || appliedCommand; } });
+      const contact = unit.unitId === "death-will-proto" ? deathWillProtoAttack() : null;
+      const unitAttacks = contact ? [contact] : unitHunter.attack({ ...context, hunter: unit.position, turn: hunter.steps, unitId: unit.unitId });
+      unitAttacks.forEach((command) => { const appliedCommand = { ...command, unitId: unit.unitId }; const result = applyTurnCommand(appliedCommand); if (result.attack) { attacked = true; attackingUnits.add(unit.unitId); attackCommand ||= result.attackCommand || appliedCommand; } });
       if (attacked) break;
     }
     state.playerItemUse = null; state.playerMoved = false; state.hunterMemory.guessFlowerbed = false;
@@ -8077,7 +10035,11 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
       const idle = hunter.animationFor("idle", postVisual);
       const settle = () => {
         state.hunterAnimating = false;
+        if (state.activeHunterId === "beast") delete state.hunterMemory.beastNextArtifact;
         completeManualHunterTurn();
+        settleStuns();
+        state.countermeasures.instinctTarget = null;
+        attackingUnits.forEach((unitId) => { delete state.hunterUnitAnimations[unitId]; });
         setHunterAnimation(idle);
         for (const command of commands.filter((item) => item.type === "use-item" && (item.automatic || item.mimic))) {
           const unitId = command.unitId || command.actor || "primary";
@@ -8097,31 +10059,38 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
         });
       };
       const playResolvedAttack = () => {
-        if (state.activeHunterId === "a3") { settle(); return; }
+        if (state.activeHunterId === "a3") { totemHit?.impact(); settle(); return; }
         const wave = state.activeHunterId === "a5" ? startTheresisWarning(attackCommand, map) : null;
+        const releaseWave = () => {
+          if (wave.releasedAt !== null) return;
+          releaseTheresisSlash(wave);
+          if (totemHit?.unitId === "primary") window.setTimeout(totemHit.impact, wave.duration * .8);
+        };
         const sequences = [...attackingUnits].map((unitId) => {
           const attackUnitId = unitId;
-          const unitCommand = commands.find((command) => command.type === "attack" && (command.unitId || command.actor || "primary") === unitId) || attackCommand || {};
+          const unitCommand = (totemHit?.unitId === unitId ? totemHit.command : null)
+            || commands.find((command) => command.type === "attack" && (command.unitId || command.actor || "primary") === unitId) || attackCommand || {};
+          const animation = unitCommand.animation || hunter.animationFor("attack", postVisual);
           const requestedPlaybackRate = Number(unitCommand.playbackRate);
           const attackPlaybackRate = Number.isFinite(requestedPlaybackRate) && requestedPlaybackRate > 0
             ? requestedPlaybackRate
             : hunterPlaybackRateForUnit(unitId);
           return [{
             unitId: attackUnitId,
-            animation: unitCommand.animation || hunter.animationFor("attack", postVisual),
+            animation,
             duration: Number(unitCommand.duration) || (wave ? 2500 : 1000),
             playbackRate: attackPlaybackRate,
             repeat: Number(unitCommand.repeat) || 1,
             ...(wave && unitId === "primary" ? {
               cueAtSeconds: THERESIS_SWING_COMPLETE_SECONDS,
-              onEndCue: () => releaseTheresisSlash(wave),
-            } : {}),
+              onEndCue: releaseWave,
+            } : attackImpactStep(unitId, animation, totemHit?.unitId === unitId ? totemHit.impact : null)),
           }];
         });
         const playAttackClips = () => {
           attackingUnits.forEach((unitId) => [...svg.querySelectorAll("[data-hunter-unit]")].find((element) => element.dataset.hunterUnit === unitId)?.classList.add("is-attacking"));
           playHunterUnitSequencesParallel(sequences, () => {
-            if (wave) releaseTheresisSlash(wave);
+            if (wave) releaseWave();
             playDeferredB6Summon(settle);
           });
         };
@@ -8136,10 +10105,10 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
         // has completed do we evaluate the enlarged range and resolve the
         // attack, which is what writes pursuitTriggered.
         if (!attacked && state.activeHunterId === "b6") {
-          const transformAttacks = hunter.attack({ ...context, hunter: state.hunter, player: state.player, turn: hunter.steps });
+          const transformAttacks = hunter.attack({ ...context, hunter: state.hunter, turn: hunter.steps });
           transformAttacks.forEach((command) => {
             const unitId = command.unitId || command.actor || "primary";
-            const result = applyHunterCommand(command, map);
+            const result = applyTurnCommand(command);
             if (result.attack) { attacked = true; attackingUnits.add(unitId); attackCommand ||= result.attackCommand || command; }
           });
         }
@@ -8148,8 +10117,20 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
         else playDeferredB6Summon(settle);
       };
       const finalize = () => {
+        const bombing = state.mapEffects.find((effect) => mechanistStarBursts.get(effect) === null);
+        if (bombing) {
+          mechanistStarBursts.set(bombing, performance.now());
+          svg.dataset.lcbStaticRenderKey = "";
+          drawMap();
+        }
         const fire = commands.find((command) => command.effect === "black-snake-fire");
         if (fire) {
+          if (totemHit?.command.trigger === "black-snake-fire") {
+            const effect = state.mapEffects.find((item) => item.effect === "black-snake-fire");
+            const impact = blackSnakeFireballImpacts.get(effect);
+            window.setTimeout(totemHit.impact, Math.max(0, (impact?.startedAt ?? performance.now()) - performance.now()));
+            totemHit = null;
+          }
           const finishFire = attacked ? playResolvedAttack : settle;
           if (fire.spawned || blackSnakeFireballMotion) {
             playHunterUnitSequenceIndependent([{ animation: "skill_1", offMap: true, duration: 1923 }],
@@ -8164,6 +10145,7 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
           // Resolve the complete landing/idle/end cycle within this action.
           // Never wait for another player turn to retire the impact model.
           drawMap();
+          totemHit?.impact();
           playHunterSequence([{ animation: "skill_idle_a", duration: 350 }], () => {
             state.hunterMemory.artilleryEnding = true;
             playHunterUnitSequenceIndependent([{ unitId: "primary", animation: "skill_end_a", duration: 1020, waitForEnd: true }], () => {
@@ -8174,12 +10156,14 @@ function advanceHunter({ force = false, bypassC2 = false, manualAuto = false, pl
           return;
         }
         if (bolivarTakeoff) {
+          drawMap();
           playHunterSequence([{
             animation: bolivarTakeoff.animation,
             duration: Number(bolivarTakeoff.animationDuration) || 2400,
           }], () => {
             applyHunterCommand(bolivarTakeoff, map);
             drawMap();
+            totemHit?.impact();
             if (attacked) settle();
             else playDeferredB6Summon(settle);
           });
@@ -8259,8 +10243,14 @@ function spawnFarthest(position = null, { forceAuto = false } = {}) {
 }
 function recognitionStatus(message, tone = "") { const element = $("#recognitionStatus"); if (!element) return; element.textContent = message; element.dataset.tone = tone; }
 function recognitionApi() {
-  if (window.LCBDesktop) return window.LCBDesktop;
-  if (!state.recognition.webApi) state.recognition.webApi = createWebRecognitionApi();
+  if (!state.recognition.webApi) {
+    const desktopApi = window.LCBDesktop;
+    state.recognition.webApi = createWebRecognitionApi({
+      desktopSourceSelector: desktopApi?.selectDisplaySource,
+      desktopSourceCapture: desktopApi?.captureWindow,
+      desktopApi,
+    });
+  }
   return state.recognition.webApi;
 }
 function disposeRecognitionResources() {
@@ -8868,8 +10858,8 @@ function renderRecognitionObservation({ detailed = recognitionDebugEnabled() } =
     $("#recognitionConstruction").title = `几何候选：${ranking}${floorScores ? `；背景楼层：${floorScores}` : ""}`;
   } else $("#recognitionConstruction").removeAttribute("title");
   const layerConfirmed = observation.mapLayer === "ember"
-    ? Boolean(confirmedSideConstructionId(observation.sideMap, state.sideCatalog, observation.sideMap?.floor))
-    : Boolean(treeholeRecognitionTarget(observation)) || (observation.mapLayer === "main" && Boolean(candidate) && !mainRecognitionUnavailable(observation));
+    ? Boolean(synchronizedEmberId(observation.sideMap, observation.sideMap?.floor))
+    : observation.mapLayer === "main" && Boolean(candidate) && !mainRecognitionUnavailable(observation);
   const applyButton = $("#applyRecognitionButton"); if (applyButton) { applyButton.disabled = !layerConfirmed; applyButton.title = layerConfirmed ? "更新已确认构造的节点" : "构造证据不足或存在歧义"; }
   const apLevel = observation.actionPoints?.confidence?.level === "confirmed" ? "已确认" : "候选";
   $("#recognitionAp").textContent = observation.actionPoints.value === null ? "未确定" : `${observation.actionPoints.value} · ${apLevel}`;
@@ -8878,10 +10868,12 @@ function renderRecognitionObservation({ detailed = recognitionDebugEnabled() } =
   const coloredNodes = observation.diagnostics?.coloredNodeCount ?? observation.nodes.filter((node) => node.id.startsWith("color-")).length;
   const anchorNodes = observation.diagnostics?.anchorNodeCount ?? observation.nodes.filter((node) => node.id.startsWith("anchor-")).length;
   const inferredNodes = observation.nodes.filter((node) => node.observed === false).length;
-  const layerNodeCount = observation.mapLayer === "ember" ? Number(observation.sideMap?.nodeCount || 0)
-    : observation.mapLayer === "treehole" ? Number(observation.treehole?.nodeCount || 0) : observation.nodes.length;
-  const layerLabel = observation.mapLayer === "ember" ? "余径" : observation.mapLayer === "treehole" ? "树洞" : "主图";
-  $("#recognitionNodes").textContent = `${layerNodeCount} 个${layerLabel}节点候选${observation.mapLayer === "main" ? `（${coloredNodes} 个彩色证据）` : ""}`;
+  const layerNodeCount = observation.mapLayer === "ember" ? Number(observation.sideMap?.nodeCount || 0) : observation.nodes.length;
+  const layerLabel = observation.mapLayer === "ember" ? "余径" : "主图";
+  const pairedEmber = observation.mapLayer === "main" && synchronizedEmberId(observation.sideMap, candidate?.floor);
+  $("#recognitionNodes").textContent = `${layerNodeCount} 个${layerLabel}节点候选`
+    + (pairedEmber ? ` · ${observation.sideMap.nodeCount} 个余烬节点候选`
+      : observation.mapLayer === "main" ? `（${coloredNodes} 个彩色证据）` : "");
   $("#recognitionAnchors").textContent = observation.mapLayer === "main" ? `${anchorNodes} 个锚点，${inferredNodes} 个由构造补全` : "独立候选集";
   const semanticCounts = observation.nodes.reduce((counts, node) => {
     const status = recognitionNodeState(node); counts.total += 1;
@@ -9048,56 +11040,34 @@ function selectedRecognitionCandidate(observation) {
 
 function recognitionCandidatesForLayer(observation) {
   if (observation?.mapLayer === "ember") return observation.sideMap?.candidates || [];
-  if (observation?.mapLayer === "treehole") return observation.treehole?.candidates || [];
   return observation?.constructionCandidates || [];
 }
 
 function selectedLayerRecognitionCandidate(observation) {
   const candidates = recognitionCandidatesForLayer(observation);
-  const floor = observation?.mapLayer === "ember" ? observation.sideMap?.floor
-    : observation?.mapLayer === "treehole" ? observation.treehole?.floor
-      : observation?.floor?.value;
+  const floor = observation?.mapLayer === "ember" ? observation.sideMap?.floor : observation?.floor?.value;
   return candidates?.find((item) => floor != null && Number(item.floor) === Number(floor)) || candidates?.[0] || null;
 }
 
-function hasStrongUnresolvedTreeholeEvidence(observation) {
-  const top = observation?.treehole?.candidates?.[0];
-  if (!top || Number(top.score) < .58) return false;
-  const construction = state.treeholeCatalog?.constructions?.find((item) => item.id === top.id);
-  return Number(top.observed?.matched || 0) >= Math.min(5, construction?.nodes?.length || 5)
-    && Number(top.observed?.coverage || 0) >= .58
-    && Number(top.observed?.occupancy || 0) >= .45;
-}
 
 function mainRecognitionUnavailable(observation) {
   return observation?.mapLayer === "main" && observation.diagnostics?.nativeOcr?.available !== true;
 }
 
-function canAutomaticallyApplyRecognition(observation) {
-  if (observation?.mapLayer === "ember") {
-    return Boolean(confirmedSideConstructionId(observation.sideMap, state.sideCatalog, observation.sideMap?.floor));
-  }
-  const treeholeFloor = Number(observation?.treehole?.floor);
-  if (confirmedTreeholeConstructionId(observation?.treehole, state.treeholeCatalog, treeholeFloor)) return true;
-  if (observation?.mapLayer === "treehole" || hasStrongUnresolvedTreeholeEvidence(observation)) return false;
-  const sideFloor = Number(observation?.sideMap?.floor ?? observation?.floor?.value);
-  if (confirmedSideConstructionId(observation?.sideMap, state.sideCatalog, sideFloor)) return true;
-  const candidate = selectedRecognitionCandidate(observation);
-  const score = Number(candidate?.confidence?.value ?? candidate?.score ?? 0);
-  if (!candidate || candidate.ambiguous || candidate.floorConflict || score < .55) return false;
-  if (mainRecognitionUnavailable(observation)) return false;
-  if (observation?.diagnostics?.nativeOcr?.mapPresence?.accepted === false) return false;
-  return true;
+function synchronizedEmberId(side, floor) {
+  const top = side?.candidates?.[0];
+  if (!side?.nodes?.length || !(top?.observed?.nodes >= 3 && top.roadHits >= 2)) return null;
+  return state.sideCatalog?.constructions.find((map) => map.id === top.id && Number(map.floor) === Number(floor))?.id || null;
 }
 
-function treeholeRecognitionTarget(observation) {
-  const floor = Number(observation?.treehole?.floor);
-  const id = confirmedTreeholeConstructionId(observation?.treehole, state.treeholeCatalog, floor);
-  if (!id) return null;
-  const map = state.treeholeCatalog?.constructions?.find((item) => item.id === id && Number(item.floor) === floor);
-  const candidate = observation.treehole?.candidates?.find((item) => item.id === id);
-  return map && candidate ? { floor, id, map, candidate } : null;
+function canAutomaticallyApplyRecognition(observation) {
+  if (observation?.mapLayer === "ember") {
+    return Boolean(synchronizedEmberId(observation.sideMap, observation.sideMap?.floor));
+  }
+  return observation?.mapLayer === "main" && !mainRecognitionUnavailable(observation)
+    && Boolean(selectedRecognitionCandidate(observation));
 }
+
 
 function syncObservedNode(target, observed, { applySemantic }) {
   if (applySemantic) {
@@ -9135,12 +11105,20 @@ function syncRecognizedMainNodes(construction, observation, candidate, windowSna
   const byId = nodeMap(construction);
   const bySlot = new Map(construction.nodes.map((node) => [recognitionSlotKey(node), node]));
   const mappingBySlot = new Map((candidate.mapping || []).map((mapping) => [recognitionSlotKey(mapping.nodeId), mapping.nodeId]));
+  const rightEdge = observation.diagnostics.mainRightEdge;
   const syncNodes = mergeRecognitionNodes(observation, candidate).flatMap((observed) => {
+    if (Number.isFinite(rightEdge) && !(observed.point?.x < rightEdge)) return [];
     const slot = recognitionSlotKey(observed);
     const target = byId.get(mappingBySlot.get(slot) || observed.id) || bySlot.get(slot);
     if (!target) return [];
-    return [{ observed, target, applySemantic: hasRecognizedSemantic(observed) }];
+    const resolved = fixedConstructionNodeObservation(observed, target);
+    return [{ observed: resolved, target, applySemantic: hasRecognizedSemantic(resolved) }];
   });
+  const synchronizedTargets = new Set(syncNodes.map(({ target }) => target));
+  for (const target of construction.nodes) {
+    if (!target.fixedSemantic || synchronizedTargets.has(target)) continue;
+    syncNodes.push({ observed: fixedConstructionNodeObservation({}, target), target, applySemantic: true });
+  }
   const observedMarkerOwners = new Map();
   for (const { observed, target } of syncNodes) {
     if (!observed.nodeMarker || !observed.markerId) continue;
@@ -9151,7 +11129,7 @@ function syncRecognizedMainNodes(construction, observation, candidate, windowSna
   for (const target of construction.nodes) {
     if (!target.markerId || target.markerStatus === "manual") continue;
     const owners = observedMarkerOwners.get(target.markerId);
-    if (owners?.has(target.id) || (windowSnapshot && !owners)) continue;
+    if (owners?.has(target.id) || ((windowSnapshot || Number.isFinite(rightEdge)) && !owners)) continue;
     delete target.nodeMarker;
     target.markerId = null;
     target.markerCandidates = [];
@@ -9166,16 +11144,18 @@ function syncRecognizedMainNodes(construction, observation, candidate, windowSna
 
 function showRecognizedConstruction(snapshot) {
   const { floor, mapLayer, constructionId, sideConstructionId } = snapshot;
+  const changingFloor = state.floor !== floor;
   if (mapLayer === "main" && state.constructionId !== constructionId) {
-    selectConstruction(constructionId, false, { preservePlayerSlot: true });
-  } else if (mapLayer !== "main" && state.floor !== floor) selectFloor(floor);
+    selectConstruction(constructionId, false);
+  } else if (mapLayer !== "main" && changingFloor) selectFloor(floor);
 
   if (mapLayer === "ember" || sideConstructionId) {
-    state.sideConstructionIdByFloor[floor] = mapLayer === "ember" ? constructionId : sideConstructionId;
+    selectAuxiliaryConstruction("ember", mapLayer === "ember" ? constructionId : sideConstructionId, { resetPlayer: changingFloor });
+    if (state.sideDisplayOverride === false) state.sideDisplayOverride = null;
     state.sideVisible = true;
   }
-  if (mapLayer === "treehole") state.treeholeConstructionIdByFloor[floor] = constructionId;
-  if (state.activeMapLayer !== mapLayer) setMapLayer(mapLayer, { transition: false });
+  const view = state.activeMapLayer === "ember" ? "ember" : "main";
+  if (state.activeMapLayer !== view) setMapLayer(view, { transition: false });
   else {
     populateConstructionPicker();
     svg.dataset.lcbStaticRenderKey = "";
@@ -9190,27 +11170,18 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
     recognitionStatus("地图正在结算，请在行动完成后同步。", "warning");
     return false;
   }
-  const treehole = treeholeRecognitionTarget(observation);
   let mapLayer = observation.mapLayer || "main";
   let construction;
   let sideConstructionId = null;
+  let sideCount = null;
   let count;
   let recognizedPlayer = observation.currentNode || observation.player?.nearestNode?.id || null;
 
-  if (treehole) {
-    mapLayer = "treehole";
-    construction = treehole.map;
-    count = applyTreeholeNodeObservations(construction, treehole.candidate);
-    if (observation.player?.point) {
-      recognizedPlayer = nearestTreeholeNode(construction, treehole.candidate, observation.treehole.region || observation.regions?.map, observation.player.point)?.nodeId || recognizedPlayer;
-    }
-  } else if (mapLayer === "treehole") {
-    recognitionStatus("树洞构造证据不足，节点未同步。", "warning");
-    return false;
-  } else if (mapLayer === "ember") {
+  if (mapLayer === "treehole") return false;
+  if (mapLayer === "ember") {
     const side = observation.sideMap;
     const floor = Number(side?.floor ?? observation.floor?.value ?? state.floor);
-    sideConstructionId = confirmedSideConstructionId(side, state.sideCatalog, floor);
+    sideConstructionId = synchronizedEmberId(side, floor);
     construction = state.sideCatalog?.constructions?.find((item) => item.id === sideConstructionId && Number(item.floor) === floor);
     if (!construction) {
       recognitionStatus("余径构造证据不足，节点未同步。", "warning");
@@ -9230,9 +11201,9 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
       return false;
     }
     count = syncRecognizedMainNodes(construction, observation, candidate, windowSnapshot);
-    sideConstructionId = confirmedSideConstructionId(observation.sideMap, state.sideCatalog, construction.floor);
+    sideConstructionId = synchronizedEmberId(observation.sideMap, construction.floor);
     const side = state.sideCatalog?.constructions?.find((item) => item.id === sideConstructionId);
-    if (side) storeRecognizedEmberObservation(observation.sideMap, side);
+    if (side) sideCount = storeRecognizedEmberObservation(observation.sideMap, side);
   }
 
   const nodes = construction.nodes.map((node) => ({
@@ -9249,14 +11220,16 @@ function applyRecognitionObservation({ windowSnapshot = false } = {}) {
   state.hoverPreviewCache = null;
   showRecognizedConstruction(snapshot);
   window.dispatchEvent(new CustomEvent("lcb:recognition-updated", {
-    detail: { snapshot, observation, mapLayer, sideConstructionId,
-      ...(treehole ? { treeholeConstructionId: construction.id, treeholePlayerNodeId: recognizedPlayer } : {}) },
+    detail: { snapshot, observation, mapLayer, sideConstructionId },
   }));
-  const message = `已同步构造 ${construction.id} 的 ${count} 个节点。`;
+  const message = `已同步构造 ${construction.id} 的 ${count} 个节点`
+    + (sideCount === null ? "。" : `，余烬 ${sideConstructionId} 的 ${sideCount} 个节点。`)
+    + (mapLayer === "ember" ? "主图构造证据不足，主图节点未更新。" : "");
   addLog(message, "good");
   recognitionStatus(message, "good");
   return true;
 }
+
 async function recognizeEmberDetails(observation, image, imageDataUrl, api) {
   const side = observation.sideMap;
   const candidate = side?.candidates?.[0];
@@ -9346,8 +11319,13 @@ async function measureEmberVerticalOffset(observation, imageDataUrl, api, mainRe
 function windowSyncMapContext() {
   // Do not apply a pending window capture after the user changes map or edits a node.
   return JSON.stringify([state.floor, state.constructionId, state.activeMapLayer,
-    currentSideConstruction()?.id, currentTreeholeConstruction()?.id,
+    currentSideConstruction()?.id,
     state.recognition.windowNodeEditRevision]);
+}
+
+function emberLeftEdge(side) {
+  const { origin, pitch } = side.candidates?.[0]?.observed || {};
+  return Math.round(origin?.x - pitch / 2);
 }
 
 async function processRecognitionImage(image, sourceLabel, { windowSnapshot = false, captureTimings = null, mapContext = null } = {}) {
@@ -9375,10 +11353,6 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   let nativeRoundTripMs = 0; let floorFingerprintMs = 0;
   const nativeTask = (async () => {
     const phaseStarted = performance.now();
-    if (state.activeMapLayer !== "main") {
-      nativeRoundTripMs = performance.now() - phaseStarted;
-      return { available: false, engine: "canvas-fallback", reason: `${state.activeMapLayer} 图层使用独立构造识别` };
-    }
     try {
       return await api.recognizeText(nativeRecognitionRequest(normalizedDataUrl, normalizedFrame.sourceScale));
     } catch (error) {
@@ -9393,7 +11367,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   const nativeFloorText = floorEvidence?.status === "confirmed"
     ? floorConfig.templates.find((floor) => floor.id === floorEvidence.floor)?.name : null;
   let visualFloor = null;
-  if (state.activeMapLayer === "main" && !nativeFloorText) {
+  if (!nativeFloorText) {
     const phaseStarted = performance.now();
     visualFloor = await inferFloorFromBackground(image);
     floorFingerprintMs = performance.now() - phaseStarted;
@@ -9401,13 +11375,43 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   if (requestId !== state.recognition.requestId) return;
   const analysisStarted = performance.now();
   const ocrMap = Object.fromEntries((nativeOcr?.results || []).filter((item) => Number(item.confidence || 0) >= .82).map((item) => [item.id, item.text]));
-  const constructionRanking = state.activeMapLayer === "main" && nativeOcr?.constructionRanking?.candidates?.length ? nativeOcr.constructionRanking : null;
-  const nodeTexts = state.activeMapLayer === "main" ? Object.fromEntries((nativeOcr?.results || [])
+  const constructionRanking = nativeOcr?.constructionRanking?.candidates?.length ? nativeOcr.constructionRanking : null;
+  const nodeTexts = Object.fromEntries((nativeOcr?.results || [])
     .filter((item) => String(item.id || "").startsWith("node:") && item.semantic?.accepted && item.text !== "未知节点")
-    .map((item) => [String(item.id).replace(/^node:/, ""), item.text === "空节点" ? "林间空地" : String(item.text).trim()])) : {};
-  const observation = analyzeBlackFlowImage(image, { catalog: state.catalog, sideCatalog: state.sideCatalog, treeholeCatalog: state.treeholeCatalog, cropMode: state.recognition.cropMode, crop: state.recognition.manualCrop, partialMap, floorText: nativeFloorText || ocrMap.floor || (visualFloor?.margin > .20 ? visualFloor.text : ""), mapLayer: state.activeMapLayer, mapFloor: state.activeMapLayer === "main" ? null : state.floor, nodeTexts, artifactMatcher: state.recognition.artifactMatcher, constructionRanking });
+    .map((item) => [String(item.id).replace(/^node:/, ""), item.text === "空节点" ? "林间空地" : String(item.text).trim()]));
+  const recognitionOptions = {
+    catalog: state.catalog, sideCatalog: state.sideCatalog,
+    cropMode: state.recognition.cropMode, crop: state.recognition.manualCrop, partialMap,
+    floorText: nativeFloorText || ocrMap.floor || (visualFloor?.margin > .20 ? visualFloor.text : ""),
+    nodeTexts, artifactMatcher: state.recognition.artifactMatcher, constructionRanking,
+  };
+  let observation = analyzeBlackFlowImage(image, { ...recognitionOptions, mapLayer: "main" });
+  const main = selectedRecognitionCandidate(observation);
+  const hasMain = Boolean(nativeOcr?.available && main);
+  const sideFloor = Number((hasMain && main.floor) || observation.floor?.value || state.floor);
+  if (hasMain) await recognizeEmberDetails(observation, image, normalizedDataUrl, api);
+  if (!hasMain) {
+    const ember = analyzeBlackFlowImage(image, { ...recognitionOptions, mapLayer: "ember", mapFloor: sideFloor });
+    await recognizeEmberDetails(ember, image, normalizedDataUrl, api);
+    if (synchronizedEmberId(ember.sideMap, sideFloor)) observation = ember;
+  }
+  let sideId = synchronizedEmberId(observation.sideMap, sideFloor);
+  if (sideId && hasMain) {
+    const registeredMain = constructionRanking?.candidates?.[0];
+    const sideConstruction = state.sideCatalog?.constructions?.find((item) => item.id === sideId);
+    const sideCandidate = observation.sideMap.candidates?.find((item) => item.id === sideId);
+    const pairedOffset = emberVerticalOffset(registeredMain, sideCandidate, sideConstruction?.rows);
+    if (pairedOffset === null) {
+      observation.sideMap.constructionId = null;
+      observation.sideMap.confidence = { level: "unknown", value: 0, reason: "右侧候选未与主图构成相邻的余烬网格" };
+      sideId = null;
+    } else {
+      observation.sideMap.constructionId = sideId;
+      observation.sideMap.verticalOffset = pairedOffset;
+      if (observation.mapLayer === "main") observation.diagnostics.mainRightEdge = emberLeftEdge(observation.sideMap);
+    }
+  }
   const analysisMs = performance.now() - analysisStarted;
-  await recognizeEmberDetails(observation, image, normalizedDataUrl, api);
   if (requestId !== state.recognition.requestId) return;
   observation.sideMap.verticalOffset = await measureEmberVerticalOffset(
     observation, normalizedDataUrl, api, constructionRanking?.candidates?.[0],
@@ -9421,7 +11425,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   }
   observation.diagnostics.nativeOcr = nativeOcr ? { available: Boolean(nativeOcr.available), engine: nativeOcr.engine, pipelineVersion: nativeOcr.pipelineVersion || null, detector: Boolean(nativeOcr.detector), provider: nativeOcr.provider, elapsedMs: nativeOcr.elapsedMs || 0, initialElapsedMs: nativeOcr.elapsedMs || 0, nodeElapsedMs: nativeOcr.batchElapsedMs || 0, nodeBatchElapsedMs: nativeOcr.batchElapsedMs || 0, nodeRegions: nativeOcr.nodeBatchSize || 0, fallbackCount: nativeOcr.fallbackCount || 0, prefilteredEmptyCount: nativeOcr.prefilteredEmptyCount || 0, constructionElapsedMs: nativeOcr.constructionRanking?.elapsedMs || 0, constructionAlgorithm: nativeOcr.constructionRanking?.algorithm || null, workers: nativeOcr.workers || 0, staticCache: nativeOcr.staticCache || null, mapPresence: nativeOcr.mapPresence || null, timings: nativeOcr.timings || null } : { available: false, reason: "浏览器模式未提供 OCR sidecar" };
   if (captureTimings) observation.diagnostics.captureTimings = captureTimings;
-  if (state.activeMapLayer === "main" && visualFloor) observation.diagnostics.floorBackground = visualFloor;
+  if (visualFloor) observation.diagnostics.floorBackground = visualFloor;
   if (mainRecognitionUnavailable(observation)) {
     observation.diagnostics.nativeOcr.reason = nativeOcr?.reason || "OCR 侧车没有返回结果";
     observation.diagnostics.warnings.unshift("原生识别失败，构造候选仅供预览。 " + observation.diagnostics.nativeOcr.reason);
@@ -9430,7 +11434,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   // a first-class event. Never infer that a stationary-looking map means the
   // marker also stayed put: the fixed-grid marker scan is cheap enough to run
   // for each requested screenshot and yields fresh move evidence.
-  const sharedPlayerScan = nativeOcr?.playerScan || null;
+  const sharedPlayerScan = observation.mapLayer === "main" ? nativeOcr?.playerScan || null : null;
   const templateStarted = performance.now();
   // Unified MAA OCR is authoritative for the normal screenshot path. The
   // native icon matcher is an expensive ambiguity resolver, so do not pay
@@ -9438,7 +11442,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   // the user is syncing the map from a window screenshot.
   const runTemplateReview = !mainRecognitionUnavailable(observation)
     && (windowSnapshot || (recognitionDebugEnabled() && Boolean($("#runRecognitionCvReview")?.checked)));
-  const templateResult = !runTemplateReview || observation.mapLayer === "ember"
+  const templateResult = !runTemplateReview || observation.mapLayer !== "main"
     ? { ...emptyCvMatchResult("普通截图路径已跳过低置信度模板复核；可在详细诊断中启用。"), available: Boolean(nativeOcr?.available), engine: "unified-native-ocr", runtime: "local-web-sidecar", algorithm: "MAA PaddleOCR + fixed-grid confidence gate", playerScan: sharedPlayerScan }
     : await enrichWithNativeNodeTemplates(image, observation, { skipPlayer: Boolean(sharedPlayerScan), nativeOcr, imageDataUrl: normalizedDataUrl });
   const templateWallMs = performance.now() - templateStarted;
@@ -9448,7 +11452,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   observation.diagnostics.templateMatches = templateResult.matches || [];
   const playerFocused = templateResult.available ? mergeCvPlayerFocus(observation, templateResult) : false;
   const mergedCount = templateResult.available ? mergeCvTemplateMatches(observation, templateResult) : 0;
-  mergeNativeNodeAttributes(observation, nativeOcr);
+  if (observation.mapLayer === "main") mergeNativeNodeAttributes(observation, nativeOcr);
   // The player overlay often covers the node caption and turns "秘境行商"
   // into unrelated glyphs.  Keep a separate, local icon cue for the node on
   // which the independently-confirmed player marker is snapped.  A strong
@@ -9456,7 +11460,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   // that single node, but never changes other nodes and never treats the
   // player template as ordinary node evidence.
   const playerNodeId = observation.currentNode || observation.player?.nearestNode?.id;
-  if (playerNodeId) {
+  if (observation.mapLayer === "main" && playerNodeId) {
     const playerNode = observation.nodes.find((node) => node.id === playerNodeId);
     const iconCandidates = playerNode?.iconEvidence?.candidates || [];
     const scrap = iconCandidates.find((item) => (item.labels || []).includes("秘境行商"));
@@ -9483,6 +11487,14 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
         portalScore: portal ? Number(portal.score) : null,
         reason: rawPlayerText.includes("秘境") ? "player-node OCR contains 秘境" : "player-node icon evidence"
       };
+    }
+  }
+  if (observation.mapLayer === "main") {
+    const construction = state.catalog.constructions.find(({ id }) => id === selectedRecognitionCandidate(observation)?.id);
+    const fixedNodes = new Map((construction?.nodes || []).filter((node) => node.fixedSemantic).map((node) => [node.id, node]));
+    if (fixedNodes.size) {
+      observation.nodes = observation.nodes.map((node) => fixedConstructionNodeObservation(node, fixedNodes.get(node.id)));
+      if (observation.map?.nodes) observation.map.nodes = observation.nodes;
     }
   }
   observation.diagnostics.templateMatcher = {
@@ -9515,7 +11527,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   };
   if (!templateResult.available && templateResult.reason) observation.diagnostics.templateMatcherReason = templateResult.reason;
   const canApplyFrame = canAutomaticallyApplyRecognition(observation);
-  if (windowSnapshot && canApplyFrame && observation.mapLayer !== "ember" && !treeholeRecognitionTarget(observation)) {
+  if (windowSnapshot && canApplyFrame && observation.mapLayer === "main") {
     // A strong, location-locked icon observation can repair player-node OCR
     // when the animated marker obscures the label. This is still restricted
     // to the independently located current slot and a meaningful colour/icon
@@ -9559,7 +11571,7 @@ async function processRecognitionImage(image, sourceLabel, { windowSnapshot = fa
   recognitionStatus(debug ? `${sourceLabel} · ${observation.nodes.length} 个节点候选 · ${ap} · ${matcherLabel}` : sourceLabel + " · " + ap + " · 请核对构造和玩家位置", observation.diagnostics.warnings.length ? "warning" : "good");
   recognitionDebugLog("recognition complete", observation.diagnostics.timing);
   if (debug) scheduleRecognitionPreview();
-  if (windowSnapshot || (state.recognition.mode === "screenshot" && $("#autoApplyRecognition")?.checked)) {
+  if (windowSnapshot || (state.recognition.mode === "screenshot" && (sideId || $("#autoApplyRecognition")?.checked))) {
     if (windowSnapshot && mapActionInProgress()) {
       recognitionStatus("地图正在结算，请在行动完成后同步。", "warning");
       return false;
@@ -9762,15 +11774,11 @@ async function toggleMonitoring({ keepDialogOpen = false } = {}) {
   updateWindowCaptureControls();
   windowCaptureStatus("正在连接 " + source.textContent);
   try {
-    if (window.LCBDesktop) {
-      await window.LCBDesktop.selectDisplaySource(source.value);
-    } else {
-      await recognitionApi().startCapture(source.value, {
-        onEnded: () => {
-          if (token === recognition.monitorToken) stopMonitoring("所选窗口的画面已断开，请重新选择来源。");
-        }
-      });
-    }
+    await recognitionApi().startCapture(source.value, {
+      onEnded: () => {
+        if (token === recognition.monitorToken) stopMonitoring("所选窗口的画面已断开，请重新选择来源。");
+      }
+    });
     if (token !== recognition.monitorToken) return;
     recognition.selectedWindow = { id: source.value, title: source.textContent };
     recognition.windowNodeEditRevision = 0;
@@ -9992,17 +12000,17 @@ function setupSPursuitTestScenario() {
   state.hunterMemory = {};
   state.sPursuit = null;
   if (!setHunterType("s", { forceAutoSpawn: true })) return commandError("无法启动侵入式调用测试场景。");
-  const startNode = farthestMapNode(map.nodes.map((node) => ({ node, point: nodePoint(node, map) })), currentSPursuitPlayerPoint(map))?.node;
-  const distance = Math.round(pointDistance(state.sPursuit?.position || currentSPursuitPlayerPoint(map), currentSPursuitPlayerPoint(map)));
-  addLog(`侵入式调用测试场景：玩家 ${playerNode.id}，追逐起点 ${startNode?.id || "最远节点"}。`, "good");
-  setDebugStatus(`测试就绪：手从 ${startNode?.id || "远端节点"} 实时追向玩家 ${playerNode.id}。移动玩家可验证改向与倒计时清零；地图上方按钮或空格可暂停/继续。`);
-  return `已布置侵入式调用测试场景：玩家 ${playerNode.id}，手从最远节点 ${startNode?.id || "生成"} 开始追逐（初始间距约 ${distance}）。请移动玩家观察实时改向；接触后倒计时 3 秒，移动或暂停会清零。`;
+  const distance = Math.round(pointDistance(state.sPursuit?.position || currentSPursuitPlayerFoot(map), currentSPursuitPlayerFoot(map)));
+  addLog(`侵入式调用测试场景：玩家 ${playerNode.id}，追逐从地图外开始。`, "good");
+  setDebugStatus(`测试就绪。手从地图外实时追向玩家 ${playerNode.id}。右侧按钮或空格可切换减速。`);
+  return `已布置侵入式调用测试场景。手从地图外追向玩家（初始间距约 ${distance}）。抓取开始动画播完后倒计时 ${S_PURSUIT_COUNTDOWN_MS / 1000} 秒。玩家离开接触点会重置倒计时。`;
 }
 function setHunterType(id, { forceAutoSpawn = false } = {}) {
   if (state.floor === 1) return false;
   if (!HUNTER_DEFINITIONS.some((profile) => profile.id === id)) return false;
   if (state.moving || state.hunterAnimating) { setDebugStatus("当前动画结算中，完成后再切换追猎者。 "); populateHunterPicker(); return false; }
   clearMainHunterCounterStuns(id);
+  cancelCounterWaterAim();
   state.counterPlacement = false;
   cancelArtifactChoice();
   frozenNodePlayer?.reset();
@@ -10033,7 +12041,9 @@ function setHunterType(id, { forceAutoSpawn = false } = {}) {
     return true;
   }
   state.hunterPlacementMode = false; state.hunterPlacementHunterId = null; state.hunterPlacementPrevious = null;
-  state.activeHunterId = id; const map = currentConstruction(); state.hunter = id === "c5" ? state.player : hunterSpawnPosition(id, map);
+  state.activeHunterId = id; const map = currentConstruction();
+  state.hunter = id === "lorentz" ? lorentzNodeIdForMap(hunterTurnMap(map))
+    : id === "c5" ? state.player : hunterSpawnPosition(id, map);
   state.hunterPreparation = false; state.hunterStarted = true;
   state.hunterUnits = []; state.hunterMemory = freshHunterMemory(state.hunter);
   state.c2PlayerSteps = 0; state.pendingHunterAdvances = 0; state.manualHunterTurn = "player"; state.hunterMoveMode = false; state.playerMoved = false; state.lastPlayerPath = [];
@@ -10106,11 +12116,6 @@ function resetAllFloorSessions() {
   state.activeMapLayer = "main";
   state.sideVisible = false;
   state.treeholeVisible = false;
-  try {
-    localStorage.removeItem(FLOOR_SESSION_MEMORY_KEY);
-    localStorage.removeItem(SIDE_MEMORY_KEY);
-    localStorage.removeItem(TREEHOLE_MEMORY_KEY);
-  } catch { /* optional browser storage */ }
   const firstFloor = state.catalog.floors.find((item) => item.id === 1);
   const firstConstruction = firstFloor?.constructions[0];
   if (!firstConstruction) return false;
@@ -10121,29 +12126,65 @@ function resetAllFloorSessions() {
 }
 function moveHunterDirect(target, unitId = "primary", { consumeManualTurn = false } = {}) {
   if (state.activeHunterId === "b4" && state.hunterMemory.b4ChallengePending) return commandError("请先在右侧确认狂躁异质裂兽的挑战结果。");
-  if (state.moving || state.hunterAnimating || state.pendingArtifactChoice) return commandError("动画或加工品选择正在结算，请稍后再试。");
+  if (state.moving || state.hunterAnimating || state.pendingArtifactChoice || beastDrawInProgress()) return commandError("动画或加工品选择正在结算，请稍后再试。");
   if (consumeManualTurn && ((state.hunterControlMode !== "manual" && !mimicMovePending()) || state.manualHunterTurn !== "hunter")) return commandError("当前不是追猎者的手动行动回合。");
   if (consumeManualTurn && state.activeHunterId === "c3" && state.hunterMemory.enragedUnit) {
     unitId = state.hunterMemory.enragedUnit;
   }
   const directJump = state.activeHunterId === "b5" && unitId === "primary";
-  const map = state.activeMapLayer === "treehole" || directJump ? hunterTurnMap() : currentConstruction();
+  const map = state.activeMapLayer === "treehole" || directJump || consumeManualTurn
+    ? hunterTurnMap() : currentConstruction();
   const node = commandNode(target, map); const from = unitPosition(unitId);
   if (!node) return commandError(`当前构造中不存在节点：${target}`);
   if (!from) return commandError(`不存在追猎者单位：${unitId}`);
   if (consumeManualTurn && hunterCounterStun(unitId)) {
-    storeCounterUndo();
+    recordUndo();
     automateManualHunterMove();
     return "此追猎者眩晕中，已按规则结算本回合。";
+  }
+  if (consumeManualTurn && state.activeHunterId === "b9" && state.countermeasures.instinctTarget) {
+    recordUndo();
+    automateManualHunterMove();
+    return "喉舌正在追逐本能的召唤。";
+  }
+  if (consumeManualTurn && b6LureTarget(map)) {
+    recordUndo();
+    automateManualHunterMove();
+    return "腐化之心正在追逐本能的召唤。";
+  }
+  if (consumeManualTurn && from === node.id) {
+    recordUndo();
+    state.hunterSteps += 1;
+    resolveHunterContact(hunterTurnMap(), pursuitPlayer(), {
+      units: hunterUnitsSnapshot().filter((unit) => unit.unitId === unitId),
+      turn: state.hunterSteps,
+    });
+    state.playerMoved = false;
+    state.playerItemUse = null;
+    state.selectedHunterArtifact = "";
+    state.hunterMemory.artifactTurnReady = "";
+    state.hunterMemory.mimicReportPending = false;
+    state.mimicArtifact = "";
+    if (state.activeHunterId === "dice") delete state.hunterMemory.diceNextSteps;
+    if (state.activeHunterId === "beast") delete state.hunterMemory.beastNextArtifact;
+    state.countermeasures.instinctTarget = null;
+    settleHunterStuns(stunnedHunterUnits());
+    completeManualHunterTurn();
+    drawMap();
+    return "追猎者原地行动（移动 0 格）。";
   }
   if (consumeManualTurn && requestHunterArtifactForAction({ selectingTarget: true })) return "请先确认本次加工品。";
   if (consumeManualTurn && state.activeHunterId === "b3" && (state.hunterSteps + 1) % 3 === 0) {
     automateManualHunterMove();
     return "本回合已按技能规则推进。";
   }
-  const artifact = consumeManualTurn ? MOVEMENT_ARTIFACTS.find((item) => item.id === state.selectedHunterArtifact) : null;
+  const artifact = consumeManualTurn ? resolveMovementArtifact(selectedHunterMovementArtifact()) : null;
+  if (artifact?.id === "m07") {
+    automateManualHunterMove();
+    return "小八界将按规则随机传送。";
+  }
   if (artifact && !artifactMoveCandidates({ nodes: map.nodes, position: from, artifact: artifact.id, memory: state.hunterMemory }).some((candidate) => candidate.id === node.id)) return commandError("该节点不在本次加工品的合法范围内。");
-  if (consumeManualTurn && !artifact && ["c3", "b3"].includes(state.activeHunterId)
+  if (consumeManualTurn && !artifact && ["c3", "b3", "beast", "dice"].includes(state.activeHunterId)
     && node.id !== from && !manualHunterReachableNodes({ unitId, position: from, hunterId: state.activeHunterId }, map).includes(node.id)) {
     return commandError("该节点超出本回合的移动范围。");
   }
@@ -10151,30 +12192,40 @@ function moveHunterDirect(target, unitId = "primary", { consumeManualTurn = fals
   // A direct debug move follows the same portal graph as rule-driven hunters.
   // Reaching the requested endpoint is an entry event, so append its paired
   // landing even when that endpoint is the final route node.
-  const pursuitMap = state.activeMapLayer === "treehole" || state.activeHunterId === "proto" ? hunterTurnMap(map) : map;
+  const pursuitMap = !map.mainMap && state.activeHunterId === "proto" && !consumeManualTurn ? hunterTurnMap(map) : map;
   const nodes = nodeMap(map); const route = artifact || directJump ? [from, node.id] : hunterPath(from, node.id, pursuitMap);
+  if (consumeManualTurn && !artifact && nodes.get(from)?.mapLayer !== node.mapLayer) {
+    return commandError("主地图与余烬没有道路连接，追猎者需要用合适的移动加工品才能跨越。");
+  }
   const ids = route.length > 1 ? route : [from, node.id];
   const enteredDestination = artifact ? null : twistedDestination(ids.at(-1));
   // If the route already ends with the zero-cost endpoint-to-endpoint edge,
   // the requested target is the landing side and must not bounce back. Only
   // append a paired landing when the route physically entered an endpoint.
   if (enteredDestination && !twistedLinkBetween(ids.at(-2), ids.at(-1))) ids.push(enteredDestination);
-  const mine = !state.hunterPreparation && firstMineOnRoute(ids.slice(1));
-  if (mine) ids.length = ids.indexOf(mine.node.id, 1) + 1;
+  let mine;
+  const teleports = [];
+  for (let index = 1; index < ids.length; index += 1) {
+    const isPortal = !artifact && twistedLinkBetween(ids[index - 1], ids[index]);
+    if (isPortal) teleports.push(index - 1);
+    if (state.hunterPreparation) continue;
+    mine = isPortal ? firstMineOnRoute([ids[index]]) : mineOnHunterSegment(ids[index - 1], ids[index], map);
+    if (mine) {
+      ids.splice(index, ids.length - index, mine.node.id);
+      break;
+    }
+  }
   const destination = ids.at(-1);
   const points = ids.map((id) => nodePoint(nodes.get(id), map)).filter(Boolean);
   const beforeManualMove = consumeManualTurn ? movementSnapshot() : null;
+  const stunnedUnits = consumeManualTurn ? stunnedHunterUnits() : null;
   concealCorpseHunters();
-  const teleports = [];
-  for (let index = 0; !artifact && index < ids.length - 1; index += 1) {
-    if (twistedLinkBetween(ids[index], ids[index + 1])) teleports.push(index);
-  }
   state.hunterMoveMode = false;
   const first = points[0]; const last = points.at(-1);
   if (unitId === "primary") { state.hunterRenderPoint = first; state.hunterFacing = last.x < first.x ? -1 : 1; }
   else { state.hunterUnitRenderPoints[unitId] = first; state.hunterUnitFacings[unitId] = last.x < first.x ? -1 : 1; }
   state.hunterAnimating = true; drawMap();
-  if (artifact) applyHunterCommand({ type: "use-item", itemId: artifact.id, automatic: true, consume: false, unitId }, map);
+  if (artifact) applyHunterCommand({ type: "use-item", itemId: artifact.id, bonus: artifact.bonus, automatic: true, consume: false, unitId }, map);
   const movementAnimation = state.activeHunterId === "a1" && unitId === "primary"
     ? createHunter("a1").animationFor("move", { plannedMoveCount: ids.length - 1 - teleports.length }) : "move";
   const onLanding = directJump && state.hunterStarted && !state.hunterPreparation
@@ -10182,39 +12233,50 @@ function moveHunterDirect(target, unitId = "primary", { consumeManualTurn = fals
     : null;
   const moveHunter = (clip) => animateHunterTrajectories([{ unitId, points, teleports, onLanding }], clip, () => {
     setUnitPosition(unitId, destination);
-    if (consumeManualTurn && state.manualHunterTurn === "hunter") state.hunterSteps += 1;
-    const hitMine = detonateCounterMine(mine, unitId);
-    if (state.activeHunterId === "b9" && unitId === "primary") state.hunterMemory.threadRequiredDirection = routeDirection(map.nodes, ids.slice(-2));
+    let milletDestination;
+    if (!state.hunterPreparation && Object.keys(state.countermeasures.milletFields).length) {
+      for (let index = 1; index < ids.length; index += 1) {
+        setUnitPosition(unitId, ids[index]);
+        milletDestination = resolveMilletField(unitId, { from: teleports.includes(index - 1) ? null : ids[index - 1], map });
+        if (milletDestination) break;
+      }
+    }
+    if (consumeManualTurn && state.manualHunterTurn === "hunter" && !stunnedUnits.has(hunterTurnOwner())) state.hunterSteps += 1;
+    const hitMine = !milletDestination && detonateCounterMine(mine, unitId);
+    const contact = !hitMine && !state.hunterPreparation ? deathWillProtoAttack() : null;
+    if (contact) applyHunterCommand(contact, map);
     state.hunterAnimating = false; state.hunterRenderPoint = null; delete state.hunterUnitRenderPoints[unitId];
     if (consumeManualTurn && state.manualHunterTurn === "hunter") {
       state.playerMoved = false;
       state.playerItemUse = null;
       if (state.activeHunterId === "c2") state.hunterMemory.visitedNodes = [...new Set([...(state.hunterMemory.visitedNodes || []), ...ids])];
-      if (beforeManualMove) {
-        state.undoStack.push(beforeManualMove);
-        if (state.undoStack.length > 20) state.undoStack.shift();
-        state.redoStack = [];
-      }
-      updateUndoControl();
+      if (beforeManualMove) recordUndo(beforeManualMove);
       if (state.activeHunterId === "a2") {
         const pursuitMap = hunterTurnMap();
         const hunter = createHunter("a2", state.hunter);
         const context = buildHunterContext(pursuitMap, hunter, pursuitPlayer(), { moveBudget: 0 });
         context.turn = state.hunterSteps;
-        advanceA2Hunter({ map: pursuitMap, nodes: nodeMap(pursuitMap), hunter, context });
+        context.stunnedUnits = stunnedUnits;
+        advanceA2Hunter({ map: pursuitMap, nodes: nodeMap(pursuitMap), hunter, context, onSettled: () => settleHunterStuns(stunnedUnits) });
         return;
+      }
+      settleHunterStuns(stunnedUnits);
+      if (state.activeHunterId === "b9") state.countermeasures.instinctTarget = null;
+      if (state.activeHunterId === "dice") delete state.hunterMemory.diceNextSteps;
+      if (state.activeHunterId === "beast") {
+        state.hunterMemory.lastRandomArtifact = state.hunterMemory.beastNextArtifact;
+        delete state.hunterMemory.beastNextArtifact;
       }
       completeManualHunterTurn();
     }
     if (artifact) {
-      if (artifact.id === "m16") state.hunterMemory.artifactShopNodeIds = [...new Set([...(state.hunterMemory.artifactShopNodeIds || []), node.id])];
+      if (artifact.id === "m16" && destination === node.id) state.hunterMemory.artifactShopNodeIds = [...new Set([...(state.hunterMemory.artifactShopNodeIds || []), node.id])];
       delete state.hunterMemory.activeArtifactByUnit?.[unitId];
-      delete state.hunterMemory.mimicPlayerArtifact;
       state.hunterMemory.artifactTurnReady = ""; state.selectedHunterArtifact = ""; state.mimicArtifact = "";
     }
-    if (!hitMine && ["a8", "b4", "b5", "b7", "c3"].includes(state.activeHunterId) && !state.hunterPreparation) {
-      const hunter = createHunter(state.activeHunterId, destination);
-      hunter.attack(buildHunterContext(map, hunter, directJump ? pursuitPlayer() : state.player)).forEach((command) => applyHunterCommand(command, map));
+    if (!hitMine && ["a8", "b4", "b5", "b7", "c3", "beast"].includes(state.activeHunterId) && !state.hunterPreparation) {
+      const hunter = createHunter(state.activeHunterId, milletDestination || destination);
+      hunter.attack(buildHunterContext(map, hunter, pursuitPlayer())).forEach((command) => applyHunterCommand(command, map));
     }
     setHunterAnimation(state.activeHunterId === "b6" && state.hunterMemory.enraged ? "idle_02" : "idle"); addLog(state.activeHunterId === "corpse" && !state.hunterPreparation
       ? "裹骸死士已完成移动，位置隐匿。"
@@ -10226,7 +12288,7 @@ function moveHunterDirect(target, unitId = "primary", { consumeManualTurn = fals
     playHunterSequence(visual.preludeBefore, () => moveHunter(hunter.animationFor("move", visual)));
   } else moveHunter(movementAnimation);
   if (state.activeHunterId === "corpse" && !state.hunterPreparation) return "裹骸死士正在移动，位置隐匿。";
-  return `正在移动追猎者 ${unitId}：${from} → ${destination}${destination !== node.id ? "（通过曲折密道）" : ""}。`;
+  return `正在移动追猎者 ${unitId}：${from} → ${destination}${mine ? "（地雷截停）" : destination !== node.id ? "（通过曲折密道）" : ""}。`;
 }
 function closeNodeContextMenu() {
   const menu = $("#nodeContextMenu");
@@ -10327,26 +12389,55 @@ function setNodeFlag(node, markerId) {
   node.nodeMarker = { markerId: resolved, displayName: definitions[resolved].displayName, status: "manual" };
   drawMap(); return `已在 ${node.id} 设置标识 ${definitions[resolved].displayName} (${resolved})。`;
 }
+function fullyManualControl() {
+  return state.hunterControlMode === "full-manual";
+}
 function setHunterControlMode(mode) {
   const normalized = String(mode || "").toLowerCase();
-  if (!["auto", "manual", "自动", "手动"].includes(normalized)) return false;
-  if (state.moving || state.hunterAnimating) {
-    const checkbox = $("#hunterManualControlMenu"); if (checkbox) checkbox.checked = state.hunterControlMode === "manual";
+  const nextMode = Object.hasOwn(HUNTER_CONTROL_LABELS, normalized) ? normalized
+    : Object.keys(HUNTER_CONTROL_LABELS).find((id) => HUNTER_CONTROL_LABELS[id] === normalized);
+  if (!nextMode) return false;
+  if (state.pendingArtifactChoice?.kind === "mimic") {
+    setDebugStatus("请先报告玩家刚才使用的加工品。");
+    updateTurnIndicator();
+    return false;
+  }
+  if (mapActionInProgress()) {
     setDebugStatus("行动动画结算中，暂时不能切换追猎控制方式。 ");
     updateTurnIndicator();
     return false;
   }
-  const nextMode = normalized === "auto" || normalized === "自动" ? "auto" : "manual";
-  const changed = state.hunterControlMode !== nextMode;
+  const wasFullyManual = fullyManualControl();
+  const changed = (state.hunterControlMode || "auto") !== nextMode;
   state.hunterControlMode = nextMode;
   if (changed) {
-    if (!mimicMovePending()) state.manualHunterTurn = "player";
+    if (fullyManualControl() || !mimicMovePending()) state.manualHunterTurn = "player";
     state.hunterMoveMode = false;
     state.hunterMoveUnitId = "primary";
+    state.hunterMoveReachable = [];
   }
-  const checkbox = $("#hunterManualControlMenu"); if (checkbox) checkbox.checked = state.hunterControlMode === "manual";
-  addLog(`追猎控制已切换为${state.hunterControlMode === "auto" ? "自动" : "手动"}`, "good");
-  setDebugStatus(state.hunterControlMode === "auto" ? "追猎者将在玩家行动后自动推进。" : "追猎者已设为手动控制；轮到追猎者时可直接点击地图移动，也可按追猎规则行动。 ");
+  if (fullyManualControl()) {
+    clearHunterPreview();
+    stopSPursuitCountdown();
+    state.hoverPreviewCache = null;
+    if (state.sPursuitFrame !== null) window.cancelAnimationFrame(state.sPursuitFrame);
+    state.sPursuitFrame = null;
+  }
+  if (wasFullyManual && !fullyManualControl() && state.sPursuit) {
+    const pursuit = state.sPursuit;
+    if (["grabbing", "countdown", "releasing", "angry"].includes(pursuit.status)) pursuit.status = "chasing";
+    pursuit.countdownEndsAt = 0;
+    pursuit.shownSeconds = 0;
+    pursuit.lastFrameAt = 0;
+  }
+  if (changed) {
+    addLog(`追猎控制已切换为${HUNTER_CONTROL_LABELS[nextMode]}`, "good");
+    setDebugStatus({
+      auto: "追猎者将在玩家行动后自动推进。",
+      manual: "轮到追猎者时可点击地图选点，也可按追猎规则行动。",
+      "full-manual": "按住角色或追猎者，拖动到地图节点后松开。",
+    }[nextMode]);
+  }
   drawMap();
   return true;
 }
@@ -10368,12 +12459,12 @@ function openActorContextMenu(event, actor, unitId = "primary") {
     });
     addAction("播放互动动画", () => executeMapCommand("operator interact", { echo: false }));
   } else if (sideDog) {
-    addAction("推进余径猎犬一次", advanceSideDog, state.hunterPreparation || mapActionInProgress());
+    if (fullyManualControl()) addAction("拖动余径猎犬到余径节点", () => {}, true);
+    else addAction("推进余径猎犬一次", advanceSideDog, state.hunterPreparation || mapActionInProgress());
   } else {
-    addAction(state.activeHunterId === "corpse" ? "预示位置：死士禁用" : `预示位置：${state.showHoverHunterPath ? "关闭" : "开启"}`, () => executeMapCommand(`view hover-path ${state.showHoverHunterPath ? "off" : "on"}`, { echo: false }), state.activeHunterId === "corpse");
-    addAction(state.hunterControlMode === "auto" ? "切换为手动控制" : "切换为自动控制", () => setHunterControlMode(state.hunterControlMode === "auto" ? "manual" : "auto"));
+    addAction(state.activeHunterId === "corpse" ? "预示位置：死士禁用" : `预示位置：${state.showHoverHunterPath ? "关闭" : "开启"}`, () => executeMapCommand(`view hover-path ${state.showHoverHunterPath ? "off" : "on"}`, { echo: false }), fullyManualControl() || state.activeHunterId === "corpse");
     if (state.hunterControlMode === "manual") addAction(state.manualHunterTurn === "hunter" ? "手动选择该单位的移动目标" : "手动移动（等待追猎者回合）", () => beginManualHunterMoveSelection(unitId));
-    addAction("手动推进一次", () => executeMapCommand("hunter advance", { echo: false }));
+    if (!fullyManualControl()) addAction("手动推进一次", () => executeMapCommand("hunter advance", { echo: false }));
     addAction("切换追猎者…", openHunterPicker);
   }
   const pad = 8; const width = 300; menu.classList.add("actor-context-menu"); menu.style.width = `${width}px`; menu.hidden = false;
@@ -10424,7 +12515,7 @@ const COMMAND_DEFINITIONS = [
     if (name) { const item = mapCommandRegistry.resolve(name); return item ? `${item.usage}\n${item.summary}${item.examples?.length ? `\n示例：${item.examples.join("；")}` : ""}` : commandError(`没有名为 ${name} 的指令。`); }
     return ["可用地图指令：", ...mapCommandRegistry.definitions.map((item) => `${item.usage.padEnd(34)} ${item.summary}`), "", "节点坐标可写 r2c3、r2-c3 或完整节点 id。"].join("\n");
   }},
-  { name: "status", aliases: ["状态"], usage: "status", summary: "显示当前构造、玩家、追猎者、行动力和地图对象数量。", run: () => `构造 ${state.constructionId}（第 ${state.floor} 层）\n玩家 ${state.player} · AP ${state.ap}/${state.apMax}\n追猎者 ${state.activeHunterId} · ${state.hunter || "不在场"} · ${state.hunterControlMode === "auto" ? "自动控制" : "手动控制"} · 回合 ${state.hunterSteps}\n节点 ${currentConstruction().nodes.length} · 道路 ${currentConstruction().edges.length} · 调试节点 ${state.markers.filter((item) => item.constructionId === state.constructionId).length}` },
+  { name: "status", aliases: ["状态"], usage: "status", summary: "显示当前构造、玩家、追猎者、行动力和地图对象数量。", run: () => `构造 ${state.constructionId}（第 ${state.floor} 层）\n玩家 ${state.player} · AP ${state.ap}/${state.apMax}\n追猎者 ${state.activeHunterId} · ${state.hunter || "不在场"} · ${HUNTER_CONTROL_LABELS[state.hunterControlMode] || "自动"} · 回合 ${state.hunterSteps}\n节点 ${currentConstruction().nodes.length} · 道路 ${currentConstruction().edges.length} · 调试节点 ${state.markers.filter((item) => item.constructionId === state.constructionId).length}` },
   { name: "map", aliases: ["地图", "construction"], usage: "map list [楼层] | map set <构造> | map restore", summary: "列出、切换或恢复固定地图构型。", examples: ["map set 3j", "map list 5"], run: ([action = "list", value]) => {
     if (action === "list") { const floor = value ? Number(value) : null; const items = state.catalog.constructions.filter((item) => !floor || item.floor === floor); return items.map((item) => `${item.id} (${item.rows}x${item.columns}, ${item.nodes.length} 节点)`).join("\n"); }
     if (action === "restore") { const snapshot = state.commandDefaults?.get(state.constructionId); const map = currentConstruction(); if (!snapshot) return commandError("当前构造没有可恢复的初始快照。"); Object.assign(map, structuredClone(snapshot)); state.markers = state.markers.filter((item) => item.constructionId !== state.constructionId); state.twistedLinks = []; selectConstruction(map.id, false); return `已恢复构造 ${map.id} 的节点、道路和会话状态。`; }
@@ -10435,8 +12526,23 @@ const COMMAND_DEFINITIONS = [
     selectConstruction(id); return `已切换到构造 ${id}。`;
   }},
   { name: "floor", aliases: ["楼层"], usage: "floor <1-6>", summary: "切换楼层并恢复该层进度。", run: ([value]) => { const floor = Number(value); if (!Number.isInteger(floor) || floor < 1 || floor > 6) return commandUsage("floor <1-6>"); return selectFloor(floor) ? `当前为第 ${floor} 层。` : commandError("当前行动正在结算，请稍后切换楼层。"); } },
-  { name: "player", aliases: ["玩家"], usage: "player move <节点>", summary: "按正常规则移动玩家，播放动画、扣行动力并触发追猎者。", examples: ["player move r3c5"], run: ([action, target]) => { if (action !== "move" || !target) return commandUsage("player move <节点>"); const node = commandNode(target); if (!node) return commandError(`当前构造中不存在节点：${target}`); const movement = playerKingdomMovement(); if (movement.footOnly && !movement.allowedNodeIds.includes(node.id)) return commandError("光环内请沿道路徒步移动，中途只可经过空地。"); state.dragType = null; state.twistMode = false; state.areaSelectMode = false; movePlayer(node.id); return `已提交玩家移动指令：${node.id}。`; } },
-  { name: "hunter", aliases: ["怪物", "追猎者"], usage: "hunter list | select <类型> [random] | control auto|manual | move <节点> [单位] | advance | spawn | test-firewall [clear] | test-s-pursuit", summary: "选择、调试移动或推进追猎者；手动控制不会在玩家行动后自动推进，手动落点仍是独立设置。", examples: ["hunter select c8", "hunter control manual", "hunter move r2c4", "hunter test-firewall", "hunter test-s-pursuit"], run: ([action = "list", value, unitId]) => {
+  {
+    name: "player", aliases: ["玩家"], usage: "player move <节点>",
+    summary: "按正常规则移动玩家，播放动画、扣行动力并触发追猎者。", examples: ["player move r3c5"],
+    run: ([action, target]) => {
+      if (action !== "move" || !target) return commandUsage("player move <节点>");
+      const node = commandNode(target) || (state.sideVisible && commandNode(target, currentSideConstruction()));
+      if (!node) return commandError(`当前构造中不存在节点：${target}`);
+      const movement = playerKingdomMovement();
+      if (!canWaitAtCurrentNode(node.id) && movement.footOnly && !movement.allowedNodeIds.includes(node.id)) {
+        return commandError("光环内请沿道路徒步移动，中途只可经过空地。");
+      }
+      state.dragType = null; state.twistMode = false; state.areaSelectMode = false;
+      if (movePlayer(node.id) === false) return commandError("当前无法完成玩家行动。");
+      return `已提交玩家移动指令：${node.id}。`;
+    },
+  },
+  { name: "hunter", aliases: ["怪物", "追猎者"], usage: "hunter list | select <类型> [random] | control auto|manual|full-manual | move <节点> [单位] | advance | spawn | test-firewall [clear] | test-s-pursuit", summary: "选择、调试移动或推进追猎者。完全手动模式下拖动角色和追猎者到指定节点。", examples: ["hunter select c8", "hunter control full-manual", "hunter move r2c4", "hunter test-firewall", "hunter test-s-pursuit"], run: ([action = "list", value, unitId]) => {
     if (state.floor === 1 && !["list", "control"].includes(action)) return commandError("第一层为安全区，没有追猎者。");
     if (action === "test-firewall") {
       if (value === "clear") {
@@ -10450,7 +12556,7 @@ const COMMAND_DEFINITIONS = [
     if (action === "test-s-pursuit") return setupSPursuitTestScenario();
     if (action === "list") return HUNTER_DEFINITIONS.map((item) => `${item.id} · ${hunterDisplayName(item)} · ${hunterDescription(item)}`).join("\n");
     if (action === "select") return value && setHunterType(value, { forceAutoSpawn: unitId === "random" }) ? (state.hunterPlacementMode ? `已选择追猎者 ${value}，请在地图上点击落点。` : `已选择追猎者 ${value}。`) : commandError(`不存在追猎者：${value || "(空)"}`);
-    if (action === "control") return setHunterControlMode(value) ? `追猎控制模式：${state.hunterControlMode === "auto" ? "自动" : "手动"}。` : commandUsage("hunter control auto|manual");
+    if (action === "control") return setHunterControlMode(value) ? `追猎控制模式：${HUNTER_CONTROL_LABELS[state.hunterControlMode]}。` : commandUsage("hunter control auto|manual|full-manual");
     if (action === "move") return value ? moveHunterDirect(value, unitId || "primary") : commandUsage("hunter move <节点> [单位]");
     if (action === "advance") {
       if (state.moving || state.hunterAnimating) return commandError("行动动画结算中，请稍后再推进追猎者。");
@@ -10494,7 +12600,7 @@ const COMMAND_DEFINITIONS = [
   { name: "ap", aliases: ["行动力"], usage: "ap set <数值> | ap add <增量>", summary: "修改当前及最大行动力。", run: ([action, raw]) => { const value = Number(raw); if (!Number.isFinite(value)) return commandUsage("ap set <数值> | ap add <增量>"); if (action === "set") state.ap = Math.max(0, Math.round(value)); else if (action === "add") state.ap = Math.max(0, state.ap + Math.round(value)); else return commandUsage("ap set <数值> | ap add <增量>"); state.apMax = Math.max(state.apMax, state.ap); drawMap(); return `行动力已更新为 ${state.ap}/${state.apMax}。`; } },
   { name: "area", aliases: ["实托邦"], usage: "area set <节点> [难度] | area level <难度> | area select | area clear", summary: "设置实托邦中心、难度或清除范围。", run: ([action, value, level]) => { if (action === "clear") { clearAreaEffect(); return "已清除实托邦范围。"; } if (action === "select") { state.areaSelectMode = !state.areaSelectMode; $("#areaCenterButton")?.classList.toggle("active", state.areaSelectMode); setDebugStatus(state.areaSelectMode ? "请选择地图节点作为实托邦中心。" : "已取消中心选择。"); return state.areaSelectMode ? "实托邦中心选点模式已开启。" : "实托邦中心选点模式已关闭。"; } if (action === "level") { setAreaLevel(value); return `实托邦难度已设为 N${state.areaEffect.level}。`; } if (action === "set") { const node = commandNode(value); if (!node) return commandError(`当前构造中不存在节点：${value || "(空)"}`); if (level !== undefined) setAreaLevel(level); return setAreaCenter(node.id) ? `实托邦中心已设为 ${node.id}，难度 N${state.areaEffect.level}。` : commandError("该节点不能作为实托邦中心。"); } return commandUsage("area set <节点> [难度] | area level <难度> | area select | area clear"); } },
   { name: "operator", aliases: ["干员"], usage: "operator list | set <ID> | interact", summary: "选择干员或播放互动动画。", run: ([action = "list", value]) => { if (action === "list") return Object.entries(state.assets?.operators || {}).map(([id, item]) => `${id} · ${item.displayName || id}`).join("\n"); if (action === "set") return value && setOperatorType(value) ? `已选择干员 ${value}。` : commandError(`不存在干员：${value || "(空)"}`); if (action === "interact") { setOperatorAnimation("interact"); drawMap(); return "已触发干员互动动画。"; } return commandUsage("operator list | set <ID> | interact"); } },
-  { name: "item", aliases: ["道具"], usage: "item list | give <ID> | use <ID> | clear", summary: "查看、给予、使用或清除玩家调试道具。", run: ([action = "list", itemId]) => { if (action === "list") return state.playerItems.length ? state.playerItems.join("\n") : "玩家当前没有道具。"; if (action === "clear") { state.playerItems = []; drawMap(); return "已清除玩家道具。"; } if (!itemId) return commandUsage("item list | give <ID> | use <ID> | clear"); if (action === "give") { if (!state.playerItems.includes(itemId)) state.playerItems.push(itemId); drawMap(); return `已给予玩家道具 ${itemId}。`; } if (action === "use") { if (!window.LCBHunter.usePlayerItem(itemId)) return commandError(`无法使用道具 ${itemId}。`); advanceHunter(); return `玩家已使用道具 ${itemId}，追猎者开始结算。`; } return commandUsage("item list | give <ID> | use <ID> | clear"); } },
+  { name: "item", aliases: ["道具"], usage: "item list | give <ID> | use <ID> | clear", summary: "查看、给予、使用或清除玩家调试道具。", run: ([action = "list", itemId]) => { if (action === "list") return state.playerItems.length ? state.playerItems.join("\n") : "玩家当前没有道具。"; if (action === "clear") { state.playerItems = []; drawMap(); return "已清除玩家道具。"; } if (!itemId) return commandUsage("item list | give <ID> | use <ID> | clear"); if (action === "give") { if (!state.playerItems.includes(itemId)) state.playerItems.push(itemId); drawMap(); return `已给予玩家道具 ${itemId}。`; } if (action === "use") { if (!window.LCBHunter.usePlayerItem(itemId)) return commandError(`无法使用道具 ${itemId}。`); if (resolveMovementArtifact(itemId)) return `已选择加工品 ${itemId}，请点击地图落点。`; advanceHunter(); return `玩家已使用道具 ${itemId}，追猎者开始结算。`; } return commandUsage("item list | give <ID> | use <ID> | clear"); } },
   { name: "view", aliases: ["视图"], usage: "view path <on|off> | hover-path <on|off> | fit", summary: "切换追猎路径、悬停预测或恢复完整视图。", run: ([layer, value]) => {
     if (layer === "fit") { $("#mapStage").animate([{ transform: "scale(.985)" }, { transform: "scale(1)" }], { duration: 220 }); return "地图已恢复完整视图。"; }
     const enabled = ["on", "1", "true", "开"].includes(String(value).toLowerCase());
@@ -10527,6 +12633,7 @@ function appendCommandOutput(message, tone = "success") {
 }
 async function executeMapCommand(source, { echo = true } = {}) {
   const command = String(source || "").trim(); if (!command || !mapCommandRegistry) return { ok: false, message: "命令系统尚未就绪。" };
+  if ($("#saveMenu").open) return { ok: false, message: "请先选择存档。" };
   if (echo) appendCommandOutput(`› ${command}`, "input");
   if (/^gamemode\b/i.test(command)) {
     const match = /^gamemode\s+([01])$/i.exec(command);
@@ -10541,12 +12648,14 @@ async function executeMapCommand(source, { echo = true } = {}) {
   if (result.clear) $("#commandConsoleOutput").replaceChildren();
   else if (echo) appendCommandOutput(result.message, result.ok ? (result.command === "help" ? "info" : "success") : "error");
   window.dispatchEvent(new CustomEvent("lcb:command-executed", { detail: { source: command, ...result } }));
+  if (result.ok) scheduleSessionSave();
   return result;
 }
 function openCommandConsole() {
+  if ($("#saveMenu").open) return;
   const dialog = $("#commandConsole"); if (!dialog) return;
   if (!dialog.open) dialog.showModal();
-  window.setTimeout(() => $("#commandConsoleInput")?.focus(), 0);
+  $("#commandConsoleInput")?.focus({ preventScroll: true });
 }
 function toggleCommandConsole() {
   const dialog = $("#commandConsole"); if (!dialog) return;
@@ -10556,16 +12665,37 @@ function bindCommandConsole() {
   mapCommandRegistry = createCommandRegistry(COMMAND_DEFINITIONS);
   window.LCBCommand = Object.freeze({ execute: (source) => executeMapCommand(source), help: () => executeMapCommand("help"), commands: () => mapCommandRegistry.definitions.map(({ name, usage, summary }) => ({ name, usage, summary })) });
   $("#closeCommandConsole")?.addEventListener("click", () => $("#commandConsole").close());
-  $("#commandConsoleForm")?.addEventListener("submit", async (event) => { event.preventDefault(); const input = $("#commandConsoleInput"); const value = input.value.trim(); if (!value) return; if (commandHistory.at(-1) !== value) commandHistory.push(value); if (commandHistory.length > 100) commandHistory.shift(); commandHistoryIndex = commandHistory.length; input.value = ""; await executeMapCommand(value); });
-  $("#commandConsoleInput")?.addEventListener("keydown", (event) => { if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return; event.preventDefault(); commandHistoryIndex = Math.max(0, Math.min(commandHistory.length, commandHistoryIndex + (event.key === "ArrowUp" ? -1 : 1))); event.currentTarget.value = commandHistory[commandHistoryIndex] || ""; event.currentTarget.setSelectionRange(event.currentTarget.value.length, event.currentTarget.value.length); });
+  const input = $("#commandConsoleInput");
+  $("#commandConsoleForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    input.focus({ preventScroll: true });
+    const value = input.value.trim();
+    if (!value) return;
+    if (commandHistory.at(-1) !== value) commandHistory.push(value);
+    if (commandHistory.length > 100) commandHistory.shift();
+    commandHistoryIndex = commandHistory.length;
+    input.value = "";
+    await executeMapCommand(value);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229 || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    commandHistoryIndex = Math.max(0, Math.min(commandHistory.length, commandHistoryIndex + (event.key === "ArrowUp" ? -1 : 1)));
+    input.value = commandHistory[commandHistoryIndex] || "";
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
   document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape" && document.querySelector("dialog[open]")) return;
+    if (event.key === "Escape" && cancelCounterWaterAim({ restoreFocus: true })) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === "Escape" && state.counterPlacement) {
       event.preventDefault(); state.counterPlacement = false; state.counterMessage = ""; updateCounterControls(); return;
     }
     if (event.key === "Escape" && state.pendingArtifactChoice && !$("#artifactChoiceCard")?.hidden) {
       event.preventDefault();
-      if (!["hunter-demand", "hunter-steal", "mimic"].includes(state.pendingArtifactChoice.kind)) cancelArtifactChoice();
       return;
     }
     if (handleSPursuitSpace(event)) return;
@@ -10581,7 +12711,9 @@ function bindCommandConsole() {
     if (event.key === "Escape" && document.querySelector(".map-panel.window-fullscreen")) {
       event.preventDefault(); toggleMapFullscreen(); return;
     }
-    if (event.code !== "Backquote" || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.code !== "Backquote" || event.repeat || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.target?.getClientRects?.().length
+      && (event.target.isContentEditable || event.target.closest?.("input, textarea, select"))) return;
     event.preventDefault(); toggleCommandConsole();
   }, true);
   appendCommandOutput("命令系统已就绪。输入 help 查看地图操作。", "info");
@@ -10613,11 +12745,35 @@ function positionOpenAppMenu() {
   popover.style.maxHeight = `${opensUpward ? above : below}px`;
 }
 
-let stopMapSpriteFrames = watchSpriteVideos($("#mapStage"), syncCressonEyeFrame);
-let stopStagingSpriteFrames = watchSpriteVideos($("#hunterStagingTray"));
+let stopMapSpriteFrames = watchSpriteVideos($("#mapStage"), syncMapSpriteFrame);
+let stopStagingSpriteFrames = watchSpriteVideos($("#hunterStagingTray"), syncCressonEyeFrame);
 
 function bindControls() {
-  new ResizeObserver(syncHunterStagingScale).observe(svg);
+  hunterMusic = createHunterMusic({
+    panel: $("#hunterMusicControls"),
+    title: $("#hunterMusicTitle"),
+    filterControl: $("#hunterMusicFilter"),
+    cutoffReadout: $("#hunterMusicCutoff"),
+    volumeControl: $("#hunterMusicVolume"),
+    muteButton: $("#hunterMusicMute"),
+    playButton: $("#hunterMusicPlay"),
+    progressControl: $("#hunterMusicProgress"),
+    timeReadout: $("#hunterMusicTime"),
+    status: $("#hunterMusicStatus"),
+  });
+  const uiStyleSelect = $("#uiStyle");
+  uiStyleSelect.addEventListener("change", () => {
+    if (["original", "dark", "blue"].includes(uiStyleSelect.value)) uiStylePreference = uiStyleSelect.value;
+    try { localStorage.setItem("lcb.ui-style", uiStylePreference); }
+    catch { /* The current page still keeps the selected style. */ }
+    applyUiStyle();
+  });
+  applyUiStyle();
+  new ResizeObserver(() => {
+    prepareMapViewport();
+    syncHunterStagingScale();
+    if (state.counterWaterAim) syncCounterMap();
+  }).observe(mapViewport);
   const ruleArea = $("#mapHunterRuleArea");
   const ruleText = $("#mapHunterDescription");
   const ruleObserver = new ResizeObserver(() => {
@@ -10674,7 +12830,8 @@ function bindControls() {
     if (dialog?.id === "recognitionDialog" && state.recognition.mode === "manual" && !state.recognition.busy) {
       setRecognitionMode("screenshot");
     }
-    if (dialog?.id === "hunterPickerDialog") openHunterPicker();
+    if (dialog?.id === "commandConsole") openCommandConsole();
+    else if (dialog?.id === "hunterPickerDialog") openHunterPicker();
     else if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     document.querySelectorAll(".app-menu[open]").forEach((menu) => { menu.open = false; });
   }));
@@ -10687,10 +12844,17 @@ function bindControls() {
     executeMapCommand(button.dataset.command, { echo: false });
     document.querySelectorAll(".app-menu[open]").forEach((menu) => { menu.open = false; });
   }));
-  document.querySelectorAll("[data-hunter-control]").forEach((button) => button.addEventListener("click", () => {
-    setHunterControlMode(button.dataset.hunterControl);
-    document.querySelectorAll(".app-menu[open]").forEach((menu) => { menu.open = false; });
-  }));
+  $("#hunterControlMode").addEventListener("change", (event) => setHunterControlMode(event.target.value));
+  for (const [id, key] of [["followBounceActors", "actors"], ["followBounceNodes", "nodes"], ["followBounceMapUi", "mapUi"]]) {
+    const control = $("#" + id);
+    control.checked = followBounce[key];
+    control.addEventListener("change", () => {
+      followBounce[key] = control.checked;
+      try { localStorage.setItem(FOLLOW_BOUNCE_KEY, JSON.stringify(followBounce)); }
+      catch { /* Apply the selection for this session if storage is unavailable. */ }
+      updateReadout();
+    });
+  }
   document.addEventListener("pointerdown", (event) => {
     const menu = $("#nodeContextMenu");
     if (menu && !menu.hidden && !menu.contains(event.target)) closeNodeContextMenu();
@@ -10701,15 +12865,15 @@ function bindControls() {
   });
   const placementToggle = $("#manualHunterPlacement");
   if (placementToggle) placementToggle.checked = state.manualHunterPlacement;
-  const manualControlToggle = $("#hunterManualControlMenu"); if (manualControlToggle) manualControlToggle.checked = state.hunterControlMode === "manual";
   placementToggle?.addEventListener("change", (event) => setManualHunterPlacement(event.target.checked));
   $("#advanceButton").addEventListener("click", () => executeMapCommand("hunter advance", { echo: false }));
   $("#autoDistributeHunter")?.addEventListener("click", autoDistributeHunter);
   $("#startHunterSession")?.addEventListener("click", beginHunterSession);
-  $("#skipPlayerTurn").addEventListener("click", skipB9PlayerTurn);
+  $("#skipPlayerTurn").addEventListener("click", skipCurrentPlayerTurn);
+  $("#skipHunterTurn").addEventListener("click", skipCurrentHunterTurn);
   $("#drawCounterItem").addEventListener("click", drawPlayerCounterItem);
   const counterChoice = $("#counterDrawChoice");
-  counterChoice.append(...Object.entries(COUNTER_ITEMS).map(([id, item]) => new Option(item.name, id)));
+  counterChoice.append(new Option("空气", COUNTER_AIR), ...Object.entries(COUNTER_ITEMS).map(([id, item]) => new Option(item.name, id)));
   counterChoice.addEventListener("change", updateCounterControls);
   try { setCounterDrawAnimation(localStorage.getItem(COUNTER_DRAW_ANIMATION_KEY) !== "off"); }
   catch { setCounterDrawAnimation(true); }
@@ -10717,30 +12881,29 @@ function bindControls() {
   try { setCounterFlashEnabled(localStorage.getItem(COUNTER_FLASH_KEY) !== "off"); }
   catch { setCounterFlashEnabled(true); }
   $("#counterFlashToggle").addEventListener("click", () => setCounterFlashEnabled(!state.counterFlashEnabled, { save: true }));
+  $("#summonerMineToggle").addEventListener("click", () => {
+    summonerMinesVisible = !summonerMinesVisible;
+    drawMap();
+  });
   $("#discardCounterItem").addEventListener("click", discardPlayerCounterItem);
   $("#useCounterItem").addEventListener("click", usePlayerCounterItem);
-  $("#skipCounterTurn").addEventListener("click", skipCounterPlayerTurn);
-  $("#counterSlots").addEventListener("click", (event) => {
-    const slot = event.target.closest("[data-counter-slot]");
-    if (slot) selectCounterSlot(Number(slot.dataset.counterSlot));
-  });
+  bindCounterWaterAim();
+  bindCounterSlotDrag();
   $("#mimicArtifactManualMove").addEventListener("click", () => state.hunterMoveMode ? cancelManualHunterMoveSelection() : beginManualHunterMoveSelection("primary"));
   $("#mimicArtifactAutoMove").addEventListener("click", automateManualHunterMove);
   $("#manualHunterAutoButton")?.addEventListener("click", automateManualHunterMove);
   $("#beastArtifactManualMove")?.addEventListener("click", beginBeastManualMove);
   $("#beastArtifactAutoMove")?.addEventListener("click", automateBeastManualMove);
-  $("#artifactChoiceSelect")?.addEventListener("change", updateArtifactChoicePreview);
-  $("#fangArtifactGrid")?.addEventListener("click", (event) => {
-    selectFangArtifact(event.target.closest("button[data-artifact-id]")?.dataset.artifactId);
+  $("#artifactOptionGrid")?.addEventListener("click", (event) => {
+    selectArtifactOption(event.target.closest("button[data-artifact-id]")?.dataset.artifactId);
   });
-  $("#beastArtifactSelect")?.addEventListener("change", updateBeastArtifactControls);
-  $("#beastArtifactConfirm")?.addEventListener("click", confirmBeastArtifact);
   window.addEventListener("resize", syncHunterStagingScale);
   $("#artifactChoiceCard form")?.addEventListener("submit", (event) => { event.preventDefault(); confirmArtifactChoice(); });
   $("#artifactChoiceConfirmButton")?.addEventListener("click", confirmArtifactChoice);
   $("#artifactChoiceDeclineButton")?.addEventListener("click", declineArtifactChoice);
-  $("[data-close-artifact-choice]")?.addEventListener("click", cancelArtifactChoice);
-  $("#sPursuitPauseButton")?.addEventListener("click", () => toggleSPursuitPause());
+  $("#sPursuitSlowButton")?.addEventListener("click", toggleSPursuitSlow);
+  $("#sPursuitPauseButton")?.addEventListener("click", toggleSPursuitPause);
+  bindSPursuitCountdownMusic();
   $("#corpseRevealButton")?.addEventListener("click", revealCorpseHunters);
   $("#zubaCorrectButton")?.addEventListener("click", () => recordZubaAnswer(true));
   $("#zubaIncorrectButton")?.addEventListener("click", () => recordZubaAnswer(false));
@@ -10754,11 +12917,23 @@ function bindControls() {
   $("#clearLogButton").addEventListener("click", () => executeMapCommand("log clear", { echo: false }));
   $("#fitButton").addEventListener("click", () => executeMapCommand("view fit", { echo: false }));
   $("#constructionSelect").addEventListener("change", (event) => executeMapCommand(`map set ${event.target.value}`, { echo: false }));
-  $("#sideConstructionSelect")?.addEventListener("change", (event) => { state.sideConstructionIdByFloor[state.floor] = event.target.value; try { localStorage.setItem(SIDE_MEMORY_KEY, JSON.stringify(state.sideConstructionIdByFloor)); } catch {} setMapLayer("ember", { transition: false }); });
-  $("#treeholeConstructionSelect")?.addEventListener("change", (event) => { state.treeholeConstructionIdByFloor[state.floor] = event.target.value; try { localStorage.setItem(TREEHOLE_MEMORY_KEY, JSON.stringify(state.treeholeConstructionIdByFloor)); } catch {} treeholeRuntime(); state.treeholeVisible = true; setMapLayer("treehole"); });
-  $("#auxiliaryMapMode")?.addEventListener("change", (event) => setMapLayer(event.target.value));
-  document.querySelectorAll("[data-map-layer]").forEach((button) => {
-    button.addEventListener("click", () => setMapLayer(button.dataset.mapLayer));
+  $("#sideConstructionSelect")?.addEventListener("change", (event) => {
+    if (mapActionInProgress()) { populateConstructionPicker(); return; }
+    selectAuxiliaryConstruction("ember", event.target.value);
+    setMapLayer(state.activeMapLayer, { transition: false });
+  });
+  $("#emberAlignment").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-ember-alignment]");
+    if (!button || !state.sideVisible || state.activeMapLayer === "treehole" || mapActionInProgress()) return;
+    const sideMap = currentSideConstruction();
+    if (!sideMap?.nodes.length) return;
+    const runtime = sideRuntime(sideMap);
+    const offset = emberAlignmentOffset(sideMap, Number(button.dataset.emberAlignment));
+    if ((runtime.verticalOffset ?? 0) === offset) return;
+    runtime.verticalOffset = offset;
+    state.hoverPreviewCache = null;
+    clearHunterPreview();
+    drawMap();
   });
   $("#mapNodeLegendList").addEventListener("click", (event) => {
     const button = event.target.closest("[data-legend-node]");
@@ -10767,13 +12942,23 @@ function bindControls() {
     svg.querySelector(`[data-node="${id}"], [data-side-node="${id}"], [data-treehole-node="${id}"]`)?.focus();
   });
   $("#sideMapVisible")?.addEventListener("change", (event) => {
-    if (state.activeMapLayer === "treehole") { state.treeholeVisible = true; event.target.checked = true; return; }
+    if (mapActionInProgress()) { event.target.checked = state.sideVisible; return; }
+    if (!event.target.checked && state.activeMapLayer === "ember") {
+      event.target.checked = true;
+      setDebugStatus("玩家仍在余烬，请先点击主地图节点返回。");
+      return;
+    }
     state.sideVisible = event.target.checked;
-    if (!event.target.checked && state.activeMapLayer === "ember") setMapLayer("main", { transition: false });
-    else drawMap();
+    state.sideDisplayOverride = event.target.checked;
+    populateConstructionPicker();
+    drawMap();
   });
   bindAssetTools();
-  document.querySelectorAll(".floor-tab").forEach((tab) => tab.addEventListener("click", () => executeMapCommand(`floor ${ROMAN.indexOf(tab.dataset.floor) + 1}`, { echo: false })));
+  document.querySelectorAll(".floor-tab").forEach((tab) => tab.addEventListener("click", () => {
+    const floor = ROMAN.indexOf(tab.dataset.floor) + 1;
+    advanceThreeTwoFiveEasterEgg(floor);
+    executeMapCommand(`floor ${floor}`, { echo: false });
+  }));
   $("#randomMarkersButton").addEventListener("click", () => executeMapCommand("marker random", { echo: false }));
   $("#clearMarkersButton").addEventListener("click", () => executeMapCommand("marker clear all", { echo: false }));
   $("#twistModeButton").addEventListener("click", async () => {
@@ -10794,7 +12979,6 @@ function bindControls() {
       $("#hunterPickerDialog").close();
     }
   });
-  $("#hunterManualControlMenu")?.addEventListener("change", (event) => setHunterControlMode(event.target.checked ? "manual" : "auto"));
   $("#hunterHoverPathMenu")?.addEventListener("click", () => {
     executeMapCommand(`view hover-path ${state.showHoverHunterPath ? "off" : "on"}`, { echo: false });
     document.querySelectorAll(".app-menu[open]").forEach((menu) => { menu.open = false; });
@@ -10853,6 +13037,8 @@ function bindControls() {
     if (state.areaSelectMode) $("#mapOptionsDialog").close();
   });
   $("#clearAreaButton")?.addEventListener("click", () => executeMapCommand("area clear", { echo: false }));
+  bindPreparationPlayerDrag();
+  bindManualActorDrag();
   svg.addEventListener("pointerdown", (event) => {
     const token = event.target.closest?.('[data-hunter-unit][data-prep-hunter="true"]');
     if (!token || event.button !== 0 || state.hunterPreparationDragUnitId || !canStageHunterPieces()) return;
@@ -10893,7 +13079,7 @@ function bindControls() {
     event.preventDefault();
     event.stopPropagation();
     if (pointerInRect(event, $("#mapLeftRail").getBoundingClientRect()) && returnHunterToStagingTray(unitId)) return;
-    const insideMap = pointerInRect(event, svg.getBoundingClientRect());
+    const insideMap = pointerInRect(event, mapViewport.getBoundingClientRect());
     if (insideMap && state.activeHunterId === "s" && placeFreeHunterAtPoint(finalPoint)) return;
     const nodeId = insideMap ? nearestMapNodeAtPoint(finalPoint) : null;
     if (!nodeId || !placeHunterAtNode(nodeId, { keepPreparation: true, unitId })) drawMap();
@@ -10907,15 +13093,33 @@ function bindControls() {
   svg.addEventListener("pointercancel", cancelPreparationDrag);
   svg.addEventListener("lostpointercapture", cancelPreparationDrag);
   svg.addEventListener("click", (event) => {
-    if (event.target.closest?.('[data-actor-context="player"]')) {
-      executeMapCommand("operator interact", { echo: false });
+    if (state.counterPlacement) {
+      const occupiedNode = counterPlacementActorNode(event.target);
+      if (occupiedNode && counterPlacementClick(occupiedNode)) return;
+    }
+    if (event.target.closest?.("[data-player-skip]")) {
+      skipCurrentPlayerTurn();
       return;
+    }
+    if (event.target.closest?.('[data-actor-context="player"]')) {
+      if (canSkipPlayerTurn()) skipCurrentPlayerTurn();
+      else executeMapCommand("operator interact", { echo: false });
+      return;
+    }
+    const hunter = event.target.closest?.('[data-actor-context="hunter"]')?.closest("[data-hunter-unit]");
+    if (hunter && state.manualHunterTurn === "hunter" && (state.hunterControlMode === "manual" || mimicMovePending())) {
+      const unitId = hunter.dataset.hunterUnit;
+      const position = unitPosition(unitId);
+      if (position) {
+        moveHunterDirect(position, unitId, { consumeManualTurn: true });
+        return;
+      }
     }
     if (state.hunterPreparation && state.activeHunterId === "s" && state.preparationSelectedUnitId) { placeFreeHunterAtPoint(mapPointFromPointer(event)); return; }
     const pawn = event.target.closest?.("[data-a4-pawn-node]");
     if (pawn && svg.contains(pawn)) {
       event.preventDefault();
-      if (pawn.dataset.a4PawnLayer === "ember") moveSidePlayer(pawn.dataset.a4PawnNode);
+      if (pawn.dataset.a4PawnLayer === "ember") movePlayer(pawn.dataset.a4PawnNode);
       else dispatchNodeInteraction(pawn.dataset.a4PawnNode);
       return;
     }
@@ -10926,6 +13130,18 @@ function bindControls() {
   svg.addEventListener("keydown", (event) => {
     const actor = event.target.closest?.("[data-actor-context]");
     const contextKey = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
+    if (actor && state.counterPlacement && ["Enter", " "].includes(event.key)) {
+      const occupiedNode = counterPlacementActorNode(actor);
+      if (occupiedNode && counterPlacementClick(occupiedNode)) {
+        event.preventDefault();
+        return;
+      }
+    }
+    if (actor?.dataset.actorContext === "player" && event.key === "Enter" && canSkipPlayerTurn()) {
+      event.preventDefault();
+      skipCurrentPlayerTurn();
+      return;
+    }
     if (actor && (contextKey || (!actor.closest("[data-a4-pawn-node]") && ["Enter", " "].includes(event.key)))) {
       event.preventDefault();
       openActorContextMenu(contextMenuAnchor(actor), actor.dataset.actorContext, actor.closest("[data-hunter-unit]")?.dataset.hunterUnit);
@@ -10934,7 +13150,7 @@ function bindControls() {
     const pawn = event.target.closest?.("[data-a4-pawn-node]");
     if (pawn && svg.contains(pawn) && ["Enter", " "].includes(event.key)) {
       event.preventDefault();
-      if (pawn.dataset.a4PawnLayer === "ember") moveSidePlayer(pawn.dataset.a4PawnNode);
+      if (pawn.dataset.a4PawnLayer === "ember") movePlayer(pawn.dataset.a4PawnNode);
       else dispatchNodeInteraction(pawn.dataset.a4PawnNode);
       return;
     }
@@ -11047,15 +13263,6 @@ function bindControls() {
   $("#exportRecognitionDiagnosticsButton")?.addEventListener("click", exportRecognitionDiagnostics);
   $("#mapFullscreenButton")?.addEventListener("click", () => executeMapCommand("fullscreen", { echo: false }));
   $("#applyRecognitionButton").addEventListener("click", () => executeMapCommand("recognition apply", { echo: false }));
-  const picker = $("#playerArtifactPicker");
-  picker.innerHTML = MOVEMENT_ARTIFACTS.map((item) => `<button type="button" data-player-artifact="${item.id}" aria-label="${escapeHtml(item.name)}" aria-pressed="false"><img src="${escapeHtml(artifactIconUrl(item.id))}" alt=""><span aria-hidden="true"></span></button>`).join("");
-  picker.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-player-artifact]");
-    if (!button || button.matches(":disabled") || playerKingdomMovement().artifactsBlocked) return;
-    const itemId = button.dataset.playerArtifact;
-    state.playerItemUse = state.playerItemUse === itemId ? null : itemId;
-    drawMap();
-  });
   $("#recognitionCropMode").addEventListener("change", changeCropMode); $("#manualCropButton").addEventListener("click", beginManualCrop); $("#recognitionCanvas").addEventListener("pointerdown", handleCropPointerDown); $("#recognitionCanvas").addEventListener("pointermove", handleCropPointerMove); $("#recognitionCanvas").addEventListener("pointerup", handleCropPointerUp);
 }
 
@@ -11065,20 +13272,17 @@ function bindAssetTools() {
   const classificationPreview = $("#assetBatchClassification");
   let selectedFiles = [];
   const desktop = window.LCBDesktop;
+  const collection = $("#assetProcessCollection");
   const input = document.createElement("input"); input.type = "file"; input.multiple = true; input.accept = ".webm,.png,.webp,.jpg,.jpeg";
   const renderBatchClassification = () => {
     if (!classificationPreview) return;
     if (!selectedFiles.length) { classificationPreview.textContent = "等待选择动画文件。"; return; }
-    const groups = new Map();
-    for (const file of selectedFiles) {
-      const name = typeof file === "string" ? file.split(/[\\/]/).pop() : file.name;
-      const match = String(name || "").match(/^(.+?)[-_](skill(?:[-_]\d+)?(?:[-_](?:begin|loop|end))?|default|idle|move|attack|die|interact|relax|sit|sleep|special|revive|take_?off|takeoff|land|start|begin|loop|end)(?:[-_]x\d+)?\.webm$/i);
-      if (!match) { const key = "无法识别"; groups.set(key, [...(groups.get(key) || []), name]); continue; }
-      const identity = match[1].replace(/[-_]+/g, "-"); const split = identity.indexOf("-");
-      const label = split > 0 ? `${identity.slice(0, split)} · ${identity.slice(split + 1)}` : `${identity} · 默认`;
-      groups.set(label, [...(groups.get(label) || []), match[2].replace(/[-_]+/g, "-").toLowerCase()]);
-    }
-    classificationPreview.innerHTML = [...groups].map(([label, actions]) => `<div><strong>${escapeOptionText(label)}</strong> · ${actions.length} 个动画：${actions.map(escapeOptionText).join("、")}</div>`).join("");
+    if (mode.value !== "import") { classificationPreview.textContent = "将生成描边文件。"; return; }
+    const { planned, rejected } = planAnimationImports(selectedFiles, name => collection.value === "hunters"
+      ? { id: "hunter", ...animationImportName(name) }
+      : classifyOperatorAnimation(name, state.assets));
+    const lines = planned.map(({ characterName, skinName, key }) => [characterName, skinName, key].filter(Boolean).join(" · "));
+    classificationPreview.innerHTML = [...lines, ...rejected].map(label => `<div>${escapeOptionText(label)}</div>`).join("");
   };
   input.addEventListener("change", () => { selectedFiles = [...input.files]; filesLabel.textContent = selectedFiles.length ? `已选择 ${selectedFiles.length} 个文件` : "尚未选择文件"; renderBatchClassification(); });
   $("#importOperatorAssetsButton")?.addEventListener("click", () => {
@@ -11087,11 +13291,11 @@ function bindAssetTools() {
     const collection = $("#assetProcessCollection"); if (collection) collection.value = "operators";
     $("#assetToolsDialog")?.showModal();
   });
-  const collection = $("#assetProcessCollection");
   const manualIdentity = $("#assetManualIdentityFields");
   const updateAssetModeUi = () => {
     if (directory) directory.hidden = mode?.value !== "outline" || !desktop?.chooseAssetDirectory;
     if (manualIdentity) manualIdentity.hidden = collection?.value !== "hunters";
+    renderBatchClassification();
   };
   mode?.addEventListener("change", updateAssetModeUi);
   collection?.addEventListener("change", updateAssetModeUi);
@@ -11115,13 +13319,11 @@ function bindAssetTools() {
     const button = $("#processAssetButton"); button.disabled = true; status.textContent = "正在逐帧处理，请稍候…";
     try {
       if (!desktop?.processAssets) {
-        const webmFiles = selectedFiles.filter((file) => /\.webm$/i.test(String(file.name || "")));
-        if (mode?.value === "import" && webmFiles.length !== selectedFiles.length) throw Error("角色动画导入需要 WebM 文件。");
-        if (mode?.value === "import" && webmFiles.length) {
+        if (mode?.value === "import") {
           if (collection?.value !== "operators") throw new Error("网页端批量动画导入当前只支持角色素材。");
-          const importedIds = await importBrowserOperatorAnimations(webmFiles, Number($("#assetProcessRadius")?.value) || 10, status);
+          const { ids: importedIds, count, rejected } = await importBrowserOperatorAnimations(selectedFiles, Number($("#assetProcessRadius")?.value) || 10, status);
           populateOperatorPicker(); if (importedIds.length === 1) setOperatorType(importedIds[0]); drawMap();
-          status.textContent = `网页端导入完成：${webmFiles.length} 段动画，已保存到本机浏览器。`;
+          status.textContent = `网页端已保存 ${count} 段动画。${rejected.join("；")}`;
           selectedFiles = []; filesLabel.textContent = "已完成导入"; renderBatchClassification(); return;
         }
         const nonImages = selectedFiles.filter((file) => !String(file.name).match(/\.(png|webp|jpe?g)$/i));
@@ -11134,6 +13336,7 @@ function bindAssetTools() {
         const request = { files, mode: mode?.value, collection: $("#assetProcessCollection")?.value, assetId: $("#assetProcessId")?.value, displayName: $("#assetProcessDisplayName")?.value, characterName: $("#assetProcessCharacter")?.value, skinName: $("#assetProcessSkin")?.value, slot: $("#assetProcessSlot")?.value, radius: $("#assetProcessRadius")?.value, outputDirectory: directory?.dataset.path };
         const result = await desktop.processAssets(request);
         status.textContent = result.manifestUpdated ? `批量导入完成：新增 ${result.added ?? result.outputs.length} 个，替换 ${result.replaced ?? 0} 个，归入 ${result.importedIds?.length ?? 1} 个角色皮肤。` : `已生成 ${result.outputs.length} 个描边文件。`;
+        if (result.rejected?.length) status.textContent += result.rejected.join("；");
           if (result.manifestUpdated) {
           const response = await fetch(ASSET_MANIFEST_URL, { cache: "no-store" });
               if (response.ok) {
@@ -11160,44 +13363,23 @@ async function outlineRasterFile(file, radius) {
   const blob = canvas.convertToBlob ? await canvas.convertToBlob({ type: "image/png" }) : await new Promise((resolveBlob) => canvas.toBlob(resolveBlob, "image/png"));
   const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${file.name.replace(/\.[^.]+$/, "")}_outlined_stable.png`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function browserOperatorClassification(file, manifest = state.assets) {
-  const name = String(file?.name || "").replace(/\.[^.]+$/, "");
-  const actionMatch = name.match(/(?:^|[-_])(skill(?:[-_]\d+)?(?:[-_](?:begin|loop|end))?|default|idle|move|attack|die|interact|relax|sit|sleep|special|revive|take_?off|takeoff|land|start|begin|loop|end)(?:[-_]x\d+)?$/i);
-  if (!actionMatch) throw new Error(`无法从文件名识别动画动作：${file.name}`);
-  const prefix = name.slice(0, actionMatch.index).replace(/[-_]+$/, "");
-  const split = prefix.indexOf("-");
-  const characterName = split > 0 ? prefix.slice(0, split) : prefix;
-  const skinName = split > 0 ? prefix.slice(split + 1).replace(/[-_]+/g, "-") : "默认";
-  const animation = actionMatch[1].replace(/[-_]+/g, "_").toLowerCase();
-  const normalized = (value) => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-  const identity = `${characterName}-${skinName}`;
-  const existing = Object.entries(manifest.operators || {}).find(([id, definition]) => {
-    const display = String(definition.displayName || id); const pieces = display.split(" · ");
-    const currentCharacter = definition.characterName || pieces[0]; const currentSkin = definition.skinName || pieces.slice(1).join(" · ") || "默认";
-    return [id, display, `${currentCharacter}-${currentSkin}`, `${currentCharacter}${currentSkin}`].some((alias) => normalized(alias) === normalized(identity) || normalized(alias) === normalized(prefix));
-  });
-  const id = existing?.[0] || `${characterName}_${skinName}`.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^[_-]+|[_-]+$/g, "").slice(0, 64);
-  if (!id || [id, animation].some(key => Object.hasOwn(Object.prototype, key))) throw Error("角色或动作名称无效。");
-  const definition = existing?.[1];
-  const display = String(definition?.displayName || "").split(" · ");
-  return { id, characterName: definition?.characterName || display[0] || characterName, skinName: definition?.skinName || display.slice(1).join(" · ") || skinName, animation, key: `${id}:${animation}` };
-}
 async function importBrowserOperatorAnimations(files, radius, status) {
-  const records = []; const grouped = new Map();
-  const classifications = files.map(file => browserOperatorClassification(file, state.assets));
-  if (new Set(classifications.map(item => item.key)).size !== files.length) throw Error("所选文件包含重复的角色、皮肤和动作。");
-  for (let index = 0; index < files.length; index += 1) {
-    const file = files[index]; const classification = classifications[index]; status.textContent = `正在处理 ${index + 1}/${files.length}：${file.name}`;
-    const blob = await encodeOutlinedWebm(file, radius, (progress) => { status.textContent = `正在处理 ${index + 1}/${files.length}：${file.name} · ${Math.round(progress * 100)}%`; });
-    records.push({ ...classification, operatorId: classification.id, blob, mime: blob.type, importedAt: Date.now() }); grouped.set(classification.id, classification);
+  const { planned, rejected } = planAnimationImports(files, name => classifyOperatorAnimation(name, state.assets));
+  if (!planned.length) throw new Error(rejected.join("；"));
+  const records = [];
+  for (const [index, { source, id, key, characterName, skinName }] of planned.entries()) {
+    const message = `正在处理 ${index + 1}/${planned.length}：${source.name}`;
+    status.textContent = message;
+    const blob = await encodeOutlinedWebm(source, radius, progress => { status.textContent = `${message} · ${Math.round(progress * 100)}%`; });
+    records.push({ key: `${id}:${key}`, operatorId: id, characterName, skinName, animation: key, blob });
   }
   await saveOperatorAnimations(records);
   for (const record of records) registerStoredOperatorAnimation(record);
-  return [...grouped.keys()];
+  return { ids: [...new Set(records.map(record => record.operatorId))], count: records.length, rejected };
 }
 async function boot() {
   try {
-    const [response, assetResponse, specialResponse, gachaResponse, hunterRatesResponse, transitionTipsResponse, sideResponse, treeholeResponse, hunterCopyResponse] = await Promise.all([fetch(CONFIG_URL, { cache: "no-store" }), fetch(ASSET_MANIFEST_URL, { cache: "no-store" }), fetch(SPECIAL_MAPS_URL, { cache: "no-store" }), fetch("config/gacha.json", { cache: "no-store" }), fetch("config/hunter-rates.json", { cache: "no-store" }).catch(() => null), fetch("config/floor-transition-tips.json", { cache: "no-store" }).catch(() => null), fetch(SIDE_CONSTRUCTIONS_URL, { cache: "no-store" }).catch(() => null), fetch(TREEHOLE_CONSTRUCTIONS_URL, { cache: "no-store" }).catch(() => null), fetch(HUNTER_CONFIG_URL, { cache: "no-store" }).catch(() => null)]);
+    const [response, assetResponse, specialResponse, gachaResponse, hunterRatesResponse, transitionTipsResponse, sideResponse, hunterCopyResponse] = await Promise.all([fetch(CONFIG_URL, { cache: "no-store" }), fetch(ASSET_MANIFEST_URL, { cache: "no-store" }), fetch(SPECIAL_MAPS_URL, { cache: "no-store" }), fetch("config/gacha.json", { cache: "no-store" }), fetch("config/hunter-rates.json", { cache: "no-store" }).catch(() => null), fetch("config/floor-transition-tips.json", { cache: "no-store" }).catch(() => null), fetch(SIDE_CONSTRUCTIONS_URL, { cache: "no-store" }).catch(() => null), fetch(HUNTER_CONFIG_URL, { cache: "no-store" }).catch(() => null)]);
     if (!response.ok) throw new Error(`配置加载失败 (${response.status})`);
     if (transitionTipsResponse?.ok) {
       try { floorTransitionTips = normalizeFloorTransitionTips(await transitionTipsResponse.json()); }
@@ -11205,7 +13387,6 @@ async function boot() {
     }
     state.catalog = await response.json();
     state.sideCatalog = sideResponse?.ok ? normalizeSideCatalog(await sideResponse.json()) : null;
-    state.treeholeCatalog = treeholeResponse?.ok ? normalizeTreeholeCatalog(await treeholeResponse.json()) : null;
     state.commandDefaults = new Map(allMapConstructions().map((item) => [item.id, structuredClone(item)]));
     state.specialMaps = specialResponse.ok ? await specialResponse.json() : null; state.assets = assetResponse.ok ? await assetResponse.json() : { basePath: "assets" }; state.gacha.config = gachaResponse.ok ? await gachaResponse.json() : null; state.hunterRates = hunterRatesResponse?.ok ? await hunterRatesResponse.json() : null; state.hunterCopy = hunterCopyResponse?.ok ? await hunterCopyResponse.json() : null; await restoreStoredOperatorAssets(); window.LCB_ASSET_MANIFEST = state.assets;
     loadDefaultOperator();
@@ -11231,8 +13412,8 @@ async function boot() {
     try { state.recognition.artifactMatcher = await createArtifactMatcher({ basePath: state.assets.basePath || "assets" }); }
     catch (artifactError) { console.warn("加工品模板未加载", artifactError); }
     shortcutCommand = await bindShortcuts();
-    bindCommandConsole(); bindControls(); updateMapFullscreenButton(); updateRecognitionDebugUi(); await refreshCvRuntimeStatus(); setRecognitionMode("manual"); selectConstruction(state.constructionId, false); addLog(`会话开始，${state.catalog.constructions.length} 个固定构造已载入`, "good"); drawMap(); ensureAnimatedActors();
-    const showOnFirstVisit = bindOnboarding({
+    bindCommandConsole(); bindControls(); updateMapFullscreenButton(); updateRecognitionDebugUi(); await refreshCvRuntimeStatus(); setRecognitionMode("manual");
+    showOnFirstVisit = bindOnboarding({
       guide: $("#helpDialog"),
       read: () => ({
         floor: state.floor,
@@ -11257,7 +13438,7 @@ async function boot() {
         if (!entry) return null;
         const { layer, map } = entry;
         const selector = layer === "main" ? "data-node" : layer === "ember" ? "data-side-node" : "data-treehole-node";
-        if (action === "move" && (layer !== "main" || !counterPlayerCanAct() || counterPlayerStunned())) return null;
+        if (action === "move" && (layer !== "main" || !canTakePlayerAction())) return null;
         const player = pursuitPlayer();
         const occupied = new Set([player, ...counterTargets(entry).map((unit) => unit.position)]);
         if (action === "mine") {
@@ -11268,12 +13449,21 @@ async function boot() {
           ? available.find(({ type }) => type === "empty") || available.find(({ type }) => type !== "shop")
           : action === "mine" ? available[0] : available.find((candidate) => !["treehole", "portal", "door", "final"].includes(candidate.type)
             && playerPath(player, candidate.id, map, true).length === 2
-            && !routeEntersFloorLock([candidate.id], map) && !c2TrailBlockers([player, candidate.id]).length);
+            && !enteredSeal([candidate.id, twistedDestination(candidate.id)], map));
         return node ? svg.querySelector(`[${selector}="${CSS.escape(node.id)}"] .node-hit`) : null;
       },
     });
-    window.setTimeout(showOnFirstVisit, 250);
-    if (new URLSearchParams(location.search).get("preview") === "freeze") await executeMapCommand("freeze preview", { echo: false });
+    $("#saveMenu").addEventListener("cancel", (event) => event.preventDefault());
+    $("#returnToSaveMenu").addEventListener("click", returnToSaveMenu);
+    if (new URLSearchParams(location.search).get("preview") === "freeze") {
+      setGameMode(DEFAULT_GAME_MODE);
+      selectConstruction(state.constructionId, false);
+      await executeMapCommand("freeze preview", { echo: false });
+    } else {
+      migrateLegacySave();
+      renderSaveMenu();
+      $("#saveMenu").showModal();
+    }
   }
   catch (error) {
     const alert = $("#appLoadError");
@@ -11283,10 +13473,14 @@ async function boot() {
 }
 window.addEventListener("pageshow", event => {
   if (!event.persisted) return;
-  stopMapSpriteFrames = watchSpriteVideos($("#mapStage"), syncCressonEyeFrame);
-  stopStagingSpriteFrames = watchSpriteVideos($("#hunterStagingTray"));
+  syncHunterMusic();
+  stopMapSpriteFrames = watchSpriteVideos($("#mapStage"), syncMapSpriteFrame);
+  stopStagingSpriteFrames = watchSpriteVideos($("#hunterStagingTray"), syncCressonEyeFrame);
 });
 window.addEventListener("pagehide", () => {
+  saveCurrentSession();
+  hunterMusic?.stop();
+  stopSPursuitCountdown();
   stopMapSpriteFrames();
   stopStagingSpriteFrames();
   for (const url of state.operatorLocalUrls.values()) URL.revokeObjectURL(url);
@@ -11301,6 +13495,10 @@ window.addEventListener("pagehide", () => {
   disposeAnimationResources({ removeVisible: true });
 });
 document.addEventListener("visibilitychange", resumeVisibleAnimations);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && activeSave) saveCurrentSession();
+  else resumeVisibleAnimations();
+});
 window.addEventListener("pageshow", resumeVisibleAnimations);
 window.addEventListener("focus", resumeVisibleAnimations);
 boot();

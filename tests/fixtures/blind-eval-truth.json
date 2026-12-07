@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "blind-eval-truth.v1",
+  "purpose": "Score-only manually verified UI fields. This file must never be passed to the recognizer.",
+  "cases": {
+    "2b_1": { "actionPoints": 6 },
+    "3j_8": { "actionPoints": 7 },
+    "3j_11": { "actionPoints": 4 },
+    "4a_9": { "actionPoints": 7 }
+  }
+}

@@ -1,8 +1,7 @@
 import { HunterBase } from "./HunterBase.mjs";
 
 // B-2 rolls a value from 0 through 4. The edge results are intentionally
-// uncommon, while 1 and 2 remain the most likely outcomes. Keeping this in
-// one helper lets the real turn and the hover preview use the same distribution.
+// uncommon, with the highest weight at 2.
 export const DICE_MOVE_WEIGHTS = Object.freeze([1, 3, 4, 3, 1]);
 const DICE_MOVE_WEIGHT_TOTAL = DICE_MOVE_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
 
@@ -24,7 +23,7 @@ export class DiceHunter extends HunterBase {
   get id() { return "dice"; }
   get code() { return "B-2"; }
   get name() { return "震风虫"; }
-  get description() { return "每回合沿路线随机移动0-4格"; }
+  get description() { return "玩家行动前随机掷出0–4格并显示在头顶，玩家行动后按该步数沿路线移动。"; }
   get color() { return "blue"; }
   rollMoveDistance(random = Math.random) { return rollDiceMoveDistance(random); }
   movesThisTurn(random = Math.random) { return this.rollMoveDistance(random); }

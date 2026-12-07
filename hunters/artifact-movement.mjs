@@ -1,4 +1,12 @@
 import { gridRangeNodes } from "./grid-ranges.mjs";
+import { NODE_RECOGNITION_CONFIG } from "../recognition/node-matcher.mjs";
+
+const nodeTypesByLabel = new Map(NODE_RECOGNITION_CONFIG.templates.flatMap(({ displayName, aliases, semanticType }) =>
+  [displayName, ...aliases].map((name) => [name, semanticType])));
+nodeTypesByLabel.set("林间空地", "empty").set("空节点", "empty");
+const nodeTypesByAsset = new Map(NODE_RECOGNITION_CONFIG.templates
+  .filter(({ assetKey }) => assetKey).map(({ assetKey, semanticType }) => [assetKey, semanticType]));
+const COMBAT_TYPES = new Set(["battle", "battle_normal", "battle_elite", "battle_boss", "dangerous_enemy", "unknown_fierce", "resident"]);
 
 export const MOVEMENT_ARTIFACTS = Object.freeze([
   { id: "m01", number: 1, name: "报废轮子", range: "axis-2", uses: 1, requiresActionPoints: true },
@@ -25,26 +33,36 @@ export function resolveMovementArtifact(value) {
   return MOVEMENT_ARTIFACTS.find((item) => item.id === input || normalize(item.name) === input) || null;
 }
 
-export function isCombatArtifactNode(node) {
-  return Boolean(node && (
-    ["battle", "battle_normal", "battle_elite", "battle_boss", "final", "dangerous_enemy"].includes(node.type)
-    || [2, 3].includes(Number(node.typeCode))
-  ));
+function artifactNodeType(node, convertedShops) {
+  if (convertedShops?.has(node.id)) return "shop";
+  if (node.fixedSemantic?.type) return node.fixedSemantic.type;
+  if (node.type === "final") return "final";
+  if (node.semanticType && !["unknown", "battle"].includes(node.semanticType)) return node.semanticType;
+  const type = node.semanticType || node.type;
+  if (Number(node.typeCode) === 3 && (!type || type === "battle" || type === "unknown")) return "battle_boss";
+  if (type && type !== "unknown") return type;
+  if (Number(node.typeCode) === 2) return "final";
+  if (/^battle(?:Mid)?Boss/.test(node.assetKey || "")) return "battle_boss";
+  return nodeTypesByLabel.get(node.displayName?.trim()) || nodeTypesByAsset.get(node.assetKey) || "unknown";
 }
 
-function isMerchantNode(node, memory = {}) {
-  return Boolean(node && (
-    ["shop", "secret_shop"].includes(node.type)
-    || /诡意行商|秘境行商|merchant|shop/i.test(String(node.displayName || ""))
-    || (memory.artifactShopNodeIds || []).includes(node.id)
-  ) && node.type !== "emergency_aid");
+function hasRoamingResident(node) {
+  return (node.nodeMarker?.markerId || node.markerId) === "rogue_6_bubble_01";
 }
 
-function isIncidentNode(node) {
-  return Boolean(node && (node.type === "event" || node.type === "incident" || node.displayName === "不期而遇"));
+export function isCombatArtifactNode(node, type = node && artifactNodeType(node)) {
+  return Boolean(node && (COMBAT_TYPES.has(type) || hasRoamingResident(node)));
 }
 
-export function artifactMoveCandidates({ nodes = [], position, artifact, memory = {} } = {}) {
+function smallCompassCandidates(eligible, typeOf) {
+  const occult = eligible.filter((node) => typeOf(node) === "unknown_occult");
+  if (occult.length) return occult;
+  const isClearing = (node) => typeOf(node) === "empty";
+  const nonCombat = eligible.filter((node) => !isClearing(node));
+  return nonCombat.length ? nonCombat : eligible.filter(isClearing);
+}
+
+export function artifactMoveCandidates({ nodes = [], position, artifact, memory = {}, excludedNodeIds = [] } = {}) {
   const current = nodes.find((node) => node.id === position);
   const definition = MOVEMENT_ARTIFACTS.find((item) => item.id === artifact);
   if (!current || !definition) return [];
@@ -52,6 +70,10 @@ export function artifactMoveCandidates({ nodes = [], position, artifact, memory 
   const dc = (node) => Math.abs(Number(node.column) - Number(current.column));
   const chebyshev = (node) => Math.max(dr(node), dc(node));
   const observed = (node) => node.observed !== false && node.isObserved !== false && node.visible !== false;
+  const shops = new Set(memory.artifactShopNodeIds || []);
+  const typeOf = (node) => artifactNodeType(node, shops);
+  const combat = (node) => isCombatArtifactNode(node, typeOf(node));
+  const nonCombat = (node) => typeOf(node) !== "unknown" && !combat(node);
   let candidates = nodes.filter((node) => node.id !== position && node.disabled !== true && node.blocked !== true);
   switch (definition.range) {
     case "axis-2":
@@ -66,23 +88,21 @@ export function artifactMoveCandidates({ nodes = [], position, artifact, memory 
       candidates = candidates.filter((node) => rangeIds.has(node.id));
       break;
     }
-    case "random-noncombat":
-    case "noncombat": candidates = candidates.filter((node) => !isCombatArtifactNode(node)); break;
-    case "merchant": candidates = candidates.filter((node) => isMerchantNode(node, memory) && observed(node)); break;
-    case "terminal": candidates = candidates.filter((node) => observed(node) && (
-      ["final", "exit_path"].includes(node.type)
-      || node.displayName === "险路小径"
-      || node.displayName === "险路恶敌"
-      || Number(node.typeCode) === 3
-    )); break;
+    case "random-noncombat": {
+      const excluded = new Set(excludedNodeIds);
+      return smallCompassCandidates(candidates.filter((node) => !excluded.has(node.id) && nonCombat(node)), typeOf);
+    }
+    case "noncombat": candidates = candidates.filter(nonCombat); break;
+    case "merchant": candidates = candidates.filter((node) => observed(node) && ["shop", "secret_shop"].includes(typeOf(node))); break;
+    case "terminal": candidates = candidates.filter((node) => observed(node) &&
+      ["final", "exit_path", "battle_boss", "dangerous_enemy"].includes(typeOf(node))); break;
     case "row-or-column": candidates = candidates.filter((node) => dr(node) === 0 || dc(node) === 0); break;
     case "nearby-12-combat": {
       const rangeIds = new Set(gridRangeNodes(nodes, position, 12, { includeCenter: false }).map((node) => node.id));
-      candidates = candidates.filter((node) => rangeIds.has(node.id) && isCombatArtifactNode(node)
-        && node.type !== "final" && node.displayName !== "险路尽头");
+      candidates = candidates.filter((node) => rangeIds.has(node.id) && combat(node));
       break;
     }
-    case "incident-to-merchant": candidates = candidates.filter(isIncidentNode); break;
+    case "incident-to-merchant": candidates = candidates.filter((node) => ["event", "incident"].includes(typeOf(node))); break;
     case "any": break;
     default: return [];
   }
@@ -91,7 +111,7 @@ export function artifactMoveCandidates({ nodes = [], position, artifact, memory 
 
 export function artifactMoveTarget(context, position, artifact, candidates, preference = "player") {
   if (!candidates.length) return null;
-  if (artifact === "m07" && preference !== "geometry") {
+  if (artifact === "m07") {
     const random = typeof context.random === "function" ? context.random : Math.random;
     return candidates[Math.min(candidates.length - 1, Math.max(0, Math.floor(random() * candidates.length)))];
   }
@@ -125,15 +145,16 @@ export function artifactMovePlan(context, position, artifact, {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   if (!byId.has(position)) return [];
   const memory = context.memory || {};
+  if (artifact === "m07") {
+    const candidates = artifactMoveCandidates({ nodes, position, artifact, memory, excludedNodeIds });
+    const target = artifactMoveTarget(context, position, artifact, candidates);
+    return target ? [target] : [];
+  }
   const excluded = new Set(excludedNodeIds);
   const candidatesByPosition = new Map();
   const candidatesAt = (from) => {
     if (candidatesByPosition.has(from)) return candidatesByPosition.get(from);
     let candidates = artifactMoveCandidates({ nodes, position: from, artifact, memory });
-    if (stolen && artifact === "m07") {
-      const player = byId.get(context.player);
-      candidates = player && player.id !== from ? [player] : [];
-    }
     if (stolen && artifact === "m16" && !candidates.length) {
       candidates = artifactMoveCandidates({ nodes, position: from, artifact: "m10", memory });
     }
@@ -141,10 +162,6 @@ export function artifactMovePlan(context, position, artifact, {
     candidatesByPosition.set(from, candidates);
     return candidates;
   };
-  if (artifact === "m07" && preference !== "geometry") {
-    const target = artifactMoveTarget(context, position, artifact, candidatesAt(position), preference);
-    return target ? [target] : [];
-  }
   const player = byId.get(context.player);
   const distance = preference === "geometry"
     ? (node) => player ? Math.hypot(node.row - player.row, node.column - player.column) : Number.MAX_SAFE_INTEGER

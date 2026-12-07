@@ -41,14 +41,14 @@ export function guardSpriteVideo(video, onPaint) {
   }
   if (!video.matches(selector)) return;
   const isOperator = video.classList.contains("operator-video");
-  const paintSize = isOperator ? 512 : 256;
+  const defaultPaintSize = isOperator ? 512 : 256;
   const surface = document.createElement("canvas");
   surface.className = "sprite-frame";
   surface.setAttribute("aria-hidden", "true");
-  surface.width = surface.height = paintSize;
+  surface.width = surface.height = defaultPaintSize;
   const output = surface.getContext("2d");
   const buffer = document.createElement("canvas");
-  buffer.width = buffer.height = paintSize;
+  buffer.width = buffer.height = defaultPaintSize;
   const staging = buffer.getContext("2d");
   const sample = document.createElement("canvas");
   sample.width = sample.height = sampleSize;
@@ -91,6 +91,11 @@ export function guardSpriteVideo(video, onPaint) {
       const source = video.currentSrc;
       if (!force && video.currentTime === lastTime && source === lastSource) return false;
       if (!boxWidth || !boxHeight) return false;
+      // The map magnifies this sprite after painting. Keep its decoded detail.
+      const paintSize = video.closest(".hunter-foreign-colossal")
+        ? Math.max(video.videoWidth, video.videoHeight)
+        : defaultPaintSize;
+      if (buffer.width !== paintSize) buffer.width = buffer.height = paintSize;
       const fit = Math.min(boxWidth / video.videoWidth, boxHeight / video.videoHeight);
       const width = video.videoWidth * fit / boxWidth * paintSize;
       const height = video.videoHeight * fit / boxHeight * paintSize;
@@ -103,7 +108,9 @@ export function guardSpriteVideo(video, onPaint) {
         analysis.drawImage(buffer, 0, 0, sampleSize, sampleSize);
         pixels = analysis.getImageData(0, 0, sampleSize, sampleSize).data;
         if (isWhiteFrame(pixels)) return false;
-        if (isOperator && !posted && !pixels.some((alpha, index) => index % 4 === 3 && alpha >= 112)) return false;
+        // A transparent decode can arrive mid-clip, including during a loop.
+        if (isOperator && !pixels.some((alpha, index) => index % 4 === 3 && alpha >= 112)) return false;
+        if (surface.width !== paintSize) surface.width = surface.height = paintSize;
         output.globalCompositeOperation = "copy";
         output.drawImage(buffer, 0, 0);
         lastTime = video.currentTime;

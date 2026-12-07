@@ -1,5 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
+function saveSlotRequest(operation, ...args) {
+  const result = ipcRenderer.sendSync("lcb:save-slot", operation, ...args);
+  if (!result.ok) throw new Error(result.message);
+  return result.value;
+}
+
 // Deliberately capture-only. The renderer receives image data and cannot issue input.
 contextBridge.exposeInMainWorld("LCBDesktop", Object.freeze({
   getShortcuts: () => ipcRenderer.invoke("lcb:get-shortcuts"),
@@ -7,6 +13,8 @@ contextBridge.exposeInMainWorld("LCBDesktop", Object.freeze({
   listWindows: () => ipcRenderer.invoke("lcb:windows"),
   getHunterRates: () => ipcRenderer.invoke("lcb:hunter-rates"),
   getHunterConfig: () => ipcRenderer.invoke("lcb:hunter-config"),
+  readSaveSlot: (edition, slot) => saveSlotRequest("read", edition, slot),
+  writeSaveSlot: (edition, slot, record, expectedRevision) => saveSlotRequest("write", edition, slot, record, expectedRevision),
   selectDisplaySource: (sourceId) => ipcRenderer.invoke("lcb:set-display-source", sourceId),
   setWindowMonitoring: (active) => ipcRenderer.invoke("lcb:set-window-monitoring", active),
   onWindowSyncShortcut: (callback) => {

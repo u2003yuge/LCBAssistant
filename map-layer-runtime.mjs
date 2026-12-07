@@ -130,9 +130,9 @@ export function facingTowardHorizontalTarget(originX, targetX, currentFacing = 1
   return Number(currentFacing) < 0 ? -1 : 1;
 }
 
-export function advanceLayerHunter(runtime, map) {
-  if (!runtime?.hunter || !runtime.player) return null;
-  const path = mapLayerPath(map, runtime.hunter, runtime.player);
+export function advanceLayerHunter(runtime, map, target = runtime?.player) {
+  if (!runtime?.hunter || !target) return null;
+  const path = mapLayerPath(map, runtime.hunter, target);
   if (path.length < 2) return null;
   runtime.hunter = path[1];
   runtime.steps = (Number(runtime.steps) || 0) + 1;
@@ -146,35 +146,31 @@ export function centerLayerNode(map) {
   return map.nodes.reduce((best, node) => distance(node) < distance(best) ? node : best).id;
 }
 
-export function joinPursuitMaps(main, side, bridge = null, sideLayer = "ember") {
+export function joinPursuitMaps(main, side, { sideVerticalOffset = 0 } = {}) {
   const rows = Math.max(main.rows, side.rows);
-  const place = (map, layer, offset) => map.nodes.map((node) => ({
+  const place = (map, layer, columnOffset, rowOffset = 0) => map.nodes.map((node) => ({
     ...node,
     mapLayer: layer,
     localRow: node.row,
     localColumn: node.column,
-    row: node.row + (rows - map.rows) / 2,
-    column: node.column + offset,
+    row: node.row + (rows - map.rows) / 2 + rowOffset,
+    column: node.column + columnOffset,
   }));
   return {
     ...main,
     rows,
     columns: main.columns + 1 + side.columns,
-    nodes: [...place(main, "main", 0), ...place(side, sideLayer, main.columns + 1)],
-    edges: [
-      ...main.edges,
-      ...side.edges,
-      ...(bridge?.mainNodeId && bridge?.sideNodeId ? [[bridge.mainNodeId, bridge.sideNodeId]] : []),
-    ],
+    nodes: [...place(main, "main", 0), ...place(side, "ember", main.columns + 1, Number(sideVerticalOffset) || 0)],
+    edges: [...main.edges, ...side.edges],
     mainMap: main,
   };
 }
 
-export function closestReachableNode(nodes, target, distances, layer) {
+export function closestReachableNode(nodes, target, distances) {
   let best = null;
   let bestDistance = Infinity;
   for (const node of nodes) {
-    if (node.mapLayer !== layer || !distances.has(node.id) || node.disabled || node.blocked) continue;
+    if (!distances.has(node.id) || node.disabled || node.blocked) continue;
     const distance = Math.hypot(node.row - target.row, node.column - target.column);
     if (distance < bestDistance || (distance === bestDistance && distances.get(node.id) < distances.get(best.id))) {
       best = node;

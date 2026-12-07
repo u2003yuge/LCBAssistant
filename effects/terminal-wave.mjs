@@ -7,7 +7,13 @@ const TAIL_SCALE = 1.4;
 const VIEW_TOP = FRONT_Y - TAIL_LENGTH * TAIL_SCALE;
 const WAKE_HEIGHT = TILE - TAIL_TOP;
 const WAKE_FRAMES = 48; // Unity export, 30 fps over 1.6 seconds.
+const DIAMOND_CENTER = TILE / 2 - 5;
+const DIAMOND_BOTTOM = DIAMOND_CENTER + 24;
 export const TERMINAL_WAVE_MOVE_MS = 180;
+export function terminalWaveRow(row) {
+  // A wave covers one row of the main grid, including offset Ember cells.
+  return Math.round(row + 1e-9);
+}
 const escapeAttribute = (value) => String(value).replace(/[&"<]/g, (char) =>
   ({ "&": "&amp;", '"': "&quot;", "<": "&lt;" })[char]);
 
@@ -64,16 +70,17 @@ function tileTailMarkup(cell, index, wakeUrl) {
   </svg>`;
 }
 
-function diamondMarkup(cell, index) {
+function diamondMarkup(cell, index, rowSize) {
   const phase = (cell.column * 7 + cell.row * 3) % WAKE_FRAMES;
-  return `<g transform="translate(${index * TILE + TILE / 2} ${TILE / 2 - 5})" style="--wave-phase:${-phase / 30}s">
+  const y = DIAMOND_CENTER + (cell.nodeOffsetY || 0) * TILE / rowSize;
+  return `<g transform="translate(${index * TILE + TILE / 2} ${y})" style="--wave-phase:${-phase / 30}s">
     <path class="terminal-wave-diamond" d="M0 -21 14 0 0 21 -14 0Z"
       fill="none" stroke="#edf6d1" stroke-width="5" stroke-linejoin="miter"/>
   </g>`;
 }
 
-export function terminalWaveMarkup(cells, cellSize, wakeUrl, elapsed = TERMINAL_WAVE_MOVE_MS) {
-  if (!cells.length || !(cellSize > 0)) return "";
+export function terminalWaveMarkup(cells, cellSize, wakeUrl, elapsed = TERMINAL_WAVE_MOVE_MS, rowSize = cellSize) {
+  if (!cells.length || !(cellSize > 0) || !(rowSize > 0)) return "";
   const ordered = [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
   const runs = [];
   for (const cell of ordered) {
@@ -90,14 +97,15 @@ export function terminalWaveMarkup(cells, cellSize, wakeUrl, elapsed = TERMINAL_
     const crest = `M0 ${FRONT_Y}H${width}`;
     const maskId = `terminal-wave-wake-${index}`;
     const tailMaskId = `terminal-wave-tail-${index}`;
-    const top = y + cellSize * (VIEW_TOP / TILE - .5);
-    const viewHeight = TILE - VIEW_TOP;
+    const top = y + rowSize * (VIEW_TOP / TILE - .5);
+    const viewBottom = Math.max(TILE, ...run.map(({ nodeOffsetY = 0 }) => DIAMOND_BOTTOM + nodeOffsetY * TILE / rowSize));
+    const viewHeight = viewBottom - VIEW_TOP;
     const moving = offsetY !== 0 && elapsed < TERMINAL_WAVE_MOVE_MS;
     const motion = moving
       ? `class="terminal-wave-glide" style="--wave-shift-y:${offsetY}px;--wave-move-time:${TERMINAL_WAVE_MOVE_MS}ms;--wave-move-delay:${-elapsed}ms"`
       : "";
     return `<g ${motion}><svg class="terminal-wave-run" x="${x - cellSize / 2}" y="${top}"
-      width="${run.length * cellSize}" height="${cellSize * viewHeight / TILE}" viewBox="0 ${VIEW_TOP} ${width} ${viewHeight}" overflow="hidden">
+      width="${run.length * cellSize}" height="${rowSize * viewHeight / TILE}" viewBox="0 ${VIEW_TOP} ${width} ${viewHeight}" preserveAspectRatio="none" overflow="hidden">
       <defs>
         <mask id="${tailMaskId}" maskUnits="userSpaceOnUse" x="0" y="${TAIL_TOP}" width="${width}" height="${TAIL_LENGTH}">
           <rect y="${TAIL_TOP}" width="${width}" height="${TAIL_LENGTH}" fill="url(#terminal-wave-tail-fade)"/>
@@ -123,7 +131,7 @@ export function terminalWaveMarkup(cells, cellSize, wakeUrl, elapsed = TERMINAL_
         <path d="${crest}" fill="none" stroke="#fff" stroke-width="1.65"/>
       </g>
       <g class="terminal-wave-centers" aria-hidden="true">
-        ${run.map(diamondMarkup).join("")}
+        ${run.map((cell, index) => diamondMarkup(cell, index, rowSize)).join("")}
       </g>
     </svg></g>`;
   }).join("");

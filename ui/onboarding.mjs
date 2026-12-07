@@ -14,6 +14,8 @@ function guideSteps({ read, mapNode }) {
   };
   const hasSelectedItem = (id) => () => read().selectedItem === id;
   const prep = () => read().preparing && read().main;
+  const deploymentTarget = () => find("#autoDistributeHunter:not([hidden], :disabled)")
+    || find("#hunterStagingTray:not([hidden], :empty)");
   const firstCounterSlot = () => find('#counterSlots button:not(:disabled)[aria-pressed="false"]') || find('#counterSlots button:not(:disabled)');
   return [
     {
@@ -46,11 +48,12 @@ function guideSteps({ read, mapNode }) {
       available: () => prep() && read().revealed,
     },
     {
-      title: "部署追猎者", target: "#autoDistributeHunter",
-      text: "点击「自动分布」，把追猎者放到规则指定的位置。也可以直接把左侧棋子拖到节点。",
-      available: () => prep() && ready("#autoDistributeHunter")(),
+      title: "部署追猎者", target: deploymentTarget,
+      text: () => deploymentTarget()?.id === "autoDistributeHunter"
+        ? "点击「自动分布」，把追猎者放到规则指定的位置。也可以直接把左侧棋子拖到节点。"
+        : "把左侧棋子拖到地图上。也可以先点击棋子，再点击要放置的位置。",
+      available: () => prep() && !ready("#startHunterSession")() && Boolean(deploymentTarget()),
       done: ready("#startHunterSession"),
-      action: "#autoDistributeHunter",
     },
     {
       title: "正式开始", target: "#startHunterSession",
@@ -87,7 +90,7 @@ function guideSteps({ read, mapNode }) {
     },
     {
       title: "部署地雷", target: useItem,
-      text: "点击「部署地雷」进入选点。追猎者经过地雷会眩晕两个回合。",
+      text: "点击「部署地雷」进入选点。追猎者经过地雷时会停下并眩晕两回合。玩家落在地雷上会拆除它。",
       available: () => hasSelectedItem("mine")() && ready(useItem)(),
       done: () => read().placingMine,
     },
@@ -261,7 +264,7 @@ export function bindOnboarding({ guide, read, mapNode }) {
     overlay.showPopover();
   }
 
-  function place(target) {
+  function place(target, needsAction) {
     const modal = [...document.querySelectorAll("dialog:modal")].at(-1);
     moveOverlay(modal || document.fullscreenElement || document.body);
     if (modal && !modal.contains(target)) target = null;
@@ -279,6 +282,8 @@ export function bindOnboarding({ guide, read, mapNode }) {
     const visible = box && box.right > box.left && box.bottom > box.top;
     frame.hidden = !visible;
     arrow.hidden = !visible;
+    frame.toggleAttribute("data-onboarding-action", Boolean(visible && needsAction
+      && !target.matches("#gachaStage, [data-hunter-input]")));
     if (visible) {
       frame.style.cssText = 'left:' + box.left + 'px;top:' + box.top + 'px;width:' + (box.right - box.left) + 'px;height:' + (box.bottom - box.top) + 'px';
     }
@@ -295,7 +300,7 @@ export function bindOnboarding({ guide, read, mapNode }) {
     const text = typeof step.text === "function" ? step.text() : step.text;
     if (status.textContent !== text) status.textContent = text;
     const target = typeof step.target === "function" ? step.target() : find(step.target);
-    place(target);
+    place(target, Boolean(step.done || step.action));
     if ((step.done || step.action) && (!step.action || acted) && (!step.done || step.done(before))) {
       advance();
     }

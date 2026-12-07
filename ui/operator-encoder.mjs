@@ -1,4 +1,5 @@
 import { applySpriteOutline } from "../tools/outline-distance.mjs";
+import { removeFlatSpriteBackground } from "./sprite-background.mjs";
 
 let writerPromise;
 function webmWriter() {
@@ -93,6 +94,7 @@ export async function encodeOutlinedWebm(file, radius, onProgress) {
       original.clearRect(0,0,width,height);
       original.drawImage(video,0,0);
       const pixels = original.getImageData(0,0,width,height);
+      removeFlatSpriteBackground(pixels.data, width, height);
       applySpriteOutline(pixels.data,width,height,radius);
       for (let j=0; j<pixels.data.length; j+=4) {
         const opacity=pixels.data[j+3];

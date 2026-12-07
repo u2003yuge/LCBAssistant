@@ -32,10 +32,11 @@ function fittedTopology(construction, candidate, region) {
   const samples = (candidate?.mapping || []).map((item) => {
     const node = nodesById.get(item.nodeId);
     if (!node || !item.observed) return null;
-    const point = item.coordinateSpace === "normalized"
-      || (item.observed.x >= -0.02 && item.observed.x <= 1.02 && item.observed.y >= -0.02 && item.observed.y <= 1.02)
+    const observed = item.observedNode || item.observed;
+    const point = !item.observedNode && (item.coordinateSpace === "normalized"
+      || (observed.x >= -0.02 && observed.x <= 1.02 && observed.y >= -0.02 && observed.y <= 1.02))
       ? item.observed
-      : { x: (item.observed.x - region.x) / region.width, y: (item.observed.y - region.y) / region.height };
+      : { x: (observed.x - region.x) / region.width, y: (observed.y - region.y) / region.height };
     return { node, point };
   }).filter(Boolean);
   const x = fitAxis(samples.map(({ node, point }) => ({ axis: node.column - 1, value: point.x })), 1 / Math.max(1, construction.columns - 1));
@@ -67,6 +68,23 @@ export function nearestTreeholeNode(construction, candidate, region, point, maxS
   })).sort((first, second) => first.distance - second.distance)[0];
   const maxDistance = spacing * Math.max(0.1, Math.min(0.9, Number(maxSpacingRatio) || 0.62));
   return nearest.distance <= maxDistance ? { ...nearest, maxDistance } : null;
+}
+
+export function treeholeObservationNodes(construction, candidate, region, detectedNodes) {
+  if (!construction || !candidate?.mapping?.length) return [];
+  const transform = fittedTopology(construction, candidate, region);
+  const mapped = new Map(candidate.mapping.map((item) => [item.nodeId, item.observedNode]));
+  return construction.nodes.flatMap((node) => {
+    const point = transform.point(node);
+    if (point.x < region.x || point.x >= region.x + region.width
+      || point.y < region.y || point.y >= region.y + region.height) return [];
+    const observed = mapped.get(node.id) || detectedNodes.find((item) => Math.hypot(item.x - point.x, item.y - point.y) <= 24);
+    return {
+      ...observed, id: node.id, row: node.row, column: node.column,
+      x: point.x, y: point.y, point, observed: Boolean(observed),
+      type: observed?.type || "unknown",
+    };
+  });
 }
 
 function yellowShare(image, point, radius) {
@@ -159,6 +177,60 @@ function treeholeEdgeScore(image, region, construction, candidate) {
   return clamp(0.5 + (mean(onRoad) - mean(offRoad)) * 3.5);
 }
 
+function rankTreeholeGrids(image, region, constructions, nodes) {
+  const centers = nodes.filter((node) => !node.id?.startsWith("anchor-"));
+  if (centers.length < 5) return [];
+  const pitchVotes = new Map();
+  for (const [index, first] of centers.entries()) {
+    for (const second of centers.slice(index + 1)) {
+      const dx = Math.abs(first.x - second.x);
+      const dy = Math.abs(first.y - second.y);
+      const step = Math.max(dx, dy);
+      if (Math.min(dx, dy) > step * .10 || step < 34 || step > 320) continue;
+      const pitch = Math.round(step / 4) * 4;
+      pitchVotes.set(pitch, (pitchVotes.get(pitch) || 0) + 1);
+    }
+  }
+  const pitches = [...pitchVotes.keys()].sort((a, b) => pitchVotes.get(b) - pitchVotes.get(a)).slice(0, 6);
+  const bestById = new Map();
+  for (const map of constructions) {
+    const slots = new Map(map.nodes.map((node) => [slotKey(node.slot), node]));
+    for (const pitch of pitches) for (const center of centers) for (const anchor of map.nodes) {
+      const origin = { x: center.x - (anchor.column - 1) * pitch, y: center.y - (anchor.row - 1) * pitch };
+      const fits = new Map();
+      for (const observed of centers) {
+        const x = Math.round((observed.x - origin.x) / pitch);
+        const y = Math.round((observed.y - origin.y) / pitch);
+        const target = slots.get(slotKey([x, y]));
+        if (!target) continue;
+        const distance = Math.hypot(observed.x - origin.x - x * pitch, observed.y - origin.y - y * pitch);
+        if (distance > pitch * .19 || distance >= (fits.get(target.id)?.distance ?? Infinity)) continue;
+        fits.set(target.id, { nodeId: target.id, distance, observed, observedNode: observed, coordinateSpace: "pixels" });
+      }
+      const coverage = fits.size / centers.length;
+      const occupancy = fits.size / map.nodes.length;
+      if (fits.size < 5 || coverage < .55 || occupancy < .65) continue;
+      const score = 2 * fits.size / (centers.length + map.nodes.length);
+      if (score <= (bestById.get(map.id)?.geometry || 0)) continue;
+      const mapping = [...fits.values()];
+      bestById.set(map.id, { id: map.id, floor: map.floor, geometry: score, mapping,
+        observed: { matched: fits.size, coverage, occupancy } });
+    }
+  }
+  const ranked = [...bestById.values()].map((candidate) => {
+    const map = constructions.find((item) => item.id === candidate.id);
+    const roads = treeholeEdgeScore(image, region, map, candidate);
+    const start = treeholeStartScore(image, region, map, candidate);
+    const score = candidate.geometry * .83 + roads * .11 + start * .06;
+    return { ...candidate, score, confidence: { level: "candidate", value: score },
+      evidence: { geometry: candidate.geometry, roads, start } };
+  }).sort((a, b) => b.score - a.score);
+  return ranked.map((candidate, index) => {
+    const margin = candidate.score - (ranked[index + 1]?.score || 0);
+    return { ...candidate, margin, ambiguous: candidate.score < .72 || margin < .055 };
+  });
+}
+
 function emptyTreeholeResult(floor, reason) {
   return {
     floor: Number.isInteger(Number(floor)) ? Number(floor) : null,
@@ -245,6 +317,15 @@ export function recognizeTreeholeConstruction(image, region, catalog, floor, det
   if (!region || region.width < 100 || region.height < 100) return emptyTreeholeResult(floorNumber, "树洞地图区域不足");
   const nodes = detectedNodes.filter((node) => node.x >= region.x && node.x <= region.x + region.width && node.y >= region.y && node.y <= region.y + region.height);
   if (nodes.length < 5) return { ...emptyTreeholeResult(floorNumber, "树洞节点候选不足"), nodeCount: nodes.length };
+  const grids = rankTreeholeGrids(image, region, constructions, nodes);
+  const grid = grids[0];
+  if (grid && !grid.ambiguous) {
+    const confidence = { level: "confirmed", value: grid.score, reason: "树洞节点间距、槽位与道路匹配" };
+    return {
+      floor: grid.floor, region: { ...region }, constructionId: grid.id, active: true,
+      candidates: [{ ...grid, confidence }, ...grids.slice(1)], nodeCount: nodes.length, confidence,
+    };
+  }
   // Compare 3×3 layouts across floors before applying the floor constraint.
   // A fully connected grid and the interrupted center column are distinct shapes.
   const gridEvidence = nodes.filter((node) => String(node.id || "").startsWith("color-"));
@@ -261,7 +342,7 @@ export function recognizeTreeholeConstruction(image, region, catalog, floor, det
   });
   const top = ranked[0];
   const compactMargin = compactBest
-    ? compactBest.score - Math.max(compact[1]?.score || 0, ranked[0]?.score || 0)
+    ? compactBest.score - Math.max(compact[1]?.score || 0, ranked.find((item) => item.id !== compactBest.id)?.score || 0)
     : 0;
   const compactResult = compactBest ? {
     ...compactBest,
@@ -290,27 +371,22 @@ export function recognizeTreeholeConstruction(image, region, catalog, floor, det
   const merged = [...(compactResult ? [compactResult] : []), ...regularResults]
     .sort((a, b) => b.score - a.score)
     .filter((candidate, index, all) => all.findIndex((other) => other.id === candidate.id) === index);
-  const mergedBest = merged[0];
-  const mergedMargin = mergedBest ? mergedBest.score - (merged[1]?.score || 0) : 0;
   const enoughTopology = Number(top?.observed?.matched || 0) >= Math.min(5, constructions.find((item) => item.id === top?.id)?.nodes.length || 5)
     && Number(top?.observed?.coverage || 0) >= 0.58
     && Number(top?.observed?.occupancy || 0) >= 0.45;
   const compactConfirmed = Boolean(compactResult && !compactResult.ambiguous);
   const confirmed = compactConfirmed || Boolean(top && !top.ambiguous && top.score >= 0.62 && top.margin >= 0.055 && enoughTopology);
-  const constructionId = compactConfirmed ? compactResult.id : confirmed ? top.id : null;
-  const confirmedCandidate = compactConfirmed ? compactResult : top;
+  const confirmedCandidate = compactConfirmed ? compactResult : regularResults[0];
+  const constructionId = confirmed ? confirmedCandidate.id : null;
+  const candidates = confirmed
+    ? [confirmedCandidate, ...merged.filter((candidate) => candidate.id !== constructionId)]
+    : merged;
   return {
     floor: confirmedCandidate?.floor ?? floorNumber,
     region: { ...region },
     constructionId,
     active: confirmed,
-    candidates: merged.map((candidate, index) => ({
-      ...candidate,
-      margin: index === 0 ? mergedMargin : candidate.margin,
-      ambiguous: candidate.id === compactResult?.id && compactConfirmed
-        ? false
-        : candidate.ambiguous,
-    })),
+    candidates,
     nodeCount: nodes.length,
     confidence: {
       level: confirmed ? "confirmed" : top ? "candidate" : "unknown",

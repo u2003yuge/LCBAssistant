@@ -3,6 +3,8 @@ import { MOVEMENT_ARTIFACTS } from "./artifact-movement.mjs";
 
 export const BEAST_ARTIFACT_IDS = Object.freeze(MOVEMENT_ARTIFACTS
   .filter((artifact) => !["m10", "m16"].includes(artifact.id)).map((artifact) => artifact.id));
+export const BEAST_FOOT = "foot";
+export const BEAST_FOOT_PROBABILITY = .3;
 export const BEAST_ARTIFACT_RARITIES = Object.freeze({ ...config.rarities });
 export const DEFAULT_BEAST_ARTIFACT_WEIGHTS = Object.freeze(Object.fromEntries(
   MOVEMENT_ARTIFACTS.filter((artifact) => BEAST_ARTIFACT_IDS.includes(artifact.id)).map((artifact) => [
@@ -17,17 +19,18 @@ export function beastArtifactProbabilities(weights = DEFAULT_BEAST_ARTIFACT_WEIG
     return { id, rarity: BEAST_ARTIFACT_RARITIES[id], weight: Number.isFinite(value) ? Math.max(0, value) : 0 };
   });
   const total = entries.reduce((sum, item) => sum + item.weight, 0);
-  return entries.map((entry) => ({ ...entry, probability: total > 0 ? entry.weight / total : 0 }));
+  return [
+    { id: BEAST_FOOT, probability: total > 0 ? BEAST_FOOT_PROBABILITY : 1 },
+    ...entries.map((entry) => ({ ...entry, probability: total > 0 ? (1 - BEAST_FOOT_PROBABILITY) * entry.weight / total : 0 })),
+  ];
 }
 
 export function rollBeastArtifact(random = Math.random, weights = DEFAULT_BEAST_ARTIFACT_WEIGHTS) {
-  const entries = beastArtifactProbabilities(weights).filter((entry) => entry.weight > 0);
-  const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
-  if (!total) return null;
   const sample = Number(random());
-  let cursor = (Number.isFinite(sample) ? Math.max(0, Math.min(1 - Number.EPSILON, sample)) : 0) * total;
+  let cursor = Number.isFinite(sample) ? Math.max(0, Math.min(1 - Number.EPSILON, sample)) : 0;
+  const entries = beastArtifactProbabilities(weights).filter((entry) => entry.probability > 0);
   for (const entry of entries) {
-    cursor -= entry.weight;
+    cursor -= entry.probability;
     if (cursor < 0) return entry.id;
   }
   return entries.at(-1).id;

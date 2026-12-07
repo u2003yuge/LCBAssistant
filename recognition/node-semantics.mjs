@@ -17,3 +17,20 @@ export function applyNodeSemantics(node, { type, semanticType = type, displayNam
   if (assetKey && assetKeySource) node.assetKeySource = assetKeySource;
   else delete node.assetKeySource;
 }
+
+export function fixedConstructionNodeObservation(observed, target) {
+  const fixed = target?.fixedSemantic;
+  if (!fixed) return observed;
+  return {
+    ...observed,
+    ...fixed,
+    semanticType: fixed.type,
+    templateId: null,
+    assetKeySource: "fixed-construction-rule",
+    nativeSemantic: null,
+    semanticRejected: false,
+    recognitionConflict: null,
+    evidence: "fixed-construction-rule",
+    confidence: { level: "confirmed", value: 1, reason: "固定构造格位" },
+  };
+}

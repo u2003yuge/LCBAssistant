@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "coordinateSpace": "normalized-1280x720",
+  "positionTolerancePixels": 12,
+  "cases": [
+    {
+      "floor": 3,
+      "file": "002.jpg",
+      "construction": "S3.3",
+      "origin": [
+        927,
+        344
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c2": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "005.jpg",
+      "construction": "S4.1",
+      "origin": [
+        1013,
+        345
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "empty",
+        "r1c2": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_fierce",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "002.jpg",
+      "construction": "S5.2",
+      "origin": [
+        998,
+        218
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "fate",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_fierce",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 3,
+      "file": "154.jpg",
+      "construction": "S3.2",
+      "origin": [
+        581,
+        197
+      ],
+      "pitch": 142,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "empty",
+        "r2c1": "empty",
+        "r2c2": "fate",
+        "r2c3": "unknown_fierce",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "104.jpg",
+      "construction": "S4.4",
+      "origin": [
+        1009,
+        345
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "empty",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "105.jpg",
+      "construction": "S4.2",
+      "origin": [
+        1008,
+        262
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "empty",
+        "r1c3": "empty",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c1": "unknown_fierce",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "107.jpg",
+      "construction": "S4.3",
+      "origin": [
+        966,
+        345
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "empty",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "unknown_fierce",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "128.jpg",
+      "construction": "S4.4",
+      "origin": [
+        892,
+        345
+      ],
+      "pitch": 85,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_fierce",
+        "r2c3": "fate",
+        "r3c2": "unknown_occult",
+        "r3c3": "empty"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "129.jpg",
+      "construction": "S4.4",
+      "origin": [
+        581,
+        221
+      ],
+      "pitch": 142,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c2": "unknown_fierce",
+        "r3c3": "empty"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "144.jpg",
+      "construction": "S4.3",
+      "origin": [
+        847,
+        180
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "empty",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_occult",
+        "r2c3": "unknown_fierce",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "149.jpg",
+      "construction": "S4.3",
+      "origin": [
+        934,
+        261
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "empty",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_fierce",
+        "r2c3": "unknown_fierce",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "151.jpg",
+      "construction": "S4.4",
+      "origin": [
+        900,
+        344
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_occult",
+        "r1c3": "empty",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_fierce",
+        "r2c3": "fate",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "031.jpg",
+      "construction": "S4.4",
+      "origin": [
+        1008,
+        344
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "empty",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_fierce",
+        "r2c3": "fate",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "062.jpg",
+      "construction": "S4.2",
+      "origin": [
+        1009,
+        343
+      ],
+      "pitch": 84,
+      "slots": {
+        "r1c1": "empty",
+        "r1c2": "unknown_fierce",
+        "r1c3": "empty",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "065.jpg",
+      "construction": "S4.3",
+      "origin": [
+        961,
+        345
+      ],
+      "pitch": 81,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "empty",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_fierce",
+        "r2c3": "unknown_occult",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "078.jpg",
+      "construction": "S4.3",
+      "origin": [
+        1009,
+        263
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "empty",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "090.jpg",
+      "construction": "S4.3",
+      "origin": [
+        967,
+        345
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "empty",
+        "r3c1": "empty",
+        "r3c2": "unknown_fierce",
+        "r3c3": "fate"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "024.jpg",
+      "construction": "S5.3",
+      "origin": [
+        1002,
+        223
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "027.jpg",
+      "construction": "S5.4",
+      "origin": [
+        1007,
+        263
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "029.jpg",
+      "construction": "S5.4",
+      "origin": [
+        1001,
+        261
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_fierce",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "034.jpg",
+      "construction": "S5.4",
+      "origin": [
+        1019,
+        263
+      ],
+      "pitch": 81,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_fierce",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "050.jpg",
+      "construction": "S5.4",
+      "origin": [
+        1018,
+        343
+      ],
+      "pitch": 84,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "057.jpg",
+      "construction": "S5.4",
+      "origin": [
+        994,
+        263
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_fierce",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_fierce",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "078.jpg",
+      "construction": "S5.4",
+      "origin": [
+        974,
+        348
+      ],
+      "pitch": 80,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_fierce",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "092.jpg",
+      "construction": "S5.4",
+      "origin": [
+        1003,
+        262
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "fate",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_fierce",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_occult"
+      }
+    },
+    {
+      "floor": 3,
+      "file": "019.jpg",
+      "construction": "S3.1",
+      "origin": [
+        928,
+        344
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_occult",
+        "r1c3": "empty",
+        "r2c1": "rest",
+        "r2c2": "unknown_fierce",
+        "r2c3": "fate",
+        "r3c2": "unknown_occult"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "017.jpg",
+      "construction": "S4.2",
+      "origin": [869, 347],
+      "pitch": 82,
+      "verticalOffset": 1,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_fierce",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c1": "empty",
+        "r3c2": "unknown_occult",
+        "r3c3": "empty"
+      }
+    },
+    {
+      "floor": 4,
+      "file": "027.jpg",
+      "construction": "S4.4",
+      "origin": [
+        1011,
+        344
+      ],
+      "pitch": 82,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_fierce",
+        "r2c3": "fate",
+        "r3c2": "unknown_occult",
+        "r3c3": "empty"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "006.jpg",
+      "construction": "S5.1",
+      "origin": [
+        1019,
+        345
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_fierce",
+        "r1c2": "unknown_fierce",
+        "r1c3": "fate",
+        "r2c1": "unknown_occult",
+        "r2c2": "unknown_occult",
+        "r2c3": "unknown_occult",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    },
+    {
+      "floor": 5,
+      "file": "008.jpg",
+      "construction": "S5.5",
+      "origin": [
+        1015,
+        222
+      ],
+      "pitch": 83,
+      "slots": {
+        "r1c1": "unknown_occult",
+        "r1c2": "unknown_fierce",
+        "r1c3": "unknown_occult",
+        "r2c1": "unknown_fierce",
+        "r2c2": "unknown_occult",
+        "r2c3": "fate",
+        "r3c1": "unknown_occult",
+        "r3c2": "unknown_occult",
+        "r3c3": "unknown_fierce"
+      }
+    }
+  ]
+}

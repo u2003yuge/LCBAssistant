@@ -102,7 +102,7 @@ export class HunterBase {
   moveByMode(context, mode, budget) {
     const nodes = Array.isArray(context.nodes) ? context.nodes : [];
     const current = nodes.find((node) => node.id === this.position);
-    const candidates = nodes.filter((node) => node.id !== this.position);
+    const candidates = nodes.filter((node) => node.id !== this.position && node.mapLayer === current?.mapLayer);
     if (!current || !candidates.length) return [];
     if (mode === "random-global") {
       const target = candidates[Math.floor(Math.random() * candidates.length)];
@@ -132,8 +132,8 @@ export class HunterBase {
     this.steps = 0;
   }
 
-  beginTurn() {
+  beginTurn(moveBudget) {
     this.steps += 1;
-    return Math.max(0, Math.floor(this.movesThisTurn()));
+    return Math.max(0, Math.floor(moveBudget ?? this.movesThisTurn()));
   }
 }

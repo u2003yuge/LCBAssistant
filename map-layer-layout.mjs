@@ -10,9 +10,25 @@ const DEFAULT_SINGLE_BOUNDS = Object.freeze({
   top: 112,
   bottom: 435,
 });
+const GRID_CELL_SIZE = 60;
+const MAP_EDGE_PADDING = 38;
+const MAP_TOP_PADDING = 74;
+const MAP_BOTTOM_PADDING = 46;
 
-export function resolveMapViewportWidth() {
-  return 900;
+export function fitMapViewport(width, height, boards, { compact = false } = {}) {
+  const left = Math.min(...boards.map((board) => board.x));
+  const right = Math.max(...boards.map((board) => board.x + board.width));
+  const top = Math.min(...boards.map((board) => board.y));
+  const bottom = Math.max(...boards.map((board) => board.y + board.height));
+  // Keep room for icons and actors around the fitted board.
+  const mapWidth = (compact ? right - left : Math.max(right - left, 7 * GRID_CELL_SIZE)) + 2 * MAP_EDGE_PADDING;
+  const mapHeight = (compact ? bottom - top : Math.max(bottom - top, 5 * GRID_CELL_SIZE)) + MAP_TOP_PADDING + MAP_BOTTOM_PADDING;
+  const scale = Math.min(width / mapWidth, height / mapHeight);
+  return {
+    scale,
+    centerX: (left + right) / 2,
+    centerY: (top + bottom + MAP_BOTTOM_PADDING - MAP_TOP_PADDING) / 2,
+  };
 }
 
 export function createMainMapCollapseTransform(mainMap, sideMap, {
@@ -74,70 +90,80 @@ export function createSharedBackgroundLayout(mainMap, sideMap, { sideVerticalOff
   const sideColumns = dimension(sideMap.columns);
   const mainRows = dimension(mainMap.rows);
   const sideRows = dimension(sideMap.rows);
-  // Use one cell size on both axes so the map remains a square grid.
-  // Reserve one full column interval with no nodes between the main and side maps.
-  const totalIntervals = Math.max(1, mainColumns + sideColumns);
-  const totalRows = Math.max(mainRows, sideRows);
-  const mainRowOffset = (totalRows - mainRows) / 2;
-  const sideRowOffset = (totalRows - sideRows) / 2 + sideVerticalOffset;
+  const sideOffset = Number(sideVerticalOffset) || 0;
+  const mainRowOffset = 0;
+  const sideRowOffset = (mainRows - sideRows) / 2 + sideOffset;
   const topRow = Math.min(0, sideRowOffset);
-  const bottomRow = Math.max(totalRows - 1, sideRowOffset + sideRows - 1);
-  const verticalIntervals = bottomRow - topRow;
-  const columnStep = (area.right - area.left) / totalIntervals;
-  const rowStep = verticalIntervals > 0 ? (area.bottom - area.top) / verticalIntervals : columnStep;
-  const layoutLeft = area.left;
-  const layoutTop = area.top - topRow * rowStep;
+  const bottomRow = Math.max(mainRows - 1, sideRowOffset + sideRows - 1);
+  const totalColumns = mainColumns + 1 + sideColumns;
+  const firstColumn = (1 - totalColumns) / 2;
+  const top = (area.top + area.bottom) / 2 - ((topRow + bottomRow) / 2) * GRID_CELL_SIZE;
+  const layoutLeft = (area.left + area.right) / 2 + firstColumn * GRID_CELL_SIZE;
 
   return {
     mainColumns,
     sideColumns,
-    columnStep,
-    rowStep,
-    gapCenterX: layoutLeft + mainColumns * columnStep,
-    sideStartX: layoutLeft + (mainColumns + 1) * columnStep,
-    sideCenterX: layoutLeft + (mainColumns + 1 + (sideColumns - 1) / 2) * columnStep,
+    columnStep: GRID_CELL_SIZE,
+    rowStep: GRID_CELL_SIZE,
+    gapCenterX: layoutLeft + (mainColumns - 1) * GRID_CELL_SIZE + GRID_CELL_SIZE,
+    sideStartX: layoutLeft + (mainColumns + 1) * GRID_CELL_SIZE,
+    sideCenterX: layoutLeft + (mainColumns + 1 + (sideColumns - 1) / 2) * GRID_CELL_SIZE,
     mainPoint(node) {
       if (!node) return { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
       return {
-        x: layoutLeft + (Number(node.column) - 1) * columnStep,
-        y: layoutTop + (mainRowOffset + Number(node.row) - 1) * rowStep,
+        x: layoutLeft + (Number(node.column) - 1) * GRID_CELL_SIZE,
+        y: top + (mainRowOffset + Number(node.row) - 1) * GRID_CELL_SIZE,
       };
     },
     sidePoint(node) {
-      if (!node) return { x: this.sideCenterX, y: layoutTop + (sideRowOffset + (sideRows - 1) / 2) * rowStep };
+      if (!node) return { x: this.sideCenterX, y: top + (sideRowOffset + (sideRows - 1) / 2) * GRID_CELL_SIZE };
       return {
-        x: this.sideStartX + (Number(node.column) - 1) * columnStep,
-        y: layoutTop + (sideRowOffset + Number(node.row) - 1) * rowStep,
+        x: this.sideStartX + (Number(node.column) - 1) * GRID_CELL_SIZE,
+        y: top + (sideRowOffset + Number(node.row) - 1) * GRID_CELL_SIZE,
       };
     },
   };
 }
 
-export function createMapGridLayout(map, bounds = {}) {
+export function createMapGridLayout(map, { spreadColumns = false, ...bounds } = {}) {
   const area = { ...DEFAULT_SINGLE_BOUNDS, ...bounds };
   const columns = dimension(map?.columns);
   const rows = dimension(map?.rows);
-  const horizontalIntervals = columns - 1;
-  const verticalIntervals = rows - 1;
-  const horizontalStep = horizontalIntervals > 0 ? (area.right - area.left) / horizontalIntervals : Infinity;
-  const verticalStep = verticalIntervals > 0 ? (area.bottom - area.top) / verticalIntervals : Infinity;
-  const finiteColumnStep = Number.isFinite(horizontalStep) ? horizontalStep : 0;
-  const finiteRowStep = Number.isFinite(verticalStep) ? verticalStep : finiteColumnStep;
+  const columnStep = spreadColumns ? GRID_CELL_SIZE * 1.2 : GRID_CELL_SIZE;
   const centerX = (area.left + area.right) / 2;
   const centerY = (area.top + area.bottom) / 2;
   return {
     columns,
     rows,
-    columnStep: finiteColumnStep,
-    rowStep: finiteRowStep,
+    columnStep,
+    rowStep: GRID_CELL_SIZE,
     point(node) {
       if (!node) return { x: centerX, y: centerY };
       return {
-        x: centerX + (Number(node.column) - (columns + 1) / 2) * finiteColumnStep,
-        y: centerY + (Number(node.row) - (rows + 1) / 2) * finiteRowStep,
+        x: centerX + (Number(node.column) - (columns + 1) / 2) * columnStep,
+        y: centerY + (Number(node.row) - (rows + 1) / 2) * GRID_CELL_SIZE,
       };
     },
   };
+}
+
+export function mapGridCells(map) {
+  const nodes = new Map(map.nodes.map((node) => [`${node.row}:${node.column}`, node]));
+  return Array.from({ length: map.rows * map.columns }, (_, index) => {
+    const row = Math.floor(index / map.columns) + 1;
+    const column = index % map.columns + 1;
+    const key = `${row}:${column}`;
+    return { row, column, key, node: nodes.get(key) };
+  });
+}
+
+export function mapGridBounds(map, pointAt, { columnStep, rowStep }) {
+  const first = pointAt({ row: 1, column: 1 });
+  const last = pointAt({ row: map.rows, column: map.columns });
+  const width = columnStep || rowStep || 76;
+  const height = rowStep || columnStep || 76;
+  return { x: first.x - width / 2, y: first.y - height / 2,
+    width: last.x - first.x + width, height: last.y - first.y + height };
 }
 
 export function requiresTreeholeTransition(previousLayer, nextLayer) {

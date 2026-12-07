@@ -1,14 +1,13 @@
 const { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, dialog, shell } = require("electron");
 const { readHunterConfig } = require("./hunter-config.cjs");
 const { mergeHunterRatesConfig } = require("./hunter-rates-config.cjs");
-const { classifyOperatorAnimation } = require("./operator-asset-import.cjs");
 const { spawn } = require("node:child_process");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const PROJECT_ROOT = path.resolve(__dirname, "..");
-const MIME_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".cjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
+const MIME_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".cjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webm": "video/webm", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const CV_ALGORITHM = "MAA masked multi-scale template matching + ORB/BFMatcher(Hamming)/Lowe/RANSAC fallback";
 const OCR_REQUEST_TIMEOUT_MS = 60000;
 const WINDOW_SYNC_SHORTCUT = "Ctrl+Shift+F8";
@@ -78,14 +77,10 @@ ipcMain.handle("lcb:set-display-source", async (_event, sourceId) => {
   if (typeof sourceId !== "string" || !/^(window|screen):/.test(sourceId)) {
     throw new Error("无效的窗口或屏幕来源。");
   }
-  const sourceType = sourceId.startsWith("screen:") ? "screen" : "window";
-  // Validate the selection without capturing its pixels.
-  const sources = await desktopCapturer.getSources({
-    types: [sourceType], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false
-  });
-  const source = sources.find((item) => item.id === sourceId);
-  if (!source) throw new Error("所选窗口已关闭，请刷新来源列表后重试。");
-  return { available: true, sourceId: source.id };
+  // Resolve the selected id against a real thumbnail only when the user asks
+  // for a sync. A zero-size validation enumeration can invalidate source ids
+  // on some Windows Electron builds and report a false connection failure.
+  return { available: true, sourceId };
 });
 
 ipcMain.handle("lcb:windows", async () => windowSources());
@@ -97,7 +92,11 @@ function clearWindowSyncShortcut(contents) {
 }
 
 ipcMain.handle("lcb:set-window-monitoring", ({ sender }, monitoring) => {
-  sender.setBackgroundThrottling(monitoring !== true);
+  // Keep Chromium's background renderer throttled during long monitoring
+  // sessions. The live capture stream remains available, while animations,
+  // compositor work and media callbacks no longer run at foreground rates
+  // when the assistant is behind another window.
+  sender.setBackgroundThrottling(true);
   if (monitoring !== true) {
     clearWindowSyncShortcut(sender);
     return false;
@@ -137,12 +136,22 @@ ipcMain.handle("lcb:hunter-config", async () => readHunterConfig({
 ipcMain.handle("lcb:capture-window", async (_event, sourceId) => {
   if (typeof sourceId !== "string" || !/^(window|screen):/.test(sourceId)) throw new Error("无效的窗口或屏幕来源。");
   const sourceType = sourceId.startsWith("screen:") ? "screen" : "window";
-  // Recognition normalizes every frame to 1280x720. Capturing a 1920x1080
-  // thumbnail here only doubles IPC/PNG memory and decode work.
-  const sources = await desktopCapturer.getSources({ types: [sourceType], thumbnailSize: { width: 1280, height: 720 }, fetchWindowIcons: false });
-  const source = sources.find((item) => item.id === sourceId);
-  if (!source || source.thumbnail.isEmpty()) throw new Error("窗口不可用或暂时无法截取。");
-  return { sourceId: source.id, title: source.name, image: thumbnailDataUrl(source.thumbnail), width: source.thumbnail.getSize().width, height: source.thumbnail.getSize().height, capturedAt: new Date().toISOString() };
+  let sourceFound = false;
+  for (const size of [1280, 960, 640]) {
+    const sources = await desktopCapturer.getSources({
+      types: [sourceType], thumbnailSize: { width: size, height: Math.round(size * 9 / 16) }, fetchWindowIcons: false
+    });
+    const source = sources.find((item) => item.id === sourceId);
+    if (!source) continue;
+    sourceFound = true;
+    if (source.thumbnail.isEmpty()) continue;
+    const image = thumbnailDataUrl(source.thumbnail);
+    if (!image) continue;
+    const dimensions = source.thumbnail.getSize();
+    return { sourceId: source.id, title: source.name, image, width: dimensions.width, height: dimensions.height, capturedAt: new Date().toISOString() };
+  }
+  if (!sourceFound) throw new Error("所选窗口已关闭或已更换，请刷新窗口列表后重试。");
+  throw new Error("窗口暂时没有可用画面，请确认窗口未关闭或最小化后重试。");
 });
 
 ipcMain.handle("lcb:capture-recognize-window", async (_event, payload) => {
@@ -409,6 +418,33 @@ ipcMain.handle("lcb:choose-asset-directory", async () => {
 const { userAssetStore, readJson, writeJson } = require("./user-assets.cjs");
 const assetsForUser = () => userAssetStore(app.getPath("userData"), path.join(PROJECT_ROOT, "config", "assets.json"));
 const shortcutFile = () => path.join(app.getPath("userData"), "shortcuts.json");
+ipcMain.on("lcb:save-slot", (event, operation, edition, slot, record, expectedRevision) => {
+  try {
+    const address = server?.address();
+    if (!address || new URL(event.senderFrame.url).origin !== `http://127.0.0.1:${address.port}`
+      || !["full", "demo"].includes(edition) || !Number.isInteger(slot) || slot < 1 || slot > 3) {
+      throw new Error("无效的存档请求。");
+    }
+    const file = path.join(app.getPath("userData"), "saves", edition, `slot-${slot}.json`);
+    const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+    if (operation === "read") {
+      event.returnValue = { ok: true, value: existing };
+      return;
+    }
+    if (operation !== "write" || (record !== null && (typeof record !== "string" || record.length > 8 * 1024 * 1024))) {
+      throw new Error("无效的存档内容。");
+    }
+    let revision = null;
+    try { revision = JSON.parse(existing)?.revision ?? null; }
+    catch (error) { if (record !== null) throw error; }
+    if (revision !== expectedRevision) throw new Error("该存档已在其他窗口更新，请重新载入。");
+    if (record === null) fs.rmSync(file, { force: true });
+    else writeJson(file, JSON.parse(record));
+    event.returnValue = { ok: true };
+  } catch (error) {
+    event.returnValue = { ok: false, message: error.message };
+  }
+});
 ipcMain.handle("lcb:get-shortcuts", () => readJson(shortcutFile(), null));
 ipcMain.handle("lcb:set-shortcuts", (_event, keys) => {
   if (!keys || Object.keys(keys).length > 32 || !Object.entries(keys).every(([k,v]) => /^[a-z]+$/.test(k) && typeof v === "string" && v.length <= 32)) throw Error("无效快捷键设置。");
@@ -426,7 +462,6 @@ ipcMain.handle("lcb:process-assets", async (_event, request = {}) => {
   const sourcePaths = files.map((file) => path.resolve(String(file)));
   if (sourcePaths.some((file) => !selectedAssetPaths.has(file))) throw new Error("素材列表已过期，请重新通过文件选择器选择。");
   if (sourcePaths.some((file) => !fs.existsSync(file))) throw new Error("所选素材已移动或删除，请重新选择。");
-  if (mode === "import" && sourcePaths.some((file) => path.extname(file).toLowerCase() !== ".webm")) throw new Error("素材清单中的角色和追猎者动画需要透明 WebM；静态图片请使用“仅生成描边文件”。");
   if (mode !== "import") {
     const requestedDirectory = request.outputDirectory ? path.resolve(request.outputDirectory) : null;
     if (requestedDirectory && !selectedAssetDirectories.has(requestedDirectory)) throw new Error("输出目录未通过目录选择器确认。");
@@ -442,17 +477,19 @@ ipcMain.handle("lcb:process-assets", async (_event, request = {}) => {
   const store = assetsForUser();
   const manifest = store.manifest();
   const entities = manifest[collection];
-  const classified = sourcePaths.map((source) => collection === "operators"
-    ? classifyOperatorAnimation(source, manifest, processor.normalizeAnimationKey)
-    : { id: processor.normalizeAssetId(request.assetId || "imported_asset"), characterName: request.displayName || request.assetId || "imported_asset", skinName: "默认", key: processor.normalizeAnimationKey(source) });
-  const slots = classified.map(({ id, key }) => `${id}\0${key}`);
-  if (new Set(slots).size !== slots.length) throw new Error("这一批文件中有重复的角色、皮肤和动画组合；请检查是否重复选择了素材。");
-  const planned = classified.map((item, index) => ({
-    ...item, source: sourcePaths[index], existing: Boolean(entities[item.id]?.animations?.[item.key]),
-  }));
+  const { animationImportName, classifyOperatorAnimation, isRandomOperatorAnimation, planAnimationImports } =
+    await import(pathToFileURL(path.join(PROJECT_ROOT, "ui", "animation-import.mjs")).href);
+  const { planned, rejected } = planAnimationImports(sourcePaths, (source) => collection === "operators"
+    ? classifyOperatorAnimation(source, manifest)
+    : { id: processor.normalizeAssetId(request.assetId || "imported_asset"), characterName: request.displayName || request.assetId || "imported_asset", skinName: "默认", ...animationImportName(source) });
+  if (!planned.length) throw new Error(rejected.join("；"));
+  for (const item of planned) {
+    item.existing = Boolean(entities[item.id]?.animations?.[item.key]);
+    item.randomIdle = collection === "operators" && isRandomOperatorAnimation(item.key);
+  }
   const outputs = await store.commit(collection, planned, (source, target) =>
     processor.processAsset(source, target, { profile: "sprite-import", radius: request.radius }));
-  return { mode, outputs, importedId: classified[0]?.id || null, importedIds: [...new Set(classified.map((item) => item.id))], classified: classified.map(({ id, characterName, skinName, key }) => ({ id, characterName, skinName, key })), replaced: planned.filter((item) => item.existing).length, added: planned.filter((item) => !item.existing).length, manifestUpdated: planned.length > 0 };
+  return { mode, outputs, importedId: planned[0].id, importedIds: [...new Set(planned.map((item) => item.id))], classified: planned.map(({ id, characterName, skinName, key }) => ({ id, characterName, skinName, key })), rejected, replaced: planned.filter((item) => item.existing).length, added: planned.filter((item) => !item.existing).length, manifestUpdated: true };
 });
 
 function startLocalServer() {

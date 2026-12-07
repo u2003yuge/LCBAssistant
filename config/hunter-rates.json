@@ -39,27 +39,49 @@
       "b10",
       "b5",
       "jet",
+      "c2",
+      "c4",
+      "c5",
       "c6",
-      "b1"
+      "b1",
+      "zuba"
     ],
     "3": [
       "charger",
       "dice",
       "b5",
+      "b4",
       "knight",
-      "beast"
+      "c3",
+      "fang",
+      "beast",
+      "corpse",
+      "lorentz"
     ],
     "4": [
+      "s",
       "a1",
+      "a2",
       "b5",
+      "a3",
+      "a4",
+      "a8",
       "b3",
-      "c7"
+      "b9",
+      "c7",
+      "summoner"
     ],
     "5": [
       "a5",
       "a6",
       "a7",
-      "b5"
+      "b5",
+      "a10",
+      "b6",
+      "b7",
+      "black-snake",
+      "death-will",
+      "terminal"
     ]
   }
 }

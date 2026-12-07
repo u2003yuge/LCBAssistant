@@ -4,7 +4,7 @@ export class KnightHunter extends HunterBase {
   get id() { return "knight"; }
   get code() { return "B-8"; }
   get name() { return "最后的骑士"; }
-  get description() { return "每回合可跳至周围距离1x2的8个位置"; }
+  get description() { return "每回合可跳至所在区域内周围距离1x2的8个位置"; }
   get color() { return "purple"; }
   movesThisTurn() { return 1; }
 
@@ -27,7 +27,7 @@ export class KnightHunter extends HunterBase {
     if (!current) return [];
 
     const candidates = nodes.filter((node) => {
-      if (node.id === position) return false;
+      if (node.id === position || node.mapLayer !== current.mapLayer) return false;
       const rowDelta = Math.abs(Number(node.row ?? 0) - Number(current.row ?? 0));
       const columnDelta = Math.abs(Number(node.column ?? 0) - Number(current.column ?? 0));
       return (rowDelta === 1 && columnDelta === 2) || (rowDelta === 2 && columnDelta === 1);

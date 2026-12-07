@@ -1,3 +1,8 @@
+export function rollIntrusiveCall(pool, random = Math.random) {
+  const special = pool.find((hunter) => hunter.id === "s");
+  return special && pool.some((hunter) => hunter.id !== "s") && random() < .01 ? special : null;
+}
+
 export function rollHunterForFloor(definitions, config, floor, random = Math.random) {
   if (Number(floor) === 1) return null;
   const disabled = new Set((Array.isArray(config?.disabledHunterIds) ? config.disabledHunterIds : [])

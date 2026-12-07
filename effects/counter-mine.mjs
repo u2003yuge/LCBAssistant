@@ -6,21 +6,23 @@ const BURST_DURATION = 580;
 export function createCounterMineEffects(layer) {
   const active = new Set();
 
-  function play({ x, y }) {
+  function play({ x, y }, reveal = null) {
     const effect = document.createElementNS(layer.namespaceURI, "g");
     effect.setAttribute("class", "counter-mine-effect");
     effect.setAttribute("transform", `translate(${x} ${y})`);
+    const box = reveal?.box || { x: -155, y: -234.4, width: 310, height: 310 };
+    const burstSize = 150 * (reveal?.burstScale ?? 1);
     effect.innerHTML = `
-      <foreignObject x="-155" y="-234.4" width="310" height="310">
+      <foreignObject x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}">
         <video xmlns="http://www.w3.org/1999/xhtml" class="counter-mine-video" muted playsinline></video>
       </foreignObject>
-      <image class="counter-mine-burst" href="${MINE_BURST}" x="-75" y="-111.75" width="150" height="150"/>
+      <image class="counter-mine-burst" href="${MINE_BURST}" x="${-burstSize / 2}" y="${-burstSize * .745}" width="${burstSize}" height="${burstSize}"/>
     `;
     const video = effect.querySelector("video");
     let clipTimer;
     let burstTimer;
     let burstComplete = false;
-    let dieComplete = false;
+    let videoComplete = false;
     let clip;
 
     function dispose() {
@@ -51,23 +53,38 @@ export function createCounterMineEffects(layer) {
       video.play().catch(advance);
     }
 
-    function playBurstAndDie() {
+    function playBurst() {
       effect.classList.add("is-bursting");
       burstTimer = window.setTimeout(() => {
         burstComplete = true;
-        if (dieComplete) dispose();
+        if (videoComplete) dispose();
       }, BURST_DURATION);
-      playClip("die", MINE_DIE, 950, () => {
-        dieComplete = true;
-        video.hidden = true;
-        if (burstComplete) dispose();
-      });
+    }
+
+    function finishVideo() {
+      videoComplete = true;
+      video.hidden = true;
+      video.pause();
+      if (burstComplete) dispose();
+    }
+
+    function playBurstAndDie() {
+      playBurst();
+      playClip("die", MINE_DIE, 950, finishVideo);
     }
 
     active.add(dispose);
     layer.append(effect);
     video.muted = true;
-    playClip("attack", MINE_ATTACK, 3200, playBurstAndDie);
+    if (reveal) {
+      const explode = () => {
+        effect.dataset.phase = "burst";
+        finishVideo();
+        playBurst();
+      };
+      if (reveal.url) playClip("reveal", reveal.url, 2400, explode);
+      else explode();
+    } else playClip("attack", MINE_ATTACK, 3200, playBurstAndDie);
   }
 
   return {

@@ -31,6 +31,11 @@ function readHunterConfig({ defaultsPath, configDirectory }) {
     }
     const currentSchema = Number(config.schemaVersion || 0);
     const defaultSchema = Number(defaults.schemaVersion || 0);
+    const oldTongueDescription = "每回合沿路线移动1格；玩家必须按照喉舌移动的方向移动，若玩家不按规则移动则视为被追猎；玩家选择不移动时，喉舌额外移动1步";
+    if (config.hunters.b9?.description === oldTongueDescription && defaults.hunters?.b9?.description !== oldTongueDescription && defaults.hunters?.b9?.description) {
+      config.hunters.b9.description = defaults.hunters.b9.description;
+      fs.writeFileSync(userPath, JSON.stringify(config, null, 2) + "\n", "utf8");
+    }
     const refreshDescriptions = currentSchema < defaultSchema;
     const missingHunter = Object.keys(defaults.hunters || {}).some((id) => !config.hunters[id]);
     if (currentSchema < defaultSchema || missingHunter) {
