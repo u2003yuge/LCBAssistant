@@ -5529,7 +5529,7 @@ function mapStaticRenderKey(map) {
     hunterPlacementMode: state.hunterPlacementMode,
     hunterMoveMode: state.hunterMoveMode,
     playerItemUse: state.playerItemUse,
-    mapNodes: map.nodes.map((node) => [node.id, node.type, node.displayName, node.assetKey, node.nodeMarker, node.markerId, node.markerStatus]),
+    mapNodes: map.nodes.map((node) => [node.id, node.type, node.displayName, node.assetKey, node.bossId, node.roi, node.nodeMarker, node.markerId, node.markerStatus]),
     artifactShopNodeIds: state.hunterMemory?.artifactShopNodeIds || [],
     edges: map.edges,
     markers: state.markers.filter((marker) => marker.constructionId === state.constructionId),
@@ -9084,6 +9084,11 @@ function selectConstruction(id, announce = true, { forceAutoSpawn = false, saved
   const manualSpawn = state.manualHunterPlacement && !forceAutoSpawn;
   state.hunterPlacementMode = false; state.hunterPlacementHunterId = null; state.hunterPlacementPrevious = null;
   state.constructionId = id; state.floor = map.floor; state.activeMapLayer = "main";
+  if (changingFloor) {
+    for (const layer of [svg, counterMineLayer, counterAimLayer]) {
+      if (layer) layer.dataset.lcbStaticRenderKey = "";
+    }
+  }
   state.hunterPreparation = Number(map.floor) !== 1;
   state.hunterStarted = Number(map.floor) === 1;
   state.preparationSelectedUnitId = null;
@@ -12958,7 +12963,9 @@ function bindControls() {
   document.querySelectorAll(".floor-tab").forEach((tab) => tab.addEventListener("click", () => {
     const floor = ROMAN.indexOf(tab.dataset.floor) + 1;
     advanceThreeTwoFiveEasterEgg(floor);
-    executeMapCommand(`floor ${floor}`, { echo: false });
+    executeMapCommand(`floor ${floor}`, { echo: false }).then((result) => {
+      if (!result.ok && mapActionInProgress()) setDebugStatus("当前追猎动画仍在结算，结算完成后再切换楼层。");
+    });
   }));
   $("#randomMarkersButton").addEventListener("click", () => executeMapCommand("marker random", { echo: false }));
   $("#clearMarkersButton").addEventListener("click", () => executeMapCommand("marker clear all", { echo: false }));
