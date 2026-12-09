@@ -453,9 +453,11 @@ test("A-4 pawn markup uses the visible summon layer", () => {
   const styles = readFileSync(resolve("styles.css"), "utf8");
   const hunterSource = readFileSync(resolve("hunters/AdvancedHunters.mjs"), "utf8");
   assert.match(source, /a4PawnMarkup/);
+  assert.match(source, /const stoneNode = nodes\.get\(unit\.position\)/);
+  assert.doesNotMatch(source.slice(source.indexOf("function a4PawnMarkup"), source.indexOf("function sideDogMarkup")), /\bnode\.node\b/);
   assert.match(source, /a4-pawn-summon/);
   assert.match(source, /a4-go-stone/);
-  assert.match(source, /const A4_PAWN_VISUAL_SCALE = 2 \* NODE_ICON_SIZE \* 41 \/ \(260 \* 54\)/);
+  assert.match(source, /const A4_PAWN_VISUAL_SCALE = 2\.5 \* NODE_ICON_SIZE \* 41 \/ \(260 \* 54\)/);
   assert.match(source, /<g class=\"map-effects\">\$\{summonMarkup\}\$\{mainStones\}<\/g>/);
   assert.match(source, /class="side-map-layer"[^>]*>\$\{edges\}\$\{nodeMarkup\}\$\{fireballs\}\$\{stones\}/);
   assert.match(source, /if \(state\.activeHunterId === "a4"\) return \[\];/);

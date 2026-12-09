@@ -1987,13 +1987,14 @@ function a4PawnMarkup(nodes, pointForNode, layer) {
   const now = performance.now();
   return state.hunterUnits.filter((unit) => unit?.alive !== false && unit.hunterId === "a4-pawn" && nodes.has(unit.position))
     .map((unit) => {
-      const point = pointForNode(nodes.get(unit.position));
+      const stoneNode = nodes.get(unit.position);
+      const point = pointForNode(stoneNode);
       if (a4PawnArrivals.get(unit) === null) a4PawnArrivals.set(unit, now);
       const elapsed = now - (a4PawnArrivals.get(unit) ?? -Infinity);
       const arriving = elapsed < A4_PAWN_ARRIVAL_MS;
       const id = `a4-stone-${layer}-${escapeHtml(unit.unitId)}`;
       const timing = arriving ? `style="--a4-arrival-duration:${A4_PAWN_ARRIVAL_MS}ms;--a4-arrival-delay:${-elapsed}ms"` : "";
-      const pointerEvents = node.node ? "auto" : "none";
+      const pointerEvents = stoneNode.node ? "auto" : "none";
       return `<g class="hunter-token hunter-unit a4-pawn-summon" data-hunter-unit="${unit.unitId}" data-a4-pawn-node="${unit.position}" data-a4-pawn-layer="${layer}" pointer-events="${pointerEvents}" transform="translate(${point.x} ${point.y})">
         <g class="a4-stone-visual${arriving ? " is-arriving" : ""}" transform="scale(${A4_PAWN_VISUAL_SCALE})" ${timing} aria-hidden="true">
           <defs>
@@ -2029,7 +2030,7 @@ function a4PawnMarkup(nodes, pointForNode, layer) {
             <path class="a4-stone-spark" d="M27 15l1.5-3 1.5 3-1.5 3Z"/>
           </g>
         </g>
-        ${node.node ? '<circle class="actor-context-hit a4-pawn-hit" data-actor-context="hunter" r="15" tabindex="0" role="button" aria-label="望的棋子，点击移动到此节点"/>' : ""}
+        ${stoneNode.node ? '<circle class="actor-context-hit a4-pawn-hit" data-actor-context="hunter" r="15" tabindex="0" role="button" aria-label="望的棋子，点击移动到此节点"/>' : ""}
       </g>`;
     }).join("");
 }
